@@ -3,10 +3,12 @@ import { Card, SUIT_COLOR, SUIT_LABEL, SUIT_SYMBOL } from '../../shared/cards.js
 import { DonkeyAction, DonkeyPlayerView } from '../../shared/games/donkey.js';
 import { TABLE_EMOTES, TABLE_WHISPERS } from '../../shared/protocol.js';
 import { COMMUNITY_LINKS } from '../config/community.js';
+import { useHeroicCutIn } from '../hooks/useHeroicCutIn.js';
 import { useWakeLock } from '../hooks/useWakeLock.js';
 import { EmoteEvent } from '../hooks/useWifiClient.js';
 import { openWhatsAppShare } from '../utils/share.js';
 import { soundEngine } from '../utils/sound.js';
+import { HEROIC_LINES, HeroicCutIn, pickRotatingLine } from './HeroicCutIn.js';
 import { PlayingCard } from './PlayingCard.js';
 import { QrCodeBox } from './QrCodeBox.js';
 
@@ -79,6 +81,7 @@ export const DonkeyTable: React.FC<DonkeyTableProps> = ({
   });
 
   useWakeLock(view.phase === 'playing');
+  const heroic = useHeroicCutIn(view.roundNumber);
 
   useEffect(() => {
     if (atmosphere === 'monsoon' && rainAudio && !muted) {
@@ -121,12 +124,37 @@ export const DonkeyTable: React.FC<DonkeyTableProps> = ({
   }, [isMyTurn]);
 
   useEffect(() => {
-    const outcome = view.pendingResolution?.outcome ?? null;
-    if (outcome === 'vettu' && prevResOutcomeRef.current !== 'vettu') {
+    const res = view.pendingResolution;
+    const outcome = res?.outcome ?? null;
+    if (outcome === 'vettu' && prevResOutcomeRef.current !== 'vettu' && res) {
       soundEngine.playJackCutAccent();
+      if (res.cardsPickedUp >= 3) {
+        const attacker = res.vettuBySeat !== undefined ? view.seats[res.vettuBySeat]?.name ?? 'Someone' : 'Someone';
+        const victim = view.seats[res.affectedSeat]?.name ?? 'Someone';
+        heroic.triggerMoment('vettu_strike', {
+          style: 'crimson-impact',
+          kicker: `KAZHUTHA VETTU • +${res.cardsPickedUp} CARDS`,
+          headline: pickRotatingLine(HEROIC_LINES.vettuStrike, view.roundNumber + view.trickNumber),
+          subline: `${attacker} struck ${victim}!`,
+          emblem: '💥',
+        });
+      }
     }
     prevResOutcomeRef.current = outcome;
-  }, [view.pendingResolution]);
+  }, [view.pendingResolution, view.roundNumber, view.trickNumber, view.seats, heroic.triggerMoment]);
+
+  useEffect(() => {
+    const firstSafe = view.seats.find((s) => s.safeRank === 1);
+    if (firstSafe && view.phase === 'playing') {
+      heroic.triggerMoment('first_escape', {
+        style: 'emerald-wind',
+        kicker: 'FIRST TO ESCAPE #1',
+        headline: pickRotatingLine(HEROIC_LINES.firstEscape, view.roundNumber),
+        subline: `${firstSafe.name} is completely SAFE!`,
+        emblem: '✨',
+      });
+    }
+  }, [view.seats, view.phase, view.roundNumber, heroic.triggerMoment]);
 
   useEffect(() => {
     if (!showTurnFlash) return;
@@ -185,6 +213,7 @@ export const DonkeyTable: React.FC<DonkeyTableProps> = ({
 
   return (
     <div className={`table-screen atmosphere-${atmosphere}`}>
+      <HeroicCutIn moment={heroic.moment} />
       {showTurnFlash && (
         <div key={turnFlashSeq} className="turn-flash-overlay" role="alert" aria-live="assertive">
           <div className="turn-flash-badge">
@@ -534,6 +563,9 @@ export const DonkeyTable: React.FC<DonkeyTableProps> = ({
               </div>
             )}
 
+            <button type="button" className="btn btn-secondary" onClick={heroic.toggleEnabled}>
+              {heroic.enabled ? '⚡ Heroic Cut-Ins: ON' : '⚡ Heroic Cut-Ins: OFF'}
+            </button>
             <button type="button" className="btn btn-secondary" onClick={() => { setShowTableMenu(false); onShowRules(); }}>
               ? How to Play Kazhutha (Donkey)
             </button>

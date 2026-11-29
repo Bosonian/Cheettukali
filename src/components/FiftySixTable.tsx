@@ -8,10 +8,12 @@ import {
 import { PublicSeatInfo, getTeamForSeat } from '../../shared/games/twentyEight.js';
 import { TABLE_EMOTES, TABLE_WHISPERS } from '../../shared/protocol.js';
 import { COMMUNITY_LINKS } from '../config/community.js';
+import { useHeroicCutIn } from '../hooks/useHeroicCutIn.js';
 import { useWakeLock } from '../hooks/useWakeLock.js';
 import { EmoteEvent } from '../hooks/useWifiClient.js';
 import { buildMatchResultShareText, openWhatsAppShare } from '../utils/share.js';
 import { soundEngine } from '../utils/sound.js';
+import { HEROIC_LINES, HeroicCutIn, pickRotatingLine } from './HeroicCutIn.js';
 import { PlayingCard } from './PlayingCard.js';
 import { QrCodeBox } from './QrCodeBox.js';
 
@@ -102,6 +104,7 @@ export const FiftySixTable: React.FC<FiftySixTableProps> = ({
   } | null>(null);
 
   useWakeLock(view.phase !== 'match_over');
+  const heroic = useHeroicCutIn(view.roundNumber);
 
   useEffect(() => {
     if (atmosphere === 'monsoon' && rainAudio && !muted) soundEngine.startRainLoop();
@@ -151,23 +154,70 @@ export const FiftySixTable: React.FC<FiftySixTableProps> = ({
       soundEngine.playTrumpReveal();
       const revealerName =
         view.trumpRevealedBy !== null ? view.seats[view.trumpRevealedBy]?.name ?? 'Player' : 'Bidder';
-      setTrumpAnnouncement({
-        revealerName,
-        suit: view.trumpSuit,
-        cardLabel: `${view.revealedTrumpCard.rank}${SUIT_SYMBOL[view.trumpSuit]}`,
-      });
-      const t = window.setTimeout(() => setTrumpAnnouncement(null), 2600);
-      prevTrumpRevRef.current = true;
-      return () => window.clearTimeout(t);
+      const triggered = heroic.triggerMoment(
+        'trump_reveal',
+        {
+          style: 'kasavu-burst',
+          kicker: '56 • തുറുപ്പ് AWAKENED',
+          headline: `${SUIT_SYMBOL[view.trumpSuit]} ${SUIT_LABEL[view.trumpSuit].toUpperCase()}!`,
+          subline: `${view.revealedTrumpCard.rank}${SUIT_SYMBOL[view.trumpSuit]} opened by ${cleanName(revealerName)}`,
+          emblem: SUIT_SYMBOL[view.trumpSuit],
+        },
+        { ignoreCooldown: true }
+      );
+      if (!triggered) {
+        setTrumpAnnouncement({
+          revealerName,
+          suit: view.trumpSuit,
+          cardLabel: `${view.revealedTrumpCard.rank}${SUIT_SYMBOL[view.trumpSuit]}`,
+        });
+        const t = window.setTimeout(() => setTrumpAnnouncement(null), 2400);
+        prevTrumpRevRef.current = true;
+        return () => window.clearTimeout(t);
+      }
     }
     prevTrumpRevRef.current = view.trumpRevealed;
-  }, [view.trumpRevealed, view.trumpSuit, view.revealedTrumpCard, view.trumpRevealedBy, view.seats]);
+  }, [view.trumpRevealed, view.trumpSuit, view.revealedTrumpCard, view.trumpRevealedBy, view.seats, heroic.triggerMoment]);
+
+  useEffect(() => {
+    if (view.phase === 'bidding' && view.highestBid !== null && view.highestBid >= 40 && view.bidderSeat !== null) {
+      const bidderName = cleanName(view.seats[view.bidderSeat]?.name ?? 'Bidder');
+      heroic.triggerMoment('high_bid', {
+        style: 'crimson-impact',
+        kicker: `HIGH 56 CALL • ${view.highestBid}`,
+        headline: pickRotatingLine(HEROIC_LINES.highBid, view.roundNumber + view.highestBid),
+        subline: `${bidderName} boldly called ${view.highestBid}!`,
+        emblem: '🔥',
+      });
+    }
+  }, [view.phase, view.highestBid, view.bidderSeat, view.roundNumber, view.seats, heroic.triggerMoment]);
 
   useEffect(() => {
     if (!view.pendingTrickResolution) return;
-    if (view.pendingTrickResolution.highlight === 'jack_cut') soundEngine.playJackCutAccent();
-    else if (getTeamForSeat(view.pendingTrickResolution.winnerSeat) === myTeam) soundEngine.playTrickWin();
-  }, [view.pendingTrickResolution, myTeam]);
+    const winnerName = cleanName(view.seats[view.pendingTrickResolution.winnerSeat]?.name ?? 'Player');
+    const pts = view.pendingTrickResolution.points;
+    if (view.pendingTrickResolution.highlight === 'jack_cut') {
+      soundEngine.playJackCutAccent();
+      heroic.triggerMoment('jack_cut', {
+        style: 'slash-gold',
+        kicker: 'TRUMP SLASH • 56',
+        headline: pickRotatingLine(HEROIC_LINES.jackCut, view.roundNumber + view.trickNumber),
+        subline: `${winnerName} cut the Jack (+${pts} pts)!`,
+        emblem: '⚔️',
+      });
+    } else {
+      if (getTeamForSeat(view.pendingTrickResolution.winnerSeat) === myTeam) soundEngine.playTrickWin();
+      if (pts >= 10) {
+        heroic.triggerMoment('monster_trick', {
+          style: 'emerald-wind',
+          kicker: `DOUBLE-DECK HAUL • +${pts} PTS`,
+          headline: pickRotatingLine(HEROIC_LINES.monsterTrick, view.roundNumber + view.trickNumber),
+          subline: `${winnerName} swept +${pts} points!`,
+          emblem: '⚡',
+        });
+      }
+    }
+  }, [view.pendingTrickResolution, myTeam, view.roundNumber, view.trickNumber, view.seats, heroic.triggerMoment]);
 
   useEffect(() => {
     if (view.phase === 'match_over' && prevPhaseRef.current !== 'match_over' && view.winnerTeam === myTeam) {
@@ -240,6 +290,7 @@ export const FiftySixTable: React.FC<FiftySixTableProps> = ({
 
   return (
     <div className={`table-screen atmosphere-${atmosphere}`}>
+      <HeroicCutIn moment={heroic.moment} />
       {showTurnFlash && (
         <div key={turnFlashSeq} className="turn-flash-overlay" role="alert" aria-live="assertive">
           <div className="turn-flash-badge">
@@ -765,6 +816,9 @@ export const FiftySixTable: React.FC<FiftySixTableProps> = ({
                 View Last Completed Trick
               </button>
             )}
+            <button type="button" className="btn btn-secondary" onClick={heroic.toggleEnabled}>
+              {heroic.enabled ? '⚡ Heroic Cut-Ins: ON' : '⚡ Heroic Cut-Ins: OFF'}
+            </button>
             <button type="button" className="btn btn-secondary" onClick={() => { setShowTableMenu(false); onShowRules(); }}>
               ? How to Play 56
             </button>

@@ -2034,3 +2034,169 @@ button:disabled {
   color: #fef3c7;
   z-index: 60;
 }
+
+/* ============================================================================
+   ANIME-STYLE HEROIC MOMENT CUT-INS (NON-BLOCKING, NON-REPETITIVE)
+   ============================================================================ */
+
+.heroic-cutin-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 140;
+  pointer-events: none;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  animation: heroicLayerLife 1.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.heroic-speedlines {
+  position: absolute;
+  width: 115%;
+  height: 190px;
+  color: var(--kasavu-gold-bright);
+  opacity: 0.9;
+  transform: rotate(-4deg);
+  animation: speedlinesSnap 0.45s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.heroic-slash-beam {
+  position: absolute;
+  width: 150%;
+  height: 6px;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 250, 220, 0.98) 38%,
+    var(--kasavu-gold-bright) 52%,
+    transparent 100%
+  );
+  box-shadow: 0 0 26px 4px rgba(248, 218, 130, 0.85);
+  transform: rotate(-16deg) translateX(-120%);
+  animation: katanaSlash 0.46s cubic-bezier(0.12, 0.9, 0.25, 1) both;
+}
+
+.heroic-ribbon {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 13px 28px 13px 22px;
+  min-width: min(320px, 88vw);
+  max-width: 92vw;
+  transform: skewX(-10deg) rotate(-3deg);
+  border-top: 2.5px solid var(--kasavu-gold-bright);
+  border-bottom: 2.5px solid var(--kasavu-gold-bright);
+  box-shadow: 0 18px 46px rgba(0, 0, 0, 0.72), 0 0 32px rgba(248, 218, 130, 0.35);
+  animation: ribbonImpactIn 0.34s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.heroic-ribbon > * {
+  transform: skewX(10deg);
+}
+
+/* 4 Distinct Visual Variants so moments never feel visually repetitive */
+.heroic-slash-gold .heroic-ribbon {
+  background: linear-gradient(125deg, rgba(28, 18, 10, 0.96) 0%, rgba(124, 78, 14, 0.95) 55%, rgba(28, 18, 10, 0.96) 100%);
+}
+
+.heroic-crimson-impact .heroic-ribbon {
+  background: linear-gradient(125deg, rgba(32, 10, 14, 0.96) 0%, rgba(145, 24, 38, 0.96) 52%, rgba(26, 10, 14, 0.96) 100%);
+  border-color: #fda4af;
+}
+
+.heroic-crimson-impact .heroic-speedlines {
+  color: #fda4af;
+}
+
+.heroic-kasavu-burst .heroic-ribbon {
+  background: linear-gradient(125deg, rgba(22, 15, 10, 0.96) 0%, rgba(111, 29, 40, 0.95) 50%, rgba(18, 66, 46, 0.96) 100%);
+}
+
+.heroic-emerald-wind .heroic-ribbon {
+  background: linear-gradient(125deg, rgba(10, 28, 22, 0.96) 0%, rgba(16, 104, 72, 0.95) 55%, rgba(10, 28, 22, 0.96) 100%);
+  border-color: #6ee7b7;
+}
+
+.heroic-emerald-wind .heroic-speedlines {
+  color: #6ee7b7;
+}
+
+.heroic-emblem {
+  font-size: 2rem;
+  line-height: 1;
+  filter: drop-shadow(0 0 12px rgba(248, 218, 130, 0.65));
+  animation: emblemPop 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.heroic-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  text-align: left;
+}
+
+.heroic-kicker {
+  font-size: 0.68rem;
+  font-weight: 900;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--kasavu-gold-bright);
+}
+
+.heroic-headline {
+  font-family: Georgia, 'Times New Roman', serif;
+  font-style: italic;
+  font-size: clamp(1.15rem, 4.4vw, 1.55rem);
+  font-weight: 900;
+  letter-spacing: 0.01em;
+  color: #fffdf7;
+  text-shadow: 0 3px 10px rgba(0, 0, 0, 0.65);
+}
+
+.heroic-subline {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #efe5cf;
+  opacity: 0.92;
+}
+
+@keyframes heroicLayerLife {
+  0% { opacity: 0; }
+  10% { opacity: 1; }
+  80% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+@keyframes ribbonImpactIn {
+  0% {
+    opacity: 0;
+    transform: translateX(-60px) skewX(-18deg) rotate(-5deg) scale(0.86);
+  }
+  55% {
+    opacity: 1;
+    transform: translateX(6px) skewX(-10deg) rotate(-3deg) scale(1.03);
+  }
+  100% {
+    opacity: 1;
+    transform: translateX(0) skewX(-10deg) rotate(-3deg) scale(1);
+  }
+}
+
+@keyframes katanaSlash {
+  0% { transform: rotate(-14deg) translateX(-115%); opacity: 0.2; }
+  35% { opacity: 1; }
+  100% { transform: rotate(-14deg) translateX(115%); opacity: 0; }
+}
+
+@keyframes speedlinesSnap {
+  0% { opacity: 0; transform: rotate(-4deg) scaleX(1.3); }
+  45% { opacity: 0.95; transform: rotate(-4deg) scaleX(1); }
+  100% { opacity: 0.65; transform: rotate(-4deg) scaleX(1); }
+}
+
+@keyframes emblemPop {
+  0% { transform: skewX(10deg) scale(0.4) rotate(-25deg); }
+  65% { transform: skewX(10deg) scale(1.18) rotate(8deg); }
+  100% { transform: skewX(10deg) scale(1) rotate(0deg); }
+}

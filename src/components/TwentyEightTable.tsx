@@ -8,11 +8,13 @@ import {
   getTeamForSeat,
 } from '../../shared/games/twentyEight.js';
 import { TABLE_EMOTES, TABLE_WHISPERS } from '../../shared/protocol.js';
+import { useHeroicCutIn } from '../hooks/useHeroicCutIn.js';
 import { useWakeLock } from '../hooks/useWakeLock.js';
 import { EmoteEvent } from '../hooks/useWifiClient.js';
 import { buildMatchResultShareText, openWhatsAppShare } from '../utils/share.js';
 import { COMMUNITY_LINKS } from '../config/community.js';
 import { soundEngine } from '../utils/sound.js';
+import { HEROIC_LINES, HeroicCutIn, pickRotatingLine } from './HeroicCutIn.js';
 import { PlayingCard } from './PlayingCard.js';
 import { QrCodeBox } from './QrCodeBox.js';
 
@@ -110,6 +112,9 @@ export const TwentyEightTable: React.FC<TwentyEightTableProps> = ({
 
   // Keep phone screen awake during live gameplay
   useWakeLock(view.phase !== 'match_over');
+
+  // Non-repetitive anime heroic cut-ins
+  const heroic = useHeroicCutIn(view.roundNumber);
 
   // Manage soft ambient monsoon rain loop cleanly
   useEffect(() => {
@@ -216,17 +221,43 @@ export const TwentyEightTable: React.FC<TwentyEightTableProps> = ({
       soundEngine.playTrumpReveal();
       const revealerName =
         view.trumpRevealedBy !== null ? view.seats[view.trumpRevealedBy]?.name ?? 'Player' : 'Bidder';
-      setTrumpAnnouncement({
-        revealerName,
-        suit: view.trumpSuit,
-        cardLabel: `${view.revealedTrumpCard.rank}${SUIT_SYMBOL[view.trumpSuit]}`,
-      });
-      const timer = window.setTimeout(() => setTrumpAnnouncement(null), 2600);
-      prevTrumpRevealedRef.current = true;
-      return () => window.clearTimeout(timer);
+      const triggered = heroic.triggerMoment(
+        'trump_reveal',
+        {
+          style: 'kasavu-burst',
+          kicker: 'തുറുപ്പ് AWAKENED',
+          headline: `${SUIT_SYMBOL[view.trumpSuit]} ${SUIT_LABEL[view.trumpSuit].toUpperCase()}!`,
+          subline: `${view.revealedTrumpCard.rank}${SUIT_SYMBOL[view.trumpSuit]} opened by ${cleanSeatName(revealerName)}`,
+          emblem: SUIT_SYMBOL[view.trumpSuit],
+        },
+        { ignoreCooldown: true }
+      );
+      if (!triggered) {
+        setTrumpAnnouncement({
+          revealerName,
+          suit: view.trumpSuit,
+          cardLabel: `${view.revealedTrumpCard.rank}${SUIT_SYMBOL[view.trumpSuit]}`,
+        });
+        const timer = window.setTimeout(() => setTrumpAnnouncement(null), 2400);
+        prevTrumpRevealedRef.current = true;
+        return () => window.clearTimeout(timer);
+      }
     }
     prevTrumpRevealedRef.current = view.trumpRevealed;
-  }, [view.trumpRevealed, view.trumpSuit, view.revealedTrumpCard, view.trumpRevealedBy, view.seats]);
+  }, [view.trumpRevealed, view.trumpSuit, view.revealedTrumpCard, view.trumpRevealedBy, view.seats, heroic.triggerMoment]);
+
+  useEffect(() => {
+    if (view.phase === 'bidding' && view.highestBid !== null && view.highestBid >= 20 && view.bidderSeat !== null) {
+      const bidderName = cleanSeatName(view.seats[view.bidderSeat]?.name ?? 'Bidder');
+      heroic.triggerMoment('high_bid', {
+        style: 'crimson-impact',
+        kicker: `HIGH CONTRACT • ${view.highestBid}`,
+        headline: pickRotatingLine(HEROIC_LINES.highBid, view.roundNumber + view.highestBid),
+        subline: `${bidderName} boldly called ${view.highestBid}!`,
+        emblem: '🔥',
+      });
+    }
+  }, [view.phase, view.highestBid, view.bidderSeat, view.roundNumber, view.seats, heroic.triggerMoment]);
 
   useEffect(() => {
     if (!view.pendingTrickResolution) {
@@ -234,17 +265,38 @@ export const TwentyEightTable: React.FC<TwentyEightTableProps> = ({
       return;
     }
     const winnerSeat = view.pendingTrickResolution.winnerSeat;
+    const winnerName = cleanSeatName(view.seats[winnerSeat]?.name ?? 'Player');
+    const pts = view.pendingTrickResolution.points;
+
     if (view.pendingTrickResolution.highlight === 'jack_cut') {
       soundEngine.playJackCutAccent();
-    } else if (getTeamForSeat(winnerSeat) === myTeam) {
-      soundEngine.playTrickWin();
+      heroic.triggerMoment('jack_cut', {
+        style: 'slash-gold',
+        kicker: 'TRUMP SLASH • 3 PTS',
+        headline: pickRotatingLine(HEROIC_LINES.jackCut, view.roundNumber + view.trickNumber),
+        subline: `${winnerName} cut the Jack (+${pts} pts)!`,
+        emblem: '⚔️',
+      });
+    } else {
+      if (getTeamForSeat(winnerSeat) === myTeam) {
+        soundEngine.playTrickWin();
+      }
+      if (pts >= 6) {
+        heroic.triggerMoment('monster_trick', {
+          style: 'emerald-wind',
+          kicker: `HEAVY HAUL • +${pts} PTS`,
+          headline: pickRotatingLine(HEROIC_LINES.monsterTrick, view.roundNumber + view.trickNumber),
+          subline: `${winnerName} swept a massive trick!`,
+          emblem: '⚡',
+        });
+      }
     }
     const targetRel = getRelPos(winnerSeat);
     const timer = window.setTimeout(() => {
       setSweepingTo(targetRel);
     }, 1020);
     return () => window.clearTimeout(timer);
-  }, [view.pendingTrickResolution, myTeam]);
+  }, [view.pendingTrickResolution, myTeam, view.roundNumber, view.trickNumber, view.seats, heroic.triggerMoment]);
 
   useEffect(() => {
     if (view.phase === 'match_over' && prevPhaseRef.current !== 'match_over') {
@@ -419,6 +471,8 @@ export const TwentyEightTable: React.FC<TwentyEightTableProps> = ({
 
   return (
     <div className={`table-screen atmosphere-${atmosphere}`}>
+      <HeroicCutIn moment={heroic.moment} />
+
       {/* 3-Flash Screen Nudge Alert Overlay (only fires on idle active player) */}
       {showTurnFlash && (
         <div
@@ -1080,6 +1134,14 @@ export const TwentyEightTable: React.FC<TwentyEightTableProps> = ({
                 }}
               >
                 ? How to Play 28 (Rules &amp; Points)
+              </button>
+
+              <button
+                type="button"
+                className="btn btn-secondary"
+                onClick={heroic.toggleEnabled}
+              >
+                {heroic.enabled ? '⚡ Heroic Cut-Ins: ON' : '⚡ Heroic Cut-Ins: OFF'}
               </button>
 
               <button
