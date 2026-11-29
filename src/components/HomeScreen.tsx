@@ -189,7 +189,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             </div>
             <div className="clean-brand-meta">
               <span className={`status-dot ${wsConnected ? 'online' : 'offline'}`} />
-              <span>{wsConnected ? 'Live Multiplayer' : 'Offline Mode'}</span>
+              <span>{wsConnected ? 'Live' : 'Offline'}</span>
               {detectedRegion && <span className="clean-geo-sep">• {detectedRegion}</span>}
             </div>
           </div>

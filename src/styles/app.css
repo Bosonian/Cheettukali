@@ -624,7 +624,7 @@ button:disabled {
   display: grid;
   grid-template-columns: minmax(86px, 165px) 1fr minmax(86px, 165px);
   grid-template-rows: auto 1fr auto;
-  padding: 8px;
+  padding: 16px 8px 8px;
   min-height: 0;
   overflow: hidden;
 }
@@ -632,8 +632,13 @@ button:disabled {
 @media (max-width: 600px) {
   .felt-arena {
     grid-template-columns: 74px 1fr 74px;
-    padding: 6px 4px;
+    padding: 16px 4px 6px;
   }
+}
+
+.table-seat.rel-top .emote-bubble {
+  top: auto;
+  bottom: -30px;
 }
 
 .table-seat {
@@ -1904,7 +1909,7 @@ button:disabled {
   display: flex;
   flex-direction: column;
   gap: 10px;
-  padding: 8px 10px;
+  padding: 16px 10px 8px;
   min-height: 0;
   overflow: hidden;
 }
@@ -1916,6 +1921,12 @@ button:disabled {
   justify-content: center;
   gap: 8px;
   flex-wrap: wrap;
+}
+
+.donkey-opponents-row .emote-bubble,
+.fiftysix-seats-arc .emote-bubble {
+  top: auto;
+  bottom: -30px;
 }
 
 .seat-badge.seat-safe {
@@ -3566,7 +3577,7 @@ button,
   align-items: center;
   gap: 9px;
   min-width: 0;
-  flex: 1 1 auto;
+  flex: 1 1 124px;
 }
 
 .clean-brand-icon {
@@ -3587,6 +3598,7 @@ button,
   display: flex;
   align-items: baseline;
   gap: 7px;
+  flex-wrap: wrap;
 }
 
 .clean-brand-name {
@@ -3594,7 +3606,7 @@ button,
   font-family: Georgia, 'Times New Roman', serif;
   font-size: 1.32rem;
   font-weight: 800;
-  line-height: 1.1;
+  line-height: 1.15;
   color: var(--kasavu-cream);
 }
 
@@ -3602,21 +3614,17 @@ button,
   font-size: 0.78rem;
   font-weight: 600;
   color: var(--kasavu-gold-bright);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  line-height: 1.2;
 }
 
 .clean-brand-meta {
   display: flex;
   align-items: center;
   gap: 5px;
-  font-size: 0.72rem;
+  font-size: 0.74rem;
   color: var(--text-muted);
   margin-top: 2px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  line-height: 1.25;
 }
 
 .clean-geo-sep {
@@ -3628,6 +3636,7 @@ button,
   align-items: center;
   gap: 6px;
   flex-shrink: 0;
+  flex-wrap: wrap;
 }
 
 .clean-locale-pill {
@@ -3640,6 +3649,12 @@ button,
   background: rgba(20, 14, 10, 0.74);
   border: 1px solid rgba(232, 190, 87, 0.28);
   font-size: 0.78rem;
+}
+
+.clean-locale-pill .locale-select {
+  width: auto;
+  max-width: none;
+  padding-right: 2px;
 }
 
 .clean-app-btn {
@@ -4263,18 +4278,18 @@ button,
 
 @media (max-width: 520px) {
   .clean-home {
-    padding: 10px 10px max(28px, env(safe-area-inset-bottom));
-    gap: 12px;
+    padding: 14px 12px max(28px, env(safe-area-inset-bottom));
+    gap: 13px;
   }
 
   .clean-brand-icon {
-    width: 34px;
-    height: 34px;
+    width: 36px;
+    height: 36px;
     border-radius: 9px;
   }
 
   .clean-brand-name {
-    font-size: 1.12rem;
+    font-size: 1.18rem;
   }
 
   .clean-brand-native,
@@ -4283,20 +4298,18 @@ button,
   }
 
   .clean-locale-pill {
-    padding: 0 7px;
+    padding: 0 8px;
     height: 34px;
-    max-width: 102px;
   }
 
   .clean-locale-pill .locale-select {
-    max-width: 68px;
-    font-size: 0.72rem;
+    font-size: 0.76rem;
   }
 
   .clean-app-btn {
     height: 34px;
-    padding: 0 9px;
-    font-size: 0.73rem;
+    padding: 0 10px;
+    font-size: 0.74rem;
   }
 
   .clean-launcher-card {
@@ -4363,7 +4376,7 @@ button,
   flex-direction: column;
   justify-content: space-between;
   align-items: center;
-  padding: 8px 10px;
+  padding: 16px 10px 8px;
   min-height: 0;
   overflow: hidden;
   gap: 8px;
