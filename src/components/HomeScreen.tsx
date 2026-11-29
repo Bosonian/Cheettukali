@@ -1,0 +1,318 @@
+import React, { useState } from 'react';
+import { GAME_CATALOG } from '../../shared/games/index.js';
+import { NetworkInfoResponse } from '../../shared/protocol.js';
+import { OpenRoomItem } from '../hooks/useWifiClient.js';
+import { QrCodeBox } from './QrCodeBox.js';
+
+interface HomeScreenProps {
+  wsConnected: boolean;
+  networkInfo: NetworkInfoResponse | null;
+  openRooms: OpenRoomItem[];
+  playerName: string;
+  initialRoomCode: string;
+  canInstallPwa: boolean;
+  onInstallPwa: () => void;
+  onChangePlayerName: (name: string) => void;
+  onCreateWifiRoom: (gameId: string) => void;
+  onJoinWifiRoom: (roomCode: string) => void;
+  onStartSolo: () => void;
+  onStartPassAndPlay: (names: string[]) => void;
+  onShowRules: () => void;
+  onRefreshRooms: () => void;
+}
+
+export const HomeScreen: React.FC<HomeScreenProps> = ({
+  wsConnected,
+  networkInfo,
+  openRooms,
+  playerName,
+  initialRoomCode,
+  canInstallPwa,
+  onInstallPwa,
+  onChangePlayerName,
+  onCreateWifiRoom,
+  onJoinWifiRoom,
+  onStartSolo,
+  onStartPassAndPlay,
+  onShowRules,
+  onRefreshRooms,
+}) => {
+  const [selectedGameId, setSelectedGameId] = useState('twenty-eight');
+  const [joinCode, setJoinCode] = useState(initialRoomCode);
+  const [showPassSetup, setShowPassSetup] = useState(false);
+  const [passNames, setPassNames] = useState<[string, string, string, string]>([
+    playerName || 'Player 1',
+    'Player 2',
+    'Player 3',
+    'Player 4',
+  ]);
+
+  const handleJoinSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!joinCode.trim()) return;
+    onJoinWifiRoom(joinCode.trim().toUpperCase());
+  };
+
+  return (
+    <div className="home-container">
+      <header className="brand-header">
+        <div className="brand-title-wrap">
+          <div className="brand-logo" aria-hidden="true">
+            ♠
+          </div>
+          <div>
+            <h1 className="brand-title">Cheettukali</h1>
+            <p className="brand-subtitle">Card Game Room PWA • 28 &amp; More</p>
+          </div>
+        </div>
+
+        <div className="header-actions">
+          <span className="status-pill" title="Connection to multiplayer room server">
+            <span className={`status-dot ${wsConnected ? 'online' : 'offline'}`} />
+            {wsConnected ? 'Room Server Online' : 'Offline Mode'}
+          </span>
+          <button type="button" className="btn btn-secondary btn-sm" onClick={onShowRules}>
+            ? Rules of 28
+          </button>
+          {canInstallPwa && (
+            <button type="button" className="btn btn-primary btn-sm" onClick={onInstallPwa}>
+              + Install App
+            </button>
+          )}
+        </div>
+      </header>
+
+      <div className="home-grid">
+        {/* Left: Wi-Fi Room Host & Join */}
+        <section className="panel stack">
+          <h2 className="panel-title">
+            <span>Play on Same Wi-Fi</span>
+            <span className="badge live">Private Hands per Device</span>
+          </h2>
+
+          <div>
+            <label className="field-label" htmlFor="player-name-input">
+              Your Name at the Table
+            </label>
+            <input
+              id="player-name-input"
+              className="text-input"
+              maxLength={18}
+              placeholder="Enter your name..."
+              value={playerName}
+              onChange={(e) => onChangePlayerName(e.target.value)}
+            />
+          </div>
+
+          <div className="row-inline" style={{ flexWrap: 'wrap' }}>
+            <button
+              type="button"
+              className="btn btn-primary"
+              style={{ flex: 1, minWidth: 160 }}
+              disabled={!wsConnected}
+              onClick={() => onCreateWifiRoom(selectedGameId)}
+            >
+              Host New 28 Table
+            </button>
+          </div>
+
+          <form onSubmit={handleJoinSubmit} className="stack" style={{ gap: 8 }}>
+            <label className="field-label" htmlFor="room-code-input">
+              Join a Friend&apos;s Room Code
+            </label>
+            <div className="row-inline">
+              <input
+                id="room-code-input"
+                className="text-input code-input"
+                maxLength={6}
+                placeholder="ABCD"
+                value={joinCode}
+                onChange={(e) => setJoinCode(e.target.value.toUpperCase())}
+              />
+              <button
+                type="submit"
+                className="btn btn-secondary"
+                disabled={!wsConnected || joinCode.trim().length < 4}
+              >
+                Join
+              </button>
+            </div>
+          </form>
+
+          {/* Active rooms auto-discovered on the same Wi-Fi */}
+          <div className="stack" style={{ marginTop: 4 }}>
+            <div className="row-inline" style={{ justifyContent: 'space-between' }}>
+              <span className="field-label" style={{ margin: 0 }}>
+                Active Tables on Your Wi-Fi
+              </span>
+              <button type="button" className="btn btn-secondary btn-sm" onClick={onRefreshRooms}>
+                Refresh
+              </button>
+            </div>
+
+            {openRooms.length === 0 ? (
+              <div className="muted" style={{ fontSize: '0.82rem' }}>
+                {wsConnected
+                  ? 'No active tables right now — tap "Host New 28 Table" to start one!'
+                  : 'Connect to your host Wi-Fi URL to discover tables, or play offline below.'}
+              </div>
+            ) : (
+              openRooms.map((rm) => (
+                <div key={rm.roomCode} className="open-room-card">
+                  <div>
+                    <div className="row-inline" style={{ gap: 8 }}>
+                      <span className="room-code-badge">{rm.roomCode}</span>
+                      <strong>{rm.hostName}&apos;s 28 Table</strong>
+                    </div>
+                    <div className="muted" style={{ fontSize: '0.78rem', marginTop: 4 }}>
+                      {rm.humanCount} player{rm.humanCount !== 1 ? 's' : ''}
+                      {rm.botCount > 0 ? ` + ${rm.botCount} bot${rm.botCount > 1 ? 's' : ''}` : ''} •{' '}
+                      {rm.status === 'lobby' ? 'Waiting in lobby' : 'Match in progress'}
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    className="btn btn-primary btn-sm"
+                    disabled={rm.status !== 'lobby'}
+                    onClick={() => onJoinWifiRoom(rm.roomCode)}
+                  >
+                    {rm.status === 'lobby' ? 'Join' : 'Playing'}
+                  </button>
+                </div>
+              ))
+            )}
+          </div>
+        </section>
+
+        {/* Right: Invite QR + Offline Modes */}
+        <div className="stack">
+          {networkInfo && (
+            <section className="panel stack" style={{ alignItems: 'center', textAlign: 'center' }}>
+              <h2 className="panel-title" style={{ width: '100%' }}>
+                <span>Invite Friends to Open App</span>
+              </h2>
+              <QrCodeBox
+                value={networkInfo.primaryUrl}
+                fallbackSvg={networkInfo.qrSvg}
+                label="App Invite QR Code"
+              />
+              <div className="wifi-url-pill" style={{ width: '100%' }}>
+                {networkInfo.primaryUrl}
+              </div>
+              <div className="muted" style={{ fontSize: '0.78rem' }}>
+                Friends can scan this QR code or open the link in their phone browser to join your table.
+              </div>
+            </section>
+          )}
+
+          <section className="panel stack">
+            <h2 className="panel-title">
+              <span>Offline Modes</span>
+              <span className="badge">Works Without Wi-Fi</span>
+            </h2>
+            <p className="muted" style={{ margin: 0 }}>
+              Practice 28 with smart AI bots or pass a single phone/tablet around with privacy shields.
+            </p>
+            <div className="row-inline" style={{ flexWrap: 'wrap' }}>
+              <button
+                type="button"
+                className="btn btn-secondary"
+                style={{ flex: 1 }}
+                onClick={onStartSolo}
+              >
+                Solo vs AI Bots
+              </button>
+              <button
+                type="button"
+                className="btn btn-secondary"
+                style={{ flex: 1 }}
+                onClick={() => {
+                  setPassNames([
+                    playerName || 'Player 1',
+                    passNames[1],
+                    passNames[2],
+                    passNames[3],
+                  ]);
+                  setShowPassSetup((v) => !v);
+                }}
+              >
+                Pass &amp; Play (1 Device)
+              </button>
+            </div>
+
+            {showPassSetup && (
+              <div className="stack" style={{ marginTop: 6, paddingTop: 10, borderTop: '1px solid rgba(255,255,255,0.1)' }}>
+                <div className="muted" style={{ fontSize: '0.78rem' }}>
+                  Team A: South + North • Team B: East + West
+                </div>
+                {(['South (Team A)', 'East (Team B)', 'North (Team A)', 'West (Team B)'] as const).map(
+                  (label, idx) => (
+                    <input
+                      key={label}
+                      className="text-input"
+                      style={{ padding: '8px 12px', fontSize: '0.88rem' }}
+                      placeholder={label}
+                      value={passNames[idx]}
+                      onChange={(e) => {
+                        const copy = [...passNames] as [string, string, string, string];
+                        copy[idx] = e.target.value;
+                        setPassNames(copy);
+                      }}
+                    />
+                  )
+                )}
+                <button
+                  type="button"
+                  className="btn btn-primary"
+                  onClick={() => onStartPassAndPlay(passNames)}
+                >
+                  Start Pass &amp; Play 28
+                </button>
+              </div>
+            )}
+          </section>
+        </div>
+      </div>
+
+      {/* Extensible Game Library */}
+      <section className="panel">
+        <h2 className="panel-title">
+          <span>Card Game Library</span>
+          <span className="muted" style={{ fontSize: '0.78rem' }}>
+            Modular engine — more games plug right into this table
+          </span>
+        </h2>
+
+        <div className="game-catalog-grid">
+          {GAME_CATALOG.map((game) => (
+            <button
+              key={game.id}
+              type="button"
+              disabled={!game.playable}
+              className={`game-card ${selectedGameId === game.id ? 'selected' : ''} ${
+                !game.playable ? 'locked' : ''
+              }`}
+              onClick={() => game.playable && setSelectedGameId(game.id)}
+            >
+              <div className="game-card-top">
+                <strong style={{ fontSize: '1rem' }}>{game.name}</strong>
+                <span className={`badge ${game.playable ? 'live' : ''}`}>
+                  {game.badge ?? (game.playable ? 'Playable' : 'Planned')}
+                </span>
+              </div>
+              <span className="muted" style={{ fontSize: '0.8rem' }}>
+                {game.tagline}
+              </span>
+              <span className="muted" style={{ fontSize: '0.74rem', marginTop: 'auto' }}>
+                {game.exactPlayers
+                  ? `${game.exactPlayers} Players`
+                  : `${game.minPlayers}–${game.maxPlayers} Players`}
+                {game.teamBased ? ' • Partnerships' : ' • Free-for-all'}
+              </span>
+            </button>
+          ))}
+        </div>
+      </section>
+    </div>
+  );
+};

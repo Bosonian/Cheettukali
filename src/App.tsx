@@ -1,0 +1,184 @@
+import React, { useCallback, useEffect, useState } from 'react';
+import { HomeScreen } from './components/HomeScreen.js';
+import { LobbyScreen } from './components/LobbyScreen.js';
+import { RulesModal } from './components/RulesModal.js';
+import { TwentyEightTable } from './components/TwentyEightTable.js';
+import { useOfflineMatch } from './hooks/useOfflineMatch.js';
+import { useWifiClient } from './hooks/useWifiClient.js';
+
+interface BeforeInstallPromptEvent extends Event {
+  prompt(): Promise<void>;
+  userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
+}
+
+const NAME_STORAGE_KEY = 'cardtable_player_name';
+
+function getInitialRoomCodeFromUrl(): string {
+  try {
+    const params = new URLSearchParams(window.location.search);
+    return (params.get('room') ?? '').trim().toUpperCase().slice(0, 6);
+  } catch {
+    return '';
+  }
+}
+
+export const App: React.FC = () => {
+  const [playerName, setPlayerName] = useState<string>(() => {
+    try {
+      return localStorage.getItem(NAME_STORAGE_KEY) || '';
+    } catch {
+      return '';
+    }
+  });
+  const [showRules, setShowRules] = useState(false);
+  const [toast, setToast] = useState<{ msg: string; isError: boolean } | null>(null);
+  const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
+  const [initialRoomCode] = useState<string>(getInitialRoomCodeFromUrl);
+
+  const showToast = useCallback((msg: string, isError = false) => {
+    setToast({ msg, isError });
+  }, []);
+
+  useEffect(() => {
+    if (!toast) return;
+    const t = window.setTimeout(() => setToast(null), 3200);
+    return () => window.clearTimeout(t);
+  }, [toast]);
+
+  // Listen for PWA installability
+  useEffect(() => {
+    const handler = (e: Event) => {
+      e.preventDefault();
+      setInstallPrompt(e as BeforeInstallPromptEvent);
+    };
+    window.addEventListener('beforeinstallprompt', handler);
+    return () => window.removeEventListener('beforeinstallprompt', handler);
+  }, []);
+
+  const handleInstallPwa = async () => {
+    if (!installPrompt) return;
+    await installPrompt.prompt();
+    await installPrompt.userChoice;
+    setInstallPrompt(null);
+  };
+
+  const handleNameChange = (next: string) => {
+    setPlayerName(next);
+    try {
+      localStorage.setItem(NAME_STORAGE_KEY, next);
+    } catch {
+      // ignore
+    }
+  };
+
+  const wifi = useWifiClient(showToast);
+  const offline = useOfflineMatch(showToast);
+
+  const handleCopyLink = async (url: string) => {
+    try {
+      await navigator.clipboard.writeText(url);
+      showToast('Wi-Fi join link copied!');
+    } catch {
+      showToast('Share the URL shown above with friends on your Wi-Fi.');
+    }
+  };
+
+  // Clear ?room= from URL bar once inside a room
+  useEffect(() => {
+    if (wifi.room && window.location.search.includes('room=')) {
+      window.history.replaceState({}, '', window.location.pathname);
+    }
+  }, [wifi.room]);
+
+  const effectiveName = playerName.trim() || 'Player';
+
+  return (
+    <div className="app-shell">
+      {/* 1. Offline Match Active (Solo or Pass & Play) */}
+      {offline.active && offline.view ? (
+        <>
+          <TwentyEightTable
+            view={offline.view}
+            onAction={offline.dispatchAction}
+            onLeave={offline.exitOfflineGame}
+            onShowRules={() => setShowRules(true)}
+          />
+          {offline.mode === 'pass_and_play' && offline.privacyShieldName && (
+            <div className="privacy-curtain">
+              <div className="panel stack" style={{ maxWidth: 380, width: '100%', alignItems: 'center' }}>
+                <div style={{ fontSize: '2.2rem' }}>🃏</div>
+                <h2 style={{ margin: 0 }}>Pass Device to {offline.privacyShieldName}</h2>
+                <p className="muted" style={{ margin: 0 }}>
+                  Cards are hidden so other players can&apos;t peek.
+                </p>
+                <button
+                  type="button"
+                  className="btn btn-primary"
+                  style={{ width: '100%' }}
+                  onClick={offline.revealPassAndPlaySeat}
+                >
+                  I&apos;m {offline.privacyShieldName} — Show My Hand
+                </button>
+              </div>
+            </div>
+          )}
+        </>
+      ) : wifi.room && wifi.room.status === 'playing' && wifi.gameView ? (
+        /* 2. Active Wi-Fi Multiplayer Match */
+        <TwentyEightTable
+          view={wifi.gameView}
+          roomCode={wifi.room.roomCode}
+          isHost={wifi.playerId !== null && wifi.room.hostPlayerId === wifi.playerId}
+          emotesBySeat={wifi.emotesBySeat}
+          onAction={wifi.sendAction}
+          onSendEmote={wifi.sendEmote}
+          onReturnToLobby={wifi.returnToLobby}
+          onLeave={wifi.leaveRoom}
+          onShowRules={() => setShowRules(true)}
+        />
+      ) : wifi.room ? (
+        /* 3. Wi-Fi Room Lobby */
+        <LobbyScreen
+          room={wifi.room}
+          playerId={wifi.playerId}
+          mySeat={wifi.mySeat}
+          joinUrl={wifi.joinUrl}
+          qrSvg={wifi.qrSvg}
+          onClaimSeat={wifi.claimSeat}
+          onToggleBot={wifi.toggleBot}
+          onUpdateTargetScore={wifi.updateSettings}
+          onStartGame={wifi.startGame}
+          onLeaveRoom={wifi.leaveRoom}
+          onShowRules={() => setShowRules(true)}
+          onCopyLink={handleCopyLink}
+        />
+      ) : (
+        /* 4. Home Hub */
+        <HomeScreen
+          wsConnected={wifi.wsConnected}
+          networkInfo={wifi.networkInfo}
+          openRooms={wifi.openRooms}
+          playerName={playerName}
+          initialRoomCode={initialRoomCode}
+          canInstallPwa={installPrompt !== null}
+          onInstallPwa={handleInstallPwa}
+          onChangePlayerName={handleNameChange}
+          onCreateWifiRoom={(gameId) => wifi.createRoom(effectiveName, gameId)}
+          onJoinWifiRoom={(code) => wifi.joinRoom(code, effectiveName)}
+          onStartSolo={() => offline.startOfflineGame('solo', [effectiveName])}
+          onStartPassAndPlay={(names) => offline.startOfflineGame('pass_and_play', names)}
+          onShowRules={() => setShowRules(true)}
+          onRefreshRooms={wifi.refreshDiscovery}
+        />
+      )}
+
+      {showRules && <RulesModal onClose={() => setShowRules(false)} />}
+
+      {toast && (
+        <div className={`toast ${toast.isError ? 'error' : ''}`} role="status">
+          {toast.msg}
+        </div>
+      )}
+    </div>
+  );
+};

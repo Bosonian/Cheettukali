@@ -1,0 +1,343 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { AnyGameAction, AnyPlayerView } from '../../shared/games/index.js';
+import {
+  ClientMessage,
+  NetworkInfoResponse,
+  RoomSnapshot,
+  ServerMessage,
+} from '../../shared/protocol.js';
+
+export interface OpenRoomItem {
+  roomCode: string;
+  gameId: string;
+  hostName: string;
+  humanCount: number;
+  botCount: number;
+  maxPlayers: number;
+  status: 'lobby' | 'playing';
+}
+
+export interface EmoteEvent {
+  seat: number;
+  name: string;
+  emote: string;
+  timestamp: number;
+}
+
+const TOKEN_STORAGE_KEY = 'cardtable_client_token';
+const SESSION_ROOM_KEY = 'cardtable_last_room';
+
+function getOrCreateClientToken(): string {
+  try {
+    const existing = localStorage.getItem(TOKEN_STORAGE_KEY);
+    if (existing) return existing;
+    const created =
+      typeof crypto !== 'undefined' && 'randomUUID' in crypto
+        ? crypto.randomUUID()
+        : `ct-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+    localStorage.setItem(TOKEN_STORAGE_KEY, created);
+    return created;
+  } catch {
+    return `ct-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+  }
+}
+
+export function useWifiClient(onToast: (msg: string, isError?: boolean) => void) {
+  const [wsConnected, setWsConnected] = useState(false);
+  const [networkInfo, setNetworkInfo] = useState<NetworkInfoResponse | null>(null);
+  const [openRooms, setOpenRooms] = useState<OpenRoomItem[]>([]);
+  const [room, setRoom] = useState<RoomSnapshot | null>(null);
+  const [playerId, setPlayerId] = useState<string | null>(null);
+  const [mySeat, setMySeat] = useState<number | null>(null);
+  const [joinUrl, setJoinUrl] = useState<string>('');
+  const [qrSvg, setQrSvg] = useState<string>('');
+  const [gameView, setGameView] = useState<AnyPlayerView | null>(null);
+  const [emotesBySeat, setEmotesBySeat] = useState<Record<number, EmoteEvent>>({});
+
+  const wsRef = useRef<WebSocket | null>(null);
+  const clientTokenRef = useRef<string>(getOrCreateClientToken());
+  const reconnectAttemptRef = useRef(0);
+  const onToastRef = useRef(onToast);
+  onToastRef.current = onToast;
+  const playerIdRef = useRef<string | null>(null);
+  playerIdRef.current = playerId;
+  const inRoomRef = useRef<boolean>(false);
+  inRoomRef.current = room !== null;
+
+  const sendMessage = useCallback((msg: ClientMessage): boolean => {
+    const ws = wsRef.current;
+    if (!ws || ws.readyState !== WebSocket.OPEN) {
+      onToastRef.current('Not connected to Wi-Fi table server yet.', true);
+      return false;
+    }
+    ws.send(JSON.stringify(msg));
+    return true;
+  }, []);
+
+  const refreshDiscovery = useCallback(async () => {
+    try {
+      const [netRes, roomsRes] = await Promise.all([
+        fetch('/api/network-info'),
+        fetch('/api/rooms'),
+      ]);
+      if (netRes.ok) {
+        const net = (await netRes.json()) as NetworkInfoResponse;
+        setNetworkInfo(net);
+      }
+      if (roomsRes.ok) {
+        const data = (await roomsRes.json()) as { rooms: OpenRoomItem[] };
+        setOpenRooms(data.rooms ?? []);
+      }
+    } catch {
+      // Offline mode — ignore discovery errors
+    }
+  }, []);
+
+  useEffect(() => {
+    let disposed = false;
+    let reconnectTimer: number | null = null;
+
+    const connect = () => {
+      if (disposed) return;
+      const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+      const wsUrl = `${protocol}//${window.location.host}/ws`;
+
+      const ws = new WebSocket(wsUrl);
+      wsRef.current = ws;
+
+      ws.onopen = () => {
+        if (disposed) return;
+        reconnectAttemptRef.current = 0;
+        setWsConnected(true);
+        void refreshDiscovery();
+
+        // Attempt automatic session reconnect if the user refreshed mid-game
+        try {
+          const savedRoom = sessionStorage.getItem(SESSION_ROOM_KEY);
+          if (savedRoom) {
+            ws.send(
+              JSON.stringify({
+                type: 'reconnect_room',
+                roomCode: savedRoom,
+                clientToken: clientTokenRef.current,
+              } satisfies ClientMessage)
+            );
+          }
+        } catch {
+          // ignore storage errors
+        }
+      };
+
+      ws.onmessage = (event) => {
+        try {
+          const msg = JSON.parse(event.data as string) as ServerMessage;
+          switch (msg.type) {
+            case 'joined':
+              setRoom(msg.room);
+              setPlayerId(msg.playerId);
+              setMySeat(msg.seat);
+              setJoinUrl(msg.joinUrl);
+              setQrSvg(msg.qrSvg ?? '');
+              if (msg.room.status === 'lobby') {
+                setGameView(null);
+              }
+              try {
+                sessionStorage.setItem(SESSION_ROOM_KEY, msg.room.roomCode);
+              } catch {
+                // ignore
+              }
+              break;
+            case 'room_update':
+              setRoom(msg.room);
+              setMySeat((prevSeat) => {
+                const currentId = playerIdRef.current;
+                const mine = currentId
+                  ? msg.room.seats.find((s) => s.playerId === currentId)
+                  : undefined;
+                return mine ? mine.seat : prevSeat;
+              });
+              if (msg.room.status === 'lobby') {
+                setGameView(null);
+              }
+              break;
+            case 'game_state':
+              setGameView(msg.view);
+              setMySeat(msg.view.viewerSeat);
+              break;
+            case 'emote':
+              setEmotesBySeat((prev) => ({
+                ...prev,
+                [msg.seat]: {
+                  seat: msg.seat,
+                  name: msg.name,
+                  emote: msg.emote,
+                  timestamp: msg.timestamp,
+                },
+              }));
+              window.setTimeout(() => {
+                setEmotesBySeat((prev) => {
+                  const current = prev[msg.seat];
+                  if (current && current.timestamp === msg.timestamp) {
+                    const copy = { ...prev };
+                    delete copy[msg.seat];
+                    return copy;
+                  }
+                  return prev;
+                });
+              }, 2400);
+              break;
+            case 'left_room':
+              setRoom(null);
+              setGameView(null);
+              setPlayerId(null);
+              setMySeat(null);
+              try {
+                sessionStorage.removeItem(SESSION_ROOM_KEY);
+              } catch {
+                // ignore
+              }
+              void refreshDiscovery();
+              break;
+            case 'error':
+              if (msg.code === 'ROOM_NOT_FOUND' || msg.code === 'SESSION_EXPIRED') {
+                try {
+                  sessionStorage.removeItem(SESSION_ROOM_KEY);
+                } catch {
+                  // ignore
+                }
+              }
+              onToastRef.current(msg.message, true);
+              break;
+          }
+        } catch {
+          // ignore malformed payload
+        }
+      };
+
+      ws.onclose = () => {
+        if (disposed) return;
+        setWsConnected(false);
+        const delay = Math.min(5000, 800 * Math.pow(1.5, reconnectAttemptRef.current));
+        reconnectAttemptRef.current += 1;
+        reconnectTimer = window.setTimeout(connect, delay);
+      };
+
+      ws.onerror = () => {
+        ws.close();
+      };
+    };
+
+    connect();
+    void refreshDiscovery();
+    const poll = window.setInterval(() => {
+      if (!inRoomRef.current) {
+        void refreshDiscovery();
+      }
+    }, 5000);
+
+    return () => {
+      disposed = true;
+      if (reconnectTimer !== null) window.clearTimeout(reconnectTimer);
+      window.clearInterval(poll);
+      wsRef.current?.close();
+    };
+  }, [refreshDiscovery]);
+
+  // Keep mySeat accurate whenever room or playerId updates
+  useEffect(() => {
+    if (!room || !playerId) return;
+    const found = room.seats.find((s) => s.playerId === playerId);
+    if (found) setMySeat(found.seat);
+  }, [room, playerId]);
+
+  const createRoom = useCallback(
+    (playerName: string, gameId: string, targetScore = 6) => {
+      sendMessage({
+        type: 'create_room',
+        playerName,
+        gameId,
+        targetScore,
+        clientToken: clientTokenRef.current,
+      });
+    },
+    [sendMessage]
+  );
+
+  const joinRoom = useCallback(
+    (roomCode: string, playerName: string) => {
+      sendMessage({
+        type: 'join_room',
+        roomCode: roomCode.trim().toUpperCase(),
+        playerName,
+        clientToken: clientTokenRef.current,
+      });
+    },
+    [sendMessage]
+  );
+
+  const claimSeat = useCallback(
+    (seat: number) => sendMessage({ type: 'claim_seat', seat }),
+    [sendMessage]
+  );
+
+  const toggleBot = useCallback(
+    (seat: number) => sendMessage({ type: 'toggle_bot', seat }),
+    [sendMessage]
+  );
+
+  const updateSettings = useCallback(
+    (targetScore: number) => sendMessage({ type: 'update_settings', targetScore }),
+    [sendMessage]
+  );
+
+  const startGame = useCallback(() => sendMessage({ type: 'start_game' }), [sendMessage]);
+
+  const returnToLobby = useCallback(() => sendMessage({ type: 'return_to_lobby' }), [sendMessage]);
+
+  const sendAction = useCallback(
+    (action: AnyGameAction) => sendMessage({ type: 'game_action', action }),
+    [sendMessage]
+  );
+
+  const sendEmote = useCallback(
+    (emote: string) => sendMessage({ type: 'send_emote', emote }),
+    [sendMessage]
+  );
+
+  const leaveRoom = useCallback(() => {
+    sendMessage({ type: 'leave_room' });
+    setRoom(null);
+    setGameView(null);
+    setPlayerId(null);
+    setMySeat(null);
+    try {
+      sessionStorage.removeItem(SESSION_ROOM_KEY);
+    } catch {
+      // ignore
+    }
+  }, [sendMessage]);
+
+  return {
+    wsConnected,
+    networkInfo,
+    openRooms,
+    refreshDiscovery,
+    room,
+    playerId,
+    mySeat,
+    joinUrl,
+    qrSvg,
+    gameView,
+    emotesBySeat,
+    createRoom,
+    joinRoom,
+    claimSeat,
+    toggleBot,
+    updateSettings,
+    startGame,
+    returnToLobby,
+    sendAction,
+    sendEmote,
+    leaveRoom,
+  };
+}
