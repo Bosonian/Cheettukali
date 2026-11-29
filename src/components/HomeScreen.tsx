@@ -313,12 +313,13 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
       )}
 
       {/* STEP 1: Single Unmistakable Game Picker */}
-      <section className="clean-section" aria-label="Choose a card game">
+      <section className="clean-section" aria-label="Select a card game">
         <div className="clean-section-head">
-          <span className="clean-step-kicker">1. CHOOSE GAME</span>
-          <span className="muted" style={{ fontSize: '0.76rem' }}>
-            6 Free Indian Card Games
-          </span>
+          <h2 className="step-heading step-heading-select">
+            <span className="step-num-badge step-num-1" aria-hidden="true">1</span>
+            <span>Select Game</span>
+          </h2>
+          <span className="step-count-pill">6 Free Games</span>
         </div>
 
         <div className="clean-game-grid" role="tablist" aria-label="Select card game">
@@ -355,10 +356,17 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
 
       {/* STEP 2: Single Clear Play Launcher Card */}
       <section ref={launcherRef} className="clean-launcher-card" aria-label={`Play ${selectedLabel.name}`}>
+        <div className="clean-launcher-step-bar">
+          <h2 className="step-heading step-heading-play">
+            <span className="step-num-badge step-num-2" aria-hidden="true">2</span>
+            <span>Start Playing</span>
+          </h2>
+          <span className="step-selected-chip">{selectedLabel.shortName}</span>
+        </div>
+
         <div className="clean-launcher-head">
           <div className="clean-launcher-info">
-            <div className="clean-step-kicker">2. START PLAYING</div>
-            <h2 className="clean-launcher-title">{selectedLabel.name}</h2>
+            <h3 className="clean-launcher-title">{selectedLabel.name}</h3>
             <p className="clean-launcher-desc">{selectedLabel.tagline}</p>
             <button
               type="button"
