@@ -1,6 +1,7 @@
 import React from 'react';
 import { RoomSeatSlot, RoomSnapshot } from '../../shared/protocol.js';
 import { buildRoomInviteText, nativeOrCopyShare, openWhatsAppShare } from '../utils/share.js';
+import { AdSlot } from './AdSlot.js';
 import { QrCodeBox } from './QrCodeBox.js';
 
 interface LobbyScreenProps {
@@ -255,6 +256,8 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
           </p>
         </section>
       </div>
+
+      <AdSlot placement="lobby" />
     </div>
   );
 };

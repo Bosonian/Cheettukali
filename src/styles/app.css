@@ -1769,3 +1769,60 @@ button:disabled {
 .btn-whatsapp:hover:not(:disabled) {
   background: linear-gradient(135deg, #34e074, #1eb854);
 }
+
+/* ============================================================================
+   NON-INTRUSIVE AD SLOTS & LEGAL FOOTER
+   ============================================================================ */
+
+.ad-slot-shell {
+  width: 100%;
+  padding: 8px 10px 10px;
+  border-radius: 14px;
+  background: rgba(20, 14, 10, 0.72);
+  border: 1px solid rgba(232, 190, 87, 0.16);
+  text-align: center;
+  overflow: hidden;
+}
+
+.ad-slot-shell.ad-slot-compact {
+  padding: 6px 8px 8px;
+  border-radius: 12px;
+}
+
+.ad-slot-label {
+  font-size: 0.62rem;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--text-muted);
+  opacity: 0.7;
+  margin-bottom: 4px;
+}
+
+.site-legal-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 12px 4px 4px;
+  border-top: 1px solid rgba(232, 190, 87, 0.16);
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+.site-legal-links {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.site-legal-links a {
+  color: var(--kasavu-gold-bright);
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.site-legal-links a:hover {
+  text-decoration: underline;
+}

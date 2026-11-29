@@ -77,3 +77,18 @@ npm run dev
 1. Implement `CardGameDefinition` in `shared/games/<yourGame>.ts`.
 2. Register it in `GAME_REGISTRY` and `GAME_CATALOG` in `shared/games/index.ts`.
 3. Add a table renderer component in `src/components/` for that `gameId`.
+
+---
+
+## Monetization (Google AdSense on Your Custom Domain)
+
+Cheettukali includes graceful, non-gameplay `<AdSlot />` placements (Home footer, Lobby footer, and Round Summary) plus crawlable [`/about.html`](public/about.html), [`/privacy.html`](public/privacy.html), and [`/ads.txt`](public/ads.txt). Ads stay completely hidden until configured:
+
+1. Attach your custom domain (e.g. `cheettukali.in` / `cheettukali.com`) to your Cloudflare Worker under **Workers & Pages → cheettukali → Settings → Domains & Routes**.
+2. Submit your domain in [Google AdSense](https://www.google.com/adsense/).
+3. Once approved, uncomment and update your Publisher ID in `public/ads.txt`, then add these build environment variables in **Cloudflare Dashboard → cheettukali → Settings → Build → Variables and secrets**:
+   - `VITE_ADSENSE_CLIENT=ca-pub-xxxxxxxxxxxxxxxx`
+   - `VITE_ADSENSE_SLOT_HOME=<display-slot-id>`
+   - `VITE_ADSENSE_SLOT_LOBBY=<display-slot-id>`
+   - `VITE_ADSENSE_SLOT_ROUND=<horizontal-slot-id>`
+4. Trigger a redeploy—ads automatically appear only in the non-intrusive slots and stay hidden while offline.

@@ -12,6 +12,7 @@ import { useWakeLock } from '../hooks/useWakeLock.js';
 import { EmoteEvent } from '../hooks/useWifiClient.js';
 import { buildMatchResultShareText, openWhatsAppShare } from '../utils/share.js';
 import { soundEngine } from '../utils/sound.js';
+import { AdSlot } from './AdSlot.js';
 import { PlayingCard } from './PlayingCard.js';
 import { QrCodeBox } from './QrCodeBox.js';
 
@@ -1171,6 +1172,10 @@ export const TwentyEightTable: React.FC<TwentyEightTableProps> = ({
                   Lobby
                 </button>
               )}
+            </div>
+
+            <div style={{ marginTop: 12 }}>
+              <AdSlot placement="roundSummary" compact />
             </div>
           </div>
         </div>
