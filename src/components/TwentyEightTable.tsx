@@ -36,6 +36,23 @@ const REL_POS_MAP: RelativePos[] = ['bottom', 'right', 'top', 'left'];
 const CONFETTI_PIECES = Array.from({ length: 22 }, (_, i) => i);
 const RAIN_DROPS = Array.from({ length: 18 }, (_, i) => i);
 const ATMOSPHERE_KEY = 'cheettukali_atmosphere';
+const IDLE_ALERT_SEC_KEY = 'cheettukali_idle_alert_sec';
+const IDLE_ALERT_OPTIONS = [0, 10, 15, 25, 40] as const;
+
+function readIdleAlertSeconds(): number {
+  try {
+    const raw = localStorage.getItem(IDLE_ALERT_SEC_KEY);
+    if (raw !== null) {
+      const parsed = Number(raw);
+      if (IDLE_ALERT_OPTIONS.includes(parsed as (typeof IDLE_ALERT_OPTIONS)[number])) {
+        return parsed;
+      }
+    }
+  } catch {
+    // ignore
+  }
+  return 15; // default 15 seconds
+}
 
 function cleanSeatName(name: string): string {
   return name.replace(/\s*\((Bot|Partner)\)\s*$/i, '').trim() || name;
@@ -71,6 +88,10 @@ export const TwentyEightTable: React.FC<TwentyEightTableProps> = ({
   const [showWhispers, setShowWhispers] = useState(false);
   const [muted, setMuted] = useState<boolean>(() => soundEngine.isMuted());
   const [rainAudio, setRainAudio] = useState<boolean>(() => soundEngine.isRainAudioEnabled());
+  const [idleAlertSec, setIdleAlertSec] = useState<number>(() => readIdleAlertSeconds());
+  const [turnFlashSeq, setTurnFlashSeq] = useState<number>(0);
+  const [showTurnFlash, setShowTurnFlash] = useState<boolean>(false);
+  const [activityTick, setActivityTick] = useState<number>(0);
   const [atmosphere, setAtmosphere] = useState<AtmosphereMode>(() => {
     try {
       const saved = localStorage.getItem(ATMOSPHERE_KEY);
@@ -115,6 +136,21 @@ export const TwentyEightTable: React.FC<TwentyEightTableProps> = ({
     const next = !rainAudio;
     setRainAudio(next);
     soundEngine.setRainAudio(next);
+  };
+
+  const handleSetIdleAlertSec = (seconds: number) => {
+    setIdleAlertSec(seconds);
+    try {
+      localStorage.setItem(IDLE_ALERT_SEC_KEY, String(seconds));
+    } catch {
+      // ignore
+    }
+  };
+
+  const triggerTurnFlashAlert = () => {
+    soundEngine.playTurnNudgeAlert();
+    setTurnFlashSeq((s) => s + 1);
+    setShowTurnFlash(true);
   };
 
   const getRelPos = (seat: number): RelativePos => {
@@ -219,6 +255,30 @@ export const TwentyEightTable: React.FC<TwentyEightTableProps> = ({
     prevPhaseRef.current = view.phase;
   }, [view.phase, view.winnerTeam, myTeam]);
 
+  // Auto-hide the 3-flash alert overlay right after its 3 flashes complete (~1.35s)
+  useEffect(() => {
+    if (!showTurnFlash) return;
+    const hideTimer = window.setTimeout(() => setShowTurnFlash(false), 1350);
+    return () => window.clearTimeout(hideTimer);
+  }, [showTurnFlash, turnFlashSeq]);
+
+  // Idle inactivity timer for the ACTIVE player: flashes screen 3x + sound + vibration
+  const isActionTurnForMe =
+    isMyTurn && (view.phase === 'bidding' || view.phase === 'select_trump' || view.phase === 'playing');
+
+  useEffect(() => {
+    if (!isActionTurnForMe || idleAlertSec <= 0) {
+      setShowTurnFlash(false);
+      return;
+    }
+
+    const intervalId = window.setInterval(() => {
+      triggerTurnFlashAlert();
+    }, idleAlertSec * 1000);
+
+    return () => window.clearInterval(intervalId);
+  }, [isActionTurnForMe, idleAlertSec, view.phase, view.trickNumber, view.currentTrick.length, view.highestBid, activityTick]);
+
   const seatAtRel = (rel: RelativePos): PublicSeatInfo => {
     const offset = REL_POS_MAP.indexOf(rel);
     const absSeat = (view.viewerSeat + offset) % 4;
@@ -245,6 +305,8 @@ export const TwentyEightTable: React.FC<TwentyEightTableProps> = ({
   };
 
   const handleCardTap = (card: Card) => {
+    setActivityTick((t) => t + 1);
+    setShowTurnFlash(false);
     if (selectedCardId === card.id) {
       confirmCardPlay(card);
     } else {
@@ -357,6 +419,20 @@ export const TwentyEightTable: React.FC<TwentyEightTableProps> = ({
 
   return (
     <div className={`table-screen atmosphere-${atmosphere}`}>
+      {/* 3-Flash Screen Nudge Alert Overlay (only fires on idle active player) */}
+      {showTurnFlash && (
+        <div
+          key={turnFlashSeq}
+          className="turn-flash-overlay"
+          role="alert"
+          aria-live="assertive"
+        >
+          <div className="turn-flash-badge">
+            <span>🪔 Your Turn!</span>
+          </div>
+        </div>
+      )}
+
       {/* Subtle Ambient Veranda Atmosphere Layers (non-interactive, edge-only) */}
       {atmosphere === 'lamps' && (
         <div className="lamp-glow-layer" aria-hidden="true">
@@ -920,6 +996,33 @@ export const TwentyEightTable: React.FC<TwentyEightTableProps> = ({
                   {rainAudio ? '🌧️ Soft Rain Hush: ON' : '🌧️ Soft Rain Hush: OFF'}
                 </button>
               )}
+            </div>
+
+            {/* Idle Turn Nudge Alert Timer */}
+            <div className="stack" style={{ gap: 6 }}>
+              <div className="row-inline" style={{ justifyContent: 'space-between' }}>
+                <span className="field-label" style={{ margin: 0 }}>Turn Nudge Alert (3x Flash + Buzz)</span>
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm"
+                  style={{ padding: '3px 8px', fontSize: '0.72rem' }}
+                  onClick={triggerTurnFlashAlert}
+                >
+                  Test
+                </button>
+              </div>
+              <div className="idle-timer-picker">
+                {IDLE_ALERT_OPTIONS.map((sec) => (
+                  <button
+                    key={sec}
+                    type="button"
+                    className={`btn btn-sm ${idleAlertSec === sec ? 'btn-primary' : 'btn-secondary'}`}
+                    onClick={() => handleSetIdleAlertSec(sec)}
+                  >
+                    {sec === 0 ? 'Off' : `${sec}s`}
+                  </button>
+                ))}
+              </div>
             </div>
 
             {roomCode && (

@@ -1819,3 +1819,52 @@ button:disabled {
 .site-legal-links a:hover {
   text-decoration: underline;
 }
+
+/* ============================================================================
+   IDLE TURN 3-FLASH ALERT OVERLAY & TIMER PICKER
+   ============================================================================ */
+
+.turn-flash-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 150;
+  pointer-events: none;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(
+    circle at 50% 50%,
+    rgba(248, 218, 130, 0.28) 0%,
+    rgba(232, 160, 40, 0.42) 65%,
+    rgba(248, 218, 130, 0.62) 100%
+  );
+  box-shadow: inset 0 0 0 6px rgba(248, 218, 130, 0.92);
+  animation: turnTripleFlash 1.2s ease-in-out both;
+}
+
+.turn-flash-badge {
+  padding: 12px 24px;
+  border-radius: 999px;
+  background: rgba(24, 16, 11, 0.94);
+  border: 2px solid var(--kasavu-gold-bright);
+  color: var(--kasavu-gold-bright);
+  font-family: Georgia, serif;
+  font-size: 1.25rem;
+  font-weight: 800;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.65), 0 0 28px rgba(248, 218, 130, 0.55);
+}
+
+@keyframes turnTripleFlash {
+  0% { opacity: 0; }
+  10% { opacity: 1; }
+  26% { opacity: 0; }
+  42% { opacity: 1; }
+  58% { opacity: 0; }
+  74% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+.idle-timer-picker {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 5px;
+}

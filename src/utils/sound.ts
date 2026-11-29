@@ -261,6 +261,42 @@ class SoundEngine {
     });
   }
 
+  /** 3-pulse warm brass bell nudge + 3-pulse vibration when active player is idle */
+  public playTurnNudgeAlert(): void {
+    // 3 distinct haptic pulses synced with the 3 screen flashes
+    this.vibrate([180, 140, 180, 140, 220]);
+    const ctx = this.getContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+
+    // 3 clear, resonant brass pings spaced ~380ms apart
+    [0, 0.38, 0.76].forEach((offset, idx) => {
+      const baseFreq = idx === 2 ? 987.77 : 783.99; // G5, G5, B5 gentle ascending wake-up
+      const osc = ctx.createOscillator();
+      const overtone = ctx.createOscillator();
+      const gain = ctx.createGain();
+
+      osc.type = 'triangle';
+      overtone.type = 'sine';
+      const start = now + offset;
+      osc.frequency.setValueAtTime(baseFreq, start);
+      overtone.frequency.setValueAtTime(baseFreq * 1.5, start);
+
+      gain.gain.setValueAtTime(0.001, start);
+      gain.gain.linearRampToValueAtTime(0.14, start + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.001, start + 0.28);
+
+      osc.connect(gain);
+      overtone.connect(gain);
+      gain.connect(ctx.destination);
+
+      osc.start(start);
+      overtone.start(start);
+      osc.stop(start + 0.3);
+      overtone.stop(start + 0.3);
+    });
+  }
+
   /** Dramatic resonant chord when hidden trump (തുറുപ്പ്) is revealed */
   public playTrumpReveal(): void {
     this.vibrate([25, 35, 35]);
