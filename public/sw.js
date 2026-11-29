@@ -1,4 +1,4 @@
-const CACHE_NAME = 'cheettukali-pwa-v14';
+const CACHE_NAME = 'turup-pwa-v15';
 const APP_SHELL = [
   '/',
   '/index.html',
@@ -31,10 +31,14 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
 
-  // Never cache live API, WebSocket, or standalone legal HTML pages
+  // Never cache live API, WebSocket, ads.txt, sitemap, robots, or standalone SEO HTML pages
   if (
     url.pathname.startsWith('/api/') ||
     url.pathname.startsWith('/ws') ||
+    url.pathname.startsWith('/games/') ||
+    url.pathname === '/ads.txt' ||
+    url.pathname === '/robots.txt' ||
+    url.pathname === '/sitemap.xml' ||
     url.pathname === '/privacy.html' ||
     url.pathname === '/about.html'
   ) {

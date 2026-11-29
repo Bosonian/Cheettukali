@@ -1,6 +1,7 @@
 import { SeatMeta } from '../shared/engine.js';
 import { AnyGameState, getGameDefinition } from '../shared/games/index.js';
 import { DEFAULT_TARGET_SCORE, getTeamForSeat } from '../shared/games/twentyEight.js';
+import { inferLocaleFromRegion } from '../shared/regions.js';
 import {
   ALLOWED_TABLE_REACTIONS,
   ClientMessage,
@@ -1024,7 +1025,21 @@ export default {
       return Response.json({
         ok: true,
         runtime: 'cloudflare-workers',
+        brand: 'turup',
         timestamp: Date.now(),
+      });
+    }
+
+    if (url.pathname === '/api/geo') {
+      const cf = (request as Request & { cf?: { country?: string; region?: string; city?: string } }).cf;
+      const country = cf?.country ?? null;
+      const region = cf?.region ?? null;
+      const city = cf?.city ?? null;
+      return Response.json({
+        country,
+        region,
+        city,
+        suggestedLocale: inferLocaleFromRegion(region, country),
       });
     }
 

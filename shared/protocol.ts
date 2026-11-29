@@ -1,4 +1,5 @@
 import { AnyGameAction, AnyPlayerView } from './games/index.js';
+import { ALL_LOCALE_WHISPERS } from './regions.js';
 
 export const TABLE_EMOTES = ['☕', '🔥', '👏', '😂', '😮', '💪'] as const;
 
@@ -16,6 +17,7 @@ export const TABLE_WHISPERS = [
 export const ALLOWED_TABLE_REACTIONS = new Set<string>([
   ...TABLE_EMOTES,
   ...TABLE_WHISPERS,
+  ...ALL_LOCALE_WHISPERS,
   '🃏',
   '👍',
   '😅',

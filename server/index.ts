@@ -50,7 +50,11 @@ app.use(express.json());
 const roomManager = new RoomManager(() => getNetworkUrls().primaryUrl);
 
 app.get('/api/health', (_req, res) => {
-  res.json({ ok: true, timestamp: Date.now() });
+  res.json({ ok: true, brand: 'turup', timestamp: Date.now() });
+});
+
+app.get('/api/geo', (_req, res) => {
+  res.json({ country: null, region: null, city: null, suggestedLocale: null });
 });
 
 app.get('/api/network-info', async (_req, res) => {

@@ -1,13 +1,13 @@
 {
-  "name": "Cheettukali — Card Game Table",
-  "short_name": "Cheettukali",
-  "description": "Play 28 (Twenty-Eight) and classic card games with friends on your phones.",
+  "name": "Turup — Indian Card Games (28, 29, Bhabhi, Callbreak & 56)",
+  "short_name": "Turup",
+  "description": "Play 28, 29, Bhabhi (Kazhutha/Donkey), Callbreak & 56 online with friends via WhatsApp/QR or solo vs AI.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#062119",
-  "theme_color": "#0b3d2e",
+  "background_color": "#15100c",
+  "theme_color": "#0e3d2b",
   "categories": ["games", "entertainment"],
   "icons": [
     {

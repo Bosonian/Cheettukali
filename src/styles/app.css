@@ -2200,3 +2200,54 @@ button:disabled {
   65% { transform: skewX(10deg) scale(1.18) rotate(8deg); }
   100% { transform: skewX(10deg) scale(1) rotate(0deg); }
 }
+
+/* Regional Language Picker & AdSense Slot Styles */
+.locale-select-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: rgba(251, 243, 223, 0.08);
+  border: 1px solid rgba(232, 190, 87, 0.28);
+  font-size: 0.78rem;
+}
+
+.locale-select {
+  background: transparent;
+  color: var(--kasavu-cream);
+  border: none;
+  outline: none;
+  font-weight: 700;
+  font-size: 0.78rem;
+  cursor: pointer;
+}
+
+.locale-select option {
+  background: #1c140e;
+  color: #fbf6ea;
+}
+
+.ad-slot-shell {
+  width: 100%;
+  padding: 8px 10px 10px;
+  border-radius: 14px;
+  background: rgba(20, 14, 10, 0.72);
+  border: 1px solid rgba(232, 190, 87, 0.16);
+  text-align: center;
+  overflow: hidden;
+}
+
+.ad-slot-shell.ad-slot-compact {
+  padding: 6px 8px 8px;
+  border-radius: 12px;
+}
+
+.ad-slot-label {
+  font-size: 0.62rem;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--text-muted);
+  opacity: 0.7;
+  margin-bottom: 4px;
+}

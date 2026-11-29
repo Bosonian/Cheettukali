@@ -1,5 +1,12 @@
 import { CardGameCatalogEntry, CardGameDefinition } from '../engine.js';
 import {
+  CALLBREAK_META,
+  CallbreakAction,
+  CallbreakPlayerView,
+  CallbreakState,
+  callbreakGame,
+} from './callbreak.js';
+import {
   DONKEY_META,
   DonkeyAction,
   DonkeyPlayerView,
@@ -20,10 +27,15 @@ import {
   TwentyEightState,
   twentyEightGame,
 } from './twentyEight.js';
+import { TWENTY_NINE_META, twentyNineGame } from './twentyNine.js';
 
-export type AnyGameState = TwentyEightState | DonkeyState | FiftySixState;
-export type AnyGameAction = TwentyEightAction | DonkeyAction | FiftySixAction;
-export type AnyPlayerView = TwentyEightPlayerView | DonkeyPlayerView | FiftySixPlayerView;
+export type AnyGameState = TwentyEightState | DonkeyState | FiftySixState | CallbreakState;
+export type AnyGameAction = TwentyEightAction | DonkeyAction | FiftySixAction | CallbreakAction;
+export type AnyPlayerView =
+  | TwentyEightPlayerView
+  | DonkeyPlayerView
+  | FiftySixPlayerView
+  | CallbreakPlayerView;
 
 export const GAME_REGISTRY: Record<
   string,
@@ -31,27 +43,18 @@ export const GAME_REGISTRY: Record<
   CardGameDefinition<any, any, any>
 > = {
   'twenty-eight': twentyEightGame,
+  'twenty-nine': twentyNineGame,
   donkey: donkeyGame,
+  callbreak: callbreakGame,
   'fifty-six': fiftySixGame,
 };
 
 export const GAME_CATALOG: CardGameCatalogEntry[] = [
   TWENTY_EIGHT_META,
+  TWENTY_NINE_META,
   DONKEY_META,
+  CALLBREAK_META,
   FIFTY_SIX_META,
-  {
-    id: 'indian-rummy',
-    name: '13-Card Rummy',
-    shortName: 'Rummy',
-    tagline: 'Classic draw-and-discard melds for 2–6 players',
-    description: 'Form pure sequences and sets before your cousins can declare.',
-    minPlayers: 2,
-    maxPlayers: 6,
-    teamBased: false,
-    playable: false,
-    badge: 'Open-Source Roadmap',
-    rules: [],
-  },
 ];
 
 export function getGameDefinition(

@@ -1,11 +1,14 @@
 import React, { useState } from 'react';
 import { getGameDefinition } from '../../shared/games/index.js';
 import { RoomSeatSlot, RoomSnapshot } from '../../shared/protocol.js';
+import { RegionProfile } from '../../shared/regions.js';
 import { buildRoomInviteText, nativeOrCopyShare, openWhatsAppShare } from '../utils/share.js';
+import { AdSlot } from './AdSlot.js';
 import { QrCodeBox } from './QrCodeBox.js';
 
 interface LobbyScreenProps {
   room: RoomSnapshot;
+  regionProfile: RegionProfile;
   playerId: string | null;
   mySeat: number | null;
   joinUrl: string;
@@ -30,6 +33,7 @@ const FOUR_SEAT_DIRECTIONS: Record<number, { label: string; posClass: string }> 
 
 export const LobbyScreen: React.FC<LobbyScreenProps> = ({
   room,
+  regionProfile,
   playerId,
   mySeat,
   joinUrl,
@@ -51,10 +55,12 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
   const humanCount = room.seats.filter((s) => s.occupantType === 'human').length;
   const emptyCount = room.seats.filter((s) => s.occupantType === 'empty').length;
   const isDonkey = room.gameId === 'donkey';
-  const isFourSeat28 = room.gameId === 'twenty-eight' && room.seats.length === 4;
+  const isFourSeatTeam =
+    (room.gameId === 'twenty-eight' || room.gameId === 'twenty-nine') && room.seats.length === 4;
 
-  const gameLabel = meta?.name ?? room.gameId;
-  const shortLabel = meta?.shortName ?? room.gameId;
+  const localized = regionProfile.gameLabels[room.gameId];
+  const gameLabel = localized?.name ?? meta?.name ?? room.gameId;
+  const shortLabel = localized?.shortName ?? meta?.shortName ?? room.gameId;
 
   const renderSeatCard = (slot: RoomSeatSlot, posClass = '') => {
     const isMe = mySeat === slot.seat;
@@ -63,9 +69,9 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
       : slot.team === 0
         ? 'var(--team-a)'
         : 'var(--team-b)';
-    const seatHeader = isFourSeat28
+    const seatHeader = isFourSeatTeam
       ? FOUR_SEAT_DIRECTIONS[slot.seat]?.label ?? `Seat ${slot.seat + 1}`
-      : isDonkey
+      : isDonkey || room.gameId === 'callbreak'
         ? `Spot ${slot.seat + 1}`
         : `Seat ${slot.seat + 1} • ${slot.team === 0 ? 'Team A' : 'Team B'}`;
 
@@ -205,12 +211,12 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
             </div>
           </h2>
 
-          {isFourSeat28 ? (
+          {isFourSeatTeam ? (
             <div className="lobby-table-map">
               {room.seats.map((slot) => renderSeatCard(slot, FOUR_SEAT_DIRECTIONS[slot.seat]?.posClass))}
               <div className="seat-pos-center">
                 <div style={{ fontSize: '0.84rem', fontWeight: 700, color: 'var(--kasavu-gold-bright)', fontFamily: 'Georgia, serif' }}>
-                  28 • ഇരുപത്തിയെട്ട്
+                  {gameLabel}
                 </div>
                 <div className="muted" style={{ fontSize: '0.72rem', marginTop: 4 }}>
                   <span style={{ color: 'var(--team-a)' }}>
@@ -353,6 +359,8 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
           </p>
         </section>
       </div>
+
+      <AdSlot placement="lobby" />
     </div>
   );
 };

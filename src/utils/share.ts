@@ -32,7 +32,7 @@ export async function nativeOrCopyShare(
 
 export function buildRoomInviteText(roomCode: string, joinUrl: string, hostName?: string): string {
   const hostPrefix = hostName ? `${hostName} invited you to ` : 'Join our ';
-  return `🃏 ${hostPrefix}a round of 28 (ഇരുപത്തിയെട്ട്) on Cheettukali!\nRoom Code: ${roomCode}\nTap to sit on the veranda (works on Wi-Fi or 4G/5G):\n${joinUrl}`;
+  return `🃏 ${hostPrefix}a game of 28 (ഇരുപത്തിയെട്ട്) on Turup!\nRoom Code: ${roomCode}\nTap to play on Wi-Fi or 4G/5G (zero download):\n${joinUrl}`;
 }
 
 export function buildMatchResultShareText(
@@ -42,5 +42,5 @@ export function buildMatchResultShareText(
   loserScore: number,
   appUrl: string
 ): string {
-  return `🏆 Poli! ${winnerTeamName} beat ${loserTeamName} (${winnerScore}–${loserScore}) in 28 on Cheettukali (ചീട്ടുകളി)!\n☕ Challenge the cousins:\n${appUrl}`;
+  return `🏆 ${winnerTeamName} beat ${loserTeamName} (${winnerScore}–${loserScore}) in 28 on Turup!\n☕ Play free with friends:\n${appUrl}`;
 }

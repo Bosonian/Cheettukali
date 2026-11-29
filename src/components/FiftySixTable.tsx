@@ -6,19 +6,23 @@ import {
   FiftySixPlayerView,
 } from '../../shared/games/fiftySix.js';
 import { PublicSeatInfo, getTeamForSeat } from '../../shared/games/twentyEight.js';
-import { TABLE_EMOTES, TABLE_WHISPERS } from '../../shared/protocol.js';
+import { TABLE_EMOTES } from '../../shared/protocol.js';
+import { RegionProfile } from '../../shared/regions.js';
+import { showBetweenMatchAd } from '../config/ads.js';
 import { COMMUNITY_LINKS } from '../config/community.js';
 import { useHeroicCutIn } from '../hooks/useHeroicCutIn.js';
 import { useWakeLock } from '../hooks/useWakeLock.js';
 import { EmoteEvent } from '../hooks/useWifiClient.js';
 import { buildMatchResultShareText, openWhatsAppShare } from '../utils/share.js';
 import { soundEngine } from '../utils/sound.js';
+import { AdSlot } from './AdSlot.js';
 import { HEROIC_LINES, HeroicCutIn, pickRotatingLine } from './HeroicCutIn.js';
 import { PlayingCard } from './PlayingCard.js';
 import { QrCodeBox } from './QrCodeBox.js';
 
 interface FiftySixTableProps {
   view: FiftySixPlayerView;
+  regionProfile: RegionProfile;
   roomCode?: string;
   joinUrl?: string;
   isHost?: boolean;
@@ -65,6 +69,7 @@ function isPhraseReaction(text: string): boolean {
 
 export const FiftySixTable: React.FC<FiftySixTableProps> = ({
   view,
+  regionProfile,
   roomCode,
   joinUrl,
   isHost = false,
@@ -604,7 +609,7 @@ export const FiftySixTable: React.FC<FiftySixTableProps> = ({
       <footer className={`hand-dock ${isActionTurnForMe ? 'my-turn-glow' : ''}`}>
         {showWhispers && onSendEmote && (
           <div className="whisper-tray">
-            {TABLE_WHISPERS.map((phrase) => (
+            {regionProfile.whispers.map((phrase) => (
               <button
                 key={phrase}
                 type="button"
@@ -933,7 +938,11 @@ export const FiftySixTable: React.FC<FiftySixTableProps> = ({
                   Deal Round {view.roundNumber + 1}
                 </button>
               ) : (
-                <button type="button" className="btn btn-primary" onClick={() => onAction({ type: 'new_match' })}>
+                <button
+                  type="button"
+                  className="btn btn-primary"
+                  onClick={() => showBetweenMatchAd(() => onAction({ type: 'new_match' }))}
+                >
                   Play New Match
                 </button>
               )}
@@ -966,6 +975,10 @@ export const FiftySixTable: React.FC<FiftySixTableProps> = ({
                 </button>
               )}
             </div>
+            <div style={{ marginTop: 12 }}>
+              <AdSlot placement="roundSummary" compact />
+            </div>
+
             {COMMUNITY_LINKS.patreon && view.phase === 'match_over' && (
               <div style={{ marginTop: 12 }}>
                 <a href={COMMUNITY_LINKS.patreon} target="_blank" rel="noopener noreferrer" className="patreon-quiet-link">

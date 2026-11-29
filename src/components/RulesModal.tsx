@@ -1,14 +1,22 @@
 import React, { useState } from 'react';
+import { CALLBREAK_META } from '../../shared/games/callbreak.js';
 import { DONKEY_META } from '../../shared/games/donkey.js';
 import { FIFTY_SIX_META } from '../../shared/games/fiftySix.js';
 import { TWENTY_EIGHT_META } from '../../shared/games/twentyEight.js';
+import { TWENTY_NINE_META } from '../../shared/games/twentyNine.js';
 
 interface RulesModalProps {
   initialGameId?: string;
   onClose: () => void;
 }
 
-const RULE_GAMES = [TWENTY_EIGHT_META, DONKEY_META, FIFTY_SIX_META];
+const RULE_GAMES = [
+  TWENTY_EIGHT_META,
+  TWENTY_NINE_META,
+  DONKEY_META,
+  CALLBREAK_META,
+  FIFTY_SIX_META,
+];
 
 export const RulesModal: React.FC<RulesModalProps> = ({
   initialGameId = 'twenty-eight',
@@ -18,6 +26,8 @@ export const RulesModal: React.FC<RulesModalProps> = ({
     RULE_GAMES.some((g) => g.id === initialGameId) ? initialGameId : 'twenty-eight'
   );
   const meta = RULE_GAMES.find((g) => g.id === activeId) ?? TWENTY_EIGHT_META;
+  const showPointTable =
+    activeId === 'twenty-eight' || activeId === 'twenty-nine' || activeId === 'fifty-six';
 
   return (
     <div className="modal-backdrop" onClick={onClose}>
@@ -42,7 +52,7 @@ export const RulesModal: React.FC<RulesModalProps> = ({
           ))}
         </div>
 
-        {activeId !== 'donkey' && (
+        {showPointTable && (
           <table className="rules-table">
             <thead>
               <tr>
@@ -53,7 +63,7 @@ export const RulesModal: React.FC<RulesModalProps> = ({
                 <th>10</th>
                 <th>K</th>
                 <th>Q</th>
-                {activeId === 'twenty-eight' && (
+                {activeId !== 'fifty-six' && (
                   <>
                     <th>8</th>
                     <th>7</th>
@@ -70,7 +80,7 @@ export const RulesModal: React.FC<RulesModalProps> = ({
                 <td><strong>1</strong></td>
                 <td>0</td>
                 <td>0</td>
-                {activeId === 'twenty-eight' && (
+                {activeId !== 'fifty-six' && (
                   <>
                     <td>0</td>
                     <td>0</td>

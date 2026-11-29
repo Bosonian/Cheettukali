@@ -7,19 +7,23 @@ import {
   TwentyEightPlayerView,
   getTeamForSeat,
 } from '../../shared/games/twentyEight.js';
-import { TABLE_EMOTES, TABLE_WHISPERS } from '../../shared/protocol.js';
+import { TABLE_EMOTES } from '../../shared/protocol.js';
+import { RegionProfile } from '../../shared/regions.js';
+import { showBetweenMatchAd } from '../config/ads.js';
 import { useHeroicCutIn } from '../hooks/useHeroicCutIn.js';
 import { useWakeLock } from '../hooks/useWakeLock.js';
 import { EmoteEvent } from '../hooks/useWifiClient.js';
 import { buildMatchResultShareText, openWhatsAppShare } from '../utils/share.js';
 import { COMMUNITY_LINKS } from '../config/community.js';
 import { soundEngine } from '../utils/sound.js';
+import { AdSlot } from './AdSlot.js';
 import { HEROIC_LINES, HeroicCutIn, pickRotatingLine } from './HeroicCutIn.js';
 import { PlayingCard } from './PlayingCard.js';
 import { QrCodeBox } from './QrCodeBox.js';
 
 interface TwentyEightTableProps {
   view: TwentyEightPlayerView;
+  regionProfile: RegionProfile;
   roomCode?: string;
   joinUrl?: string;
   isHost?: boolean;
@@ -71,6 +75,7 @@ function isPhraseReaction(text: string): boolean {
 
 export const TwentyEightTable: React.FC<TwentyEightTableProps> = ({
   view,
+  regionProfile,
   roomCode,
   joinUrl,
   isHost = false,
@@ -81,6 +86,9 @@ export const TwentyEightTable: React.FC<TwentyEightTableProps> = ({
   onLeave,
   onShowRules,
 }) => {
+  const is29 = view.gameId === 'twenty-nine';
+  const maxBidForGame = is29 ? 29 : MAX_BID;
+  const trumpWord = regionProfile.ui.trumpLabel;
   const [bidValue, setBidValue] = useState<number>(view.minAllowedBid);
   const [selectedCardId, setSelectedCardId] = useState<string | null>(null);
   const [showLastTrick, setShowLastTrick] = useState(false);
@@ -172,8 +180,8 @@ export const TwentyEightTable: React.FC<TwentyEightTableProps> = ({
 
   // Keep bid stepper synced with minAllowedBid
   useEffect(() => {
-    setBidValue((prev) => Math.max(view.minAllowedBid, Math.min(MAX_BID, prev)));
-  }, [view.minAllowedBid, view.roundNumber]);
+    setBidValue((prev) => Math.max(view.minAllowedBid, Math.min(maxBidForGame, prev)));
+  }, [view.minAllowedBid, view.roundNumber, maxBidForGame]);
 
   // Clear card selection whenever turn/phase/hand changes or selected card becomes illegal
   useEffect(() => {
@@ -375,10 +383,10 @@ export const TwentyEightTable: React.FC<TwentyEightTableProps> = ({
     if (!view.canBid) return [];
     const min = view.minAllowedBid;
     const candidates = [min, min + 1, min + 2, 20, 24].filter(
-      (n, idx, arr) => n >= min && n <= MAX_BID && arr.indexOf(n) === idx
+      (n, idx, arr) => n >= min && n <= maxBidForGame && arr.indexOf(n) === idx
     );
     return candidates.slice(0, 4);
-  }, [view.canBid, view.minAllowedBid]);
+  }, [view.canBid, view.minAllowedBid, maxBidForGame]);
 
   const renderOpponentSeat = (rel: 'top' | 'left' | 'right') => {
     const info = seatAtRel(rel);
@@ -537,7 +545,7 @@ export const TwentyEightTable: React.FC<TwentyEightTableProps> = ({
           </button>
 
           <span className="contract-pill">
-            R{view.roundNumber}
+            {is29 ? '29 • ' : ''}R{view.roundNumber}
             {view.highestBid !== null ? ` • ${view.highestBid}` : ' • Bid'}
             {view.trumpRevealed && view.trumpSuit
               ? ` ${SUIT_SYMBOL[view.trumpSuit]}`
@@ -615,8 +623,8 @@ export const TwentyEightTable: React.FC<TwentyEightTableProps> = ({
             <div className="trump-dock">
               <span className="trump-dock-label">
                 {view.trumpRevealed && view.trumpSuit
-                  ? `തുറുപ്പ് ${SUIT_SYMBOL[view.trumpSuit]}`
-                  : 'തുറുപ്പ് • Hidden'}
+                  ? `${trumpWord} ${SUIT_SYMBOL[view.trumpSuit]}`
+                  : `${trumpWord} • Hidden`}
               </span>
               {view.trumpRevealed && view.revealedTrumpCard ? (
                 <PlayingCard
@@ -747,8 +755,8 @@ export const TwentyEightTable: React.FC<TwentyEightTableProps> = ({
                   <button
                     type="button"
                     aria-label="Increase bid"
-                    disabled={bidValue >= MAX_BID}
-                    onClick={() => setBidValue((v) => Math.min(MAX_BID, v + 1))}
+                    disabled={bidValue >= maxBidForGame}
+                    onClick={() => setBidValue((v) => Math.min(maxBidForGame, v + 1))}
                   >
                     +
                   </button>
@@ -824,8 +832,8 @@ export const TwentyEightTable: React.FC<TwentyEightTableProps> = ({
       {/* Player Hand Dock with Curved Fan Arc & Soft Turn Rail Glow */}
       <footer className={`hand-dock ${activeTurnGlow ? 'my-turn-glow' : ''}`}>
         {showWhispers && onSendEmote && (
-          <div className="whisper-tray" role="group" aria-label="Cousin table whispers">
-            {TABLE_WHISPERS.map((phrase) => (
+          <div className="whisper-tray" role="group" aria-label="Regional table whispers">
+            {regionProfile.whispers.map((phrase) => (
               <button
                 key={phrase}
                 type="button"
@@ -1340,7 +1348,7 @@ export const TwentyEightTable: React.FC<TwentyEightTableProps> = ({
                 <button
                   type="button"
                   className="btn btn-primary"
-                  onClick={() => onAction({ type: 'new_match' })}
+                  onClick={() => showBetweenMatchAd(() => onAction({ type: 'new_match' }))}
                 >
                   Play New Match
                 </button>
@@ -1385,6 +1393,10 @@ export const TwentyEightTable: React.FC<TwentyEightTableProps> = ({
                   {view.phase === 'match_over' ? '🔀 Change Teammates' : 'Lobby'}
                 </button>
               )}
+            </div>
+
+            <div style={{ marginTop: 12 }}>
+              <AdSlot placement="roundSummary" compact />
             </div>
 
             {COMMUNITY_LINKS.patreon && view.phase === 'match_over' && (

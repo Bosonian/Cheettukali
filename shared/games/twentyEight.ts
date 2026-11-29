@@ -98,7 +98,7 @@ export interface RoundSummary {
 }
 
 export interface TwentyEightState {
-  gameId: 'twenty-eight';
+  gameId: 'twenty-eight' | 'twenty-nine';
   phase: TwentyEightPhase;
   players: SeatMeta[];
   targetScore: number;
@@ -163,7 +163,7 @@ export interface PublicSeatInfo {
 }
 
 export interface TwentyEightPlayerView {
-  gameId: 'twenty-eight';
+  gameId: 'twenty-eight' | 'twenty-nine';
   viewerSeat: number;
   phase: TwentyEightPhase;
   targetScore: number;
