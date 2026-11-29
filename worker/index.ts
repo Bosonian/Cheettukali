@@ -71,11 +71,16 @@ interface SerializedRoom {
 
 const ROOM_STORAGE_PREFIX = 'room:';
 const ROOM_IDLE_TTL_MS = 2 * 60 * 60 * 1000; // 2 hours
+const MAX_WS_PAYLOAD_BYTES = 4096;
+const MAX_ACTIVE_ROOMS = 250;
+const WS_RATE_WINDOW_MS = 10_000;
+const WS_RATE_MAX_MSGS = 50;
 
 export class GameHub implements DurableObject {
   private state: DurableObjectState;
   private rooms = new Map<string, RoomInstance>();
   private socketContext = new Map<WebSocket, { roomCode: string; clientToken: string }>();
+  private socketRates = new Map<WebSocket, { windowStart: number; count: number }>();
   private origin = '';
 
   constructor(state: DurableObjectState, _env: Env) {
@@ -181,7 +186,10 @@ export class GameHub implements DurableObject {
     this.origin = url.origin;
 
     if (url.pathname === '/api/rooms') {
-      return Response.json({ rooms: this.listOpenRooms() });
+      // Public internet deployment: keep family/friend tables strictly private by Room Code / QR / WhatsApp invite
+      // so strangers cannot browse or jump into private lobbies.
+      this.cleanupEmptyRooms();
+      return Response.json({ rooms: [] });
     }
 
     if (url.pathname === '/ws') {
@@ -196,7 +204,19 @@ export class GameHub implements DurableObject {
       server.addEventListener('message', (event) => {
         try {
           const text = typeof event.data === 'string' ? event.data : '';
+          if (text.length === 0 || text.length > MAX_WS_PAYLOAD_BYTES) {
+            this.send(server, { type: 'error', message: 'Message too large.' });
+            return;
+          }
+          if (!this.allowSocketMessage(server)) {
+            this.send(server, { type: 'error', message: 'Slow down a moment and try again.' });
+            return;
+          }
           const parsed = JSON.parse(text) as ClientMessage;
+          if (!parsed || typeof parsed !== 'object' || typeof parsed.type !== 'string') {
+            this.send(server, { type: 'error', message: 'Invalid message format.' });
+            return;
+          }
           this.handleMessage(server, parsed);
         } catch {
           this.send(server, { type: 'error', message: 'Invalid JSON payload.' });
@@ -204,10 +224,12 @@ export class GameHub implements DurableObject {
       });
 
       server.addEventListener('close', () => {
+        this.socketRates.delete(server);
         this.handleDisconnect(server);
       });
 
       server.addEventListener('error', () => {
+        this.socketRates.delete(server);
         this.handleDisconnect(server);
       });
 
@@ -217,39 +239,20 @@ export class GameHub implements DurableObject {
     return new Response('Not Found', { status: 404 });
   }
 
-  private listOpenRooms() {
-    this.cleanupEmptyRooms();
-    const list: Array<{
-      roomCode: string;
-      gameId: string;
-      hostName: string;
-      humanCount: number;
-      botCount: number;
-      disconnectedCount: number;
-      maxPlayers: number;
-      status: 'lobby' | 'playing';
-    }> = [];
-
-    for (const room of this.rooms.values()) {
-      const host = room.seats.find((s) => s.playerId === room.hostPlayerId);
-      const humanCount = room.seats.filter((s) => s.occupantType === 'human').length;
-      const botCount = room.seats.filter((s) => s.occupantType === 'bot').length;
-      const disconnectedCount = room.seats.filter(
-        (s) => s.occupantType === 'human' && !s.connected
-      ).length;
-      if (humanCount === 0) continue;
-      list.push({
-        roomCode: room.roomCode,
-        gameId: room.gameId,
-        hostName: host?.name ?? 'Host',
-        humanCount,
-        botCount,
-        disconnectedCount,
-        maxPlayers: room.seats.length,
-        status: room.status,
-      });
+  private allowSocketMessage(ws: WebSocket): boolean {
+    const now = Date.now();
+    const rec = this.socketRates.get(ws);
+    if (!rec || now - rec.windowStart > WS_RATE_WINDOW_MS) {
+      this.socketRates.set(ws, { windowStart: now, count: 1 });
+      return true;
     }
-    return list.sort((a, b) => (a.status === 'lobby' ? -1 : 1) - (b.status === 'lobby' ? -1 : 1));
+    rec.count += 1;
+    return rec.count <= WS_RATE_MAX_MSGS;
+  }
+
+  private sanitizeToken(token: string | undefined): string {
+    const cleaned = (token ?? '').trim().slice(0, 64);
+    return cleaned || crypto.randomUUID();
   }
 
   private handleMessage(ws: WebSocket, raw: ClientMessage): void {
@@ -403,9 +406,28 @@ export class GameHub implements DurableObject {
       isHost: true,
     };
 
+    this.cleanupEmptyRooms();
+    if (this.rooms.size >= MAX_ACTIVE_ROOMS) {
+      // Evict oldest inactive room if global cap is reached
+      let oldestCode: string | null = null;
+      let oldestAt = Infinity;
+      for (const [code, r] of this.rooms.entries()) {
+        if (r.lastActivityAt < oldestAt) {
+          oldestAt = r.lastActivityAt;
+          oldestCode = code;
+        }
+      }
+      if (oldestCode) {
+        const old = this.rooms.get(oldestCode);
+        if (old) this.clearPendingTimer(old);
+        this.rooms.delete(oldestCode);
+        this.deletePersistedRoom(oldestCode);
+      }
+    }
+
     const player: ConnectedPlayer = {
       playerId,
-      clientToken: msg.clientToken || crypto.randomUUID(),
+      clientToken: this.sanitizeToken(msg.clientToken),
       name: playerName,
       seat: 0,
       ws,
@@ -522,16 +544,17 @@ export class GameHub implements DurableObject {
 
     const player: ConnectedPlayer = {
       playerId,
-      clientToken: msg.clientToken || crypto.randomUUID(),
+      clientToken: this.sanitizeToken(msg.clientToken),
       name: playerName,
       seat: targetSeat.seat,
       ws,
       connected: true,
     };
 
+    const joinGame = getGameDefinition(room.gameId);
     room.seats[targetSeat.seat] = {
       seat: targetSeat.seat,
-      team: getTeamForSeat(targetSeat.seat),
+      team: joinGame?.meta.teamBased ? getTeamForSeat(targetSeat.seat) : targetSeat.seat,
       occupantType: 'human',
       playerId,
       name: playerName,
@@ -1154,17 +1177,32 @@ export class GameHub implements DurableObject {
   }
 }
 
+function withSecurityHeaders(response: Response): Response {
+  const headers = new Headers(response.headers);
+  headers.set('X-Content-Type-Options', 'nosniff');
+  headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
+  headers.set('X-Frame-Options', 'SAMEORIGIN');
+  headers.set('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=()');
+  return new Response(response.body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers,
+  });
+}
+
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
 
     if (url.pathname === '/api/health') {
-      return Response.json({
-        ok: true,
-        runtime: 'cloudflare-workers',
-        brand: 'turup',
-        timestamp: Date.now(),
-      });
+      return withSecurityHeaders(
+        Response.json({
+          ok: true,
+          runtime: 'cloudflare-workers',
+          brand: 'turup',
+          timestamp: Date.now(),
+        })
+      );
     }
 
     if (url.pathname === '/api/geo') {
@@ -1172,12 +1210,14 @@ export default {
       const country = cf?.country ?? null;
       const region = cf?.region ?? null;
       const city = cf?.city ?? null;
-      return Response.json({
-        country,
-        region,
-        city,
-        suggestedLocale: inferLocaleFromRegion(region, country),
-      });
+      return withSecurityHeaders(
+        Response.json({
+          country,
+          region,
+          city,
+          suggestedLocale: inferLocaleFromRegion(region, country),
+        })
+      );
     }
 
     if (url.pathname === '/api/network-info') {
@@ -1186,7 +1226,7 @@ export default {
         lanUrls: [url.origin],
         primaryUrl: url.origin,
       };
-      return Response.json(payload);
+      return withSecurityHeaders(Response.json(payload));
     }
 
     if (url.pathname === '/api/rooms' || url.pathname === '/ws') {
@@ -1195,7 +1235,8 @@ export default {
       return stub.fetch(request);
     }
 
-    // Serve built PWA static assets with SPA fallback
-    return env.ASSETS.fetch(request);
+    // Serve built PWA static assets with SPA fallback + security headers
+    const assetRes = await env.ASSETS.fetch(request);
+    return withSecurityHeaders(assetRes);
   },
 } satisfies ExportedHandler<Env>;
