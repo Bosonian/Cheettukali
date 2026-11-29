@@ -3,11 +3,14 @@ import { AnyGameAction, AnyPlayerView } from './games/index.js';
 export const TABLE_EMOTES = ['☕', '🔥', '👏', '😂', '😮', '💪'] as const;
 
 export const TABLE_WHISPERS = [
-  'Poli! 🔥',
-  'Kidu! 👏',
-  'Sookshicho 👀',
+  'Saadhanam kayyilundo? 🃏',
+  'Pavanayi shavamayi! 💀',
+  'Savari Giri Giri! 😎',
+  'Sense venam! 🧐',
+  'Ithu njan ingu edukkua! 🏆',
+  'Entha mwone! 😏',
+  'Poli saadhanam! 🔥',
   'Chaya break ☕',
-  'Ente ponno 😅',
 ] as const;
 
 export const ALLOWED_TABLE_REACTIONS = new Set<string>([
@@ -77,6 +80,7 @@ export type ClientMessage =
       type: 'update_settings';
       targetScore?: number;
       gameId?: string;
+      seatCount?: number;
     }
   | {
       type: 'start_game';

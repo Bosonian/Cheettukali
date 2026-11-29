@@ -1,10 +1,13 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import { AnyGameAction, AnyPlayerView } from '../shared/games/index.js';
+import { DonkeyTable } from './components/DonkeyTable.js';
+import { FiftySixTable } from './components/FiftySixTable.js';
 import { HomeScreen } from './components/HomeScreen.js';
 import { LobbyScreen } from './components/LobbyScreen.js';
 import { RulesModal } from './components/RulesModal.js';
 import { TwentyEightTable } from './components/TwentyEightTable.js';
 import { useOfflineMatch } from './hooks/useOfflineMatch.js';
-import { useWifiClient } from './hooks/useWifiClient.js';
+import { EmoteEvent, useWifiClient } from './hooks/useWifiClient.js';
 
 interface BeforeInstallPromptEvent extends Event {
   prompt(): Promise<void>;
@@ -30,7 +33,7 @@ export const App: React.FC = () => {
       return '';
     }
   });
-  const [showRules, setShowRules] = useState(false);
+  const [rulesGameId, setRulesGameId] = useState<string | null>(null);
   const [toast, setToast] = useState<{ msg: string; isError: boolean } | null>(null);
   const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
   const [initialRoomCode] = useState<string>(getInitialRoomCodeFromUrl);
@@ -45,7 +48,6 @@ export const App: React.FC = () => {
     return () => window.clearTimeout(t);
   }, [toast]);
 
-  // Listen for PWA installability
   useEffect(() => {
     const handler = (e: Event) => {
       e.preventDefault();
@@ -77,40 +79,97 @@ export const App: React.FC = () => {
   const handleCopyLink = async (url: string) => {
     try {
       await navigator.clipboard.writeText(url);
-      showToast('Wi-Fi join link copied!');
+      showToast('Join link copied!');
     } catch {
-      showToast('Share the URL shown above with friends on your Wi-Fi.');
+      showToast('Share the URL shown above with your cousins.');
     }
   };
 
-  // Clear ?room= from URL bar once inside a room
   useEffect(() => {
     if (wifi.room && window.location.search.includes('room=')) {
       window.history.replaceState({}, '', window.location.pathname);
     }
   }, [wifi.room]);
 
-  const effectiveName = playerName.trim() || 'Player';
+  const effectiveName = playerName.trim() || 'Cousin';
+
+  const renderActiveGameTable = (
+    view: AnyPlayerView,
+    props: {
+      roomCode?: string;
+      joinUrl?: string;
+      isHost?: boolean;
+      emotesBySeat?: Record<number, EmoteEvent>;
+      onAction: (action: AnyGameAction) => void;
+      onSendEmote?: (emote: string) => void;
+      onReturnToLobby?: () => void;
+      onLeave: () => void;
+    }
+  ) => {
+    if (view.gameId === 'donkey') {
+      return (
+        <DonkeyTable
+          view={view}
+          roomCode={props.roomCode}
+          joinUrl={props.joinUrl}
+          isHost={props.isHost}
+          emotesBySeat={props.emotesBySeat}
+          onAction={props.onAction}
+          onSendEmote={props.onSendEmote}
+          onReturnToLobby={props.onReturnToLobby}
+          onLeave={props.onLeave}
+          onShowRules={() => setRulesGameId('donkey')}
+        />
+      );
+    }
+    if (view.gameId === 'fifty-six') {
+      return (
+        <FiftySixTable
+          view={view}
+          roomCode={props.roomCode}
+          joinUrl={props.joinUrl}
+          isHost={props.isHost}
+          emotesBySeat={props.emotesBySeat}
+          onAction={props.onAction}
+          onSendEmote={props.onSendEmote}
+          onReturnToLobby={props.onReturnToLobby}
+          onLeave={props.onLeave}
+          onShowRules={() => setRulesGameId('fifty-six')}
+        />
+      );
+    }
+    return (
+      <TwentyEightTable
+        view={view}
+        roomCode={props.roomCode}
+        joinUrl={props.joinUrl}
+        isHost={props.isHost}
+        emotesBySeat={props.emotesBySeat}
+        onAction={props.onAction}
+        onSendEmote={props.onSendEmote}
+        onReturnToLobby={props.onReturnToLobby}
+        onLeave={props.onLeave}
+        onShowRules={() => setRulesGameId('twenty-eight')}
+      />
+    );
+  };
 
   return (
     <div className="app-shell">
       <div className="kasavu-ribbon" aria-hidden="true" />
-      {/* 1. Offline Match Active (Solo or Pass & Play) */}
       {offline.active && offline.view ? (
         <>
-          <TwentyEightTable
-            view={offline.view}
-            onAction={offline.dispatchAction}
-            onLeave={offline.exitOfflineGame}
-            onShowRules={() => setShowRules(true)}
-          />
+          {renderActiveGameTable(offline.view, {
+            onAction: offline.dispatchAction,
+            onLeave: offline.exitOfflineGame,
+          })}
           {offline.mode === 'pass_and_play' && offline.privacyShieldName && (
             <div className="privacy-curtain">
               <div className="panel stack" style={{ maxWidth: 380, width: '100%', alignItems: 'center' }}>
                 <div style={{ fontSize: '2.2rem' }}>🃏</div>
                 <h2 style={{ margin: 0 }}>Pass Device to {offline.privacyShieldName}</h2>
                 <p className="muted" style={{ margin: 0 }}>
-                  Cards are hidden so other players can&apos;t peek.
+                  Cards are hidden so other cousins can&apos;t peek.
                 </p>
                 <button
                   type="button"
@@ -125,21 +184,17 @@ export const App: React.FC = () => {
           )}
         </>
       ) : wifi.room && wifi.room.status === 'playing' && wifi.gameView ? (
-        /* 2. Active Wi-Fi Multiplayer Match */
-        <TwentyEightTable
-          view={wifi.gameView}
-          roomCode={wifi.room.roomCode}
-          joinUrl={wifi.joinUrl}
-          isHost={wifi.playerId !== null && wifi.room.hostPlayerId === wifi.playerId}
-          emotesBySeat={wifi.emotesBySeat}
-          onAction={wifi.sendAction}
-          onSendEmote={wifi.sendEmote}
-          onReturnToLobby={wifi.returnToLobby}
-          onLeave={wifi.leaveRoom}
-          onShowRules={() => setShowRules(true)}
-        />
+        renderActiveGameTable(wifi.gameView, {
+          roomCode: wifi.room.roomCode,
+          joinUrl: wifi.joinUrl,
+          isHost: wifi.playerId !== null && wifi.room.hostPlayerId === wifi.playerId,
+          emotesBySeat: wifi.emotesBySeat,
+          onAction: wifi.sendAction,
+          onSendEmote: wifi.sendEmote,
+          onReturnToLobby: wifi.returnToLobby,
+          onLeave: wifi.leaveRoom,
+        })
       ) : wifi.room ? (
-        /* 3. Wi-Fi Room Lobby */
         <LobbyScreen
           room={wifi.room}
           playerId={wifi.playerId}
@@ -148,14 +203,13 @@ export const App: React.FC = () => {
           qrSvg={wifi.qrSvg}
           onClaimSeat={wifi.claimSeat}
           onToggleBot={wifi.toggleBot}
-          onUpdateTargetScore={wifi.updateSettings}
+          onUpdateSettings={wifi.updateSettings}
           onStartGame={wifi.startGame}
           onLeaveRoom={wifi.leaveRoom}
-          onShowRules={() => setShowRules(true)}
+          onShowRules={() => setRulesGameId(wifi.room?.gameId ?? 'twenty-eight')}
           onCopyLink={handleCopyLink}
         />
       ) : (
-        /* 4. Home Hub */
         <HomeScreen
           wsConnected={wifi.wsConnected}
           networkInfo={wifi.networkInfo}
@@ -169,14 +223,18 @@ export const App: React.FC = () => {
           onCreateWifiRoom={(gameId) => wifi.createRoom(effectiveName, gameId)}
           onJoinWifiRoom={(code) => wifi.joinRoom(code, effectiveName)}
           onDismissRejoin={wifi.dismissRejoinRoom}
-          onStartSolo={() => offline.startOfflineGame('solo', [effectiveName])}
-          onStartPassAndPlay={(names) => offline.startOfflineGame('pass_and_play', names)}
-          onShowRules={() => setShowRules(true)}
+          onStartSolo={(gameId) => offline.startOfflineGame(gameId, 'solo', [effectiveName])}
+          onStartPassAndPlay={(gameId, names) =>
+            offline.startOfflineGame(gameId, 'pass_and_play', names)
+          }
+          onShowRules={(gameId) => setRulesGameId(gameId ?? 'twenty-eight')}
           onRefreshRooms={wifi.refreshDiscovery}
         />
       )}
 
-      {showRules && <RulesModal onClose={() => setShowRules(false)} />}
+      {rulesGameId && (
+        <RulesModal initialGameId={rulesGameId} onClose={() => setRulesGameId(null)} />
+      )}
 
       {toast && (
         <div className={`toast ${toast.isError ? 'error' : ''}`} role="status">

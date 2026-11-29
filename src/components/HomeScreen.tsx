@@ -19,9 +19,9 @@ interface HomeScreenProps {
   onCreateWifiRoom: (gameId: string) => void;
   onJoinWifiRoom: (roomCode: string) => void;
   onDismissRejoin: () => void;
-  onStartSolo: () => void;
-  onStartPassAndPlay: (names: string[]) => void;
-  onShowRules: () => void;
+  onStartSolo: (gameId: string) => void;
+  onStartPassAndPlay: (gameId: string, names: string[]) => void;
+  onShowRules: (gameId?: string) => void;
   onRefreshRooms: () => void;
 }
 
@@ -46,12 +46,16 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   const [selectedGameId, setSelectedGameId] = useState('twenty-eight');
   const [joinCode, setJoinCode] = useState(initialRoomCode);
   const [showPassSetup, setShowPassSetup] = useState(false);
-  const [passNames, setPassNames] = useState<[string, string, string, string]>([
-    playerName || 'Player 1',
-    'Player 2',
-    'Player 3',
-    'Player 4',
+  const [passNames, setPassNames] = useState<string[]>([
+    playerName || 'Cousin 1',
+    'Cousin 2',
+    'Cousin 3',
+    'Cousin 4',
+    'Cousin 5',
+    'Cousin 6',
   ]);
+  const selectedMeta = GAME_CATALOG.find((g) => g.id === selectedGameId) ?? GAME_CATALOG[0];
+  const passSeatCount = selectedMeta.exactPlayers ?? 4;
 
   const handleJoinSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -79,8 +83,8 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             <span className={`status-dot ${wsConnected ? 'online' : 'offline'}`} />
             {wsConnected ? 'Veranda Live' : 'Offline Mode'}
           </span>
-          <button type="button" className="btn btn-secondary btn-sm" onClick={onShowRules}>
-            ? Rules of 28
+          <button type="button" className="btn btn-secondary btn-sm" onClick={() => onShowRules(selectedGameId)}>
+            ? Rules
           </button>
           {canInstallPwa && (
             <button type="button" className="btn btn-primary btn-sm" onClick={onInstallPwa}>
@@ -206,8 +210,23 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
               disabled={!wsConnected}
               onClick={() => onCreateWifiRoom(selectedGameId)}
             >
-              Host Veranda 28 Table
+              Host {selectedMeta.shortName} Veranda Table
             </button>
+          </div>
+
+          {/* Quick Game Switcher Chips */}
+          <div className="row-inline" style={{ flexWrap: 'wrap', gap: 6 }}>
+            {GAME_CATALOG.filter((g) => g.playable).map((g) => (
+              <button
+                key={g.id}
+                type="button"
+                className={`btn btn-sm ${selectedGameId === g.id ? 'btn-primary' : 'btn-secondary'}`}
+                onClick={() => setSelectedGameId(g.id)}
+              >
+                {g.id === 'donkey' ? '🫏 ' : '♠ '}
+                {g.name}
+              </button>
+            ))}
           </div>
 
           <form onSubmit={handleJoinSubmit} className="stack" style={{ gap: 8 }}>
@@ -260,7 +279,10 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                     <div>
                       <div className="row-inline" style={{ gap: 8 }}>
                         <span className="room-code-badge">{rm.roomCode}</span>
-                        <strong>{rm.hostName}&apos;s 28 Table</strong>
+                        <strong>
+                          {rm.hostName}&apos;s{' '}
+                          {GAME_CATALOG.find((g) => g.id === rm.gameId)?.shortName ?? rm.gameId} Table
+                        </strong>
                       </div>
                       <div className="muted" style={{ fontSize: '0.78rem', marginTop: 4 }}>
                         {rm.humanCount} player{rm.humanCount !== 1 ? 's' : ''}
@@ -326,28 +348,25 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
               <span className="badge">Works Without Wi-Fi</span>
             </h2>
             <p className="muted" style={{ margin: 0 }}>
-              Practice 28 with smart AI bots or pass a single phone/tablet around with privacy shields.
+              Practice {selectedMeta.shortName} with smart AI bots or pass one phone around with privacy shields.
             </p>
             <div className="row-inline" style={{ flexWrap: 'wrap' }}>
               <button
                 type="button"
                 className="btn btn-secondary"
                 style={{ flex: 1 }}
-                onClick={onStartSolo}
+                onClick={() => onStartSolo(selectedGameId)}
               >
-                Solo vs AI Bots
+                Solo {selectedMeta.shortName} vs AI
               </button>
               <button
                 type="button"
                 className="btn btn-secondary"
                 style={{ flex: 1 }}
                 onClick={() => {
-                  setPassNames([
-                    playerName || 'Player 1',
-                    passNames[1],
-                    passNames[2],
-                    passNames[3],
-                  ]);
+                  const next = [...passNames];
+                  next[0] = playerName || 'Cousin 1';
+                  setPassNames(next);
                   setShowPassSetup((v) => !v);
                 }}
               >
@@ -358,30 +377,30 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             {showPassSetup && (
               <div className="stack" style={{ marginTop: 6, paddingTop: 10, borderTop: '1px solid rgba(255,255,255,0.1)' }}>
                 <div className="muted" style={{ fontSize: '0.78rem' }}>
-                  Team A: South + North • Team B: East + West
+                  {selectedMeta.teamBased
+                    ? 'Alternating seats are partners (Team A vs Team B)'
+                    : 'Free-for-all Kazhutha (Donkey) — avoid being last!'}
                 </div>
-                {(['South (Team A)', 'East (Team B)', 'North (Team A)', 'West (Team B)'] as const).map(
-                  (label, idx) => (
-                    <input
-                      key={label}
-                      className="text-input"
-                      style={{ padding: '8px 12px', fontSize: '0.88rem' }}
-                      placeholder={label}
-                      value={passNames[idx]}
-                      onChange={(e) => {
-                        const copy = [...passNames] as [string, string, string, string];
-                        copy[idx] = e.target.value;
-                        setPassNames(copy);
-                      }}
-                    />
-                  )
-                )}
+                {Array.from({ length: passSeatCount }, (_, idx) => (
+                  <input
+                    key={idx}
+                    className="text-input"
+                    style={{ padding: '8px 12px', fontSize: '0.88rem' }}
+                    placeholder={`Cousin ${idx + 1}`}
+                    value={passNames[idx] ?? `Cousin ${idx + 1}`}
+                    onChange={(e) => {
+                      const copy = [...passNames];
+                      copy[idx] = e.target.value;
+                      setPassNames(copy);
+                    }}
+                  />
+                ))}
                 <button
                   type="button"
                   className="btn btn-primary"
-                  onClick={() => onStartPassAndPlay(passNames)}
+                  onClick={() => onStartPassAndPlay(selectedGameId, passNames.slice(0, passSeatCount))}
                 >
-                  Start Pass &amp; Play 28
+                  Start Pass &amp; Play {selectedMeta.shortName}
                 </button>
               </div>
             )}

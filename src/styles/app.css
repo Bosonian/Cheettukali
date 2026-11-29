@@ -1868,3 +1868,154 @@ button:disabled {
   grid-template-columns: repeat(5, 1fr);
   gap: 5px;
 }
+
+/* ============================================================================
+   DONKEY (KAZHUTHA) & 56 (6-PLAYER) MULTI-SEAT LAYOUTS
+   ============================================================================ */
+
+.lobby-multi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+  gap: 10px;
+  padding: 16px;
+  border-radius: 20px;
+  background: radial-gradient(circle, rgba(24, 102, 70, 0.72) 0%, rgba(12, 52, 36, 0.92) 100%);
+  border: 2px solid rgba(232, 190, 87, 0.42);
+}
+
+.donkey-arena {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 8px 10px;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.donkey-opponents-row,
+.fiftysix-seats-arc {
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.seat-badge.seat-safe {
+  border-color: rgba(52, 211, 153, 0.65);
+  background: rgba(14, 52, 38, 0.85);
+}
+
+.donkey-center-mat {
+  flex: 1;
+  min-height: 150px;
+  width: 100%;
+  max-width: 680px;
+  margin: 0 auto;
+  padding: 12px;
+  border-radius: 22px;
+  border: 1.5px dashed rgba(232, 190, 87, 0.36);
+  background: radial-gradient(circle, rgba(248, 218, 130, 0.08) 0%, rgba(10, 26, 19, 0.34) 100%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+
+.fiftysix-mat-meta {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.donkey-led-bar {
+  font-size: 0.76rem;
+  font-weight: 700;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: rgba(20, 14, 10, 0.65);
+  border: 1px solid rgba(232, 190, 87, 0.3);
+  color: var(--kasavu-cream);
+}
+
+.donkey-outcome-pill {
+  padding: 5px 14px;
+  border-radius: 999px;
+  font-size: 0.82rem;
+  font-weight: 800;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
+}
+
+.donkey-outcome-pill.vettu {
+  background: linear-gradient(135deg, #b91c1c, #7f1d1d);
+  border: 1.5px solid var(--kasavu-gold-bright);
+  color: #fef08a;
+}
+
+.donkey-outcome-pill.clean {
+  background: rgba(24, 16, 11, 0.9);
+  border: 1.5px solid var(--kasavu-gold);
+  color: var(--kasavu-gold-bright);
+}
+
+.donkey-trick-cards {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.donkey-played-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.donkey-played-name {
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: var(--kasavu-cream);
+  max-width: 72px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.donkey-hand-fan {
+  justify-content: flex-start;
+  padding-left: 16px;
+  padding-right: 16px;
+}
+
+@media (min-width: 680px) {
+  .donkey-hand-fan {
+    justify-content: center;
+  }
+}
+
+/* Illustrated Kerala Royal Court Card Faces */
+.pcard-art-wrap {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 5px;
+  pointer-events: none;
+}
+
+.pcard-face-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.pcard-corner {
+  position: relative;
+  z-index: 2;
+}

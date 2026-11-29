@@ -225,7 +225,7 @@ export function useWifiClient(onToast: (msg: string, isError?: boolean) => void)
                   }
                   return prev;
                 });
-              }, 2400);
+              }, 3400);
               break;
             case 'left_room':
               setRoom(null);
@@ -329,7 +329,8 @@ export function useWifiClient(onToast: (msg: string, isError?: boolean) => void)
   );
 
   const updateSettings = useCallback(
-    (targetScore: number) => sendMessage({ type: 'update_settings', targetScore }),
+    (settings: { targetScore?: number; seatCount?: number }) =>
+      sendMessage({ type: 'update_settings', ...settings }),
     [sendMessage]
   );
 

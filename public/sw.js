@@ -1,4 +1,4 @@
-const CACHE_NAME = 'cheettukali-pwa-v8';
+const CACHE_NAME = 'cheettukali-pwa-v10';
 const APP_SHELL = [
   '/',
   '/index.html',

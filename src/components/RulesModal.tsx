@@ -1,59 +1,95 @@
-import React from 'react';
+import React, { useState } from 'react';
+import { DONKEY_META } from '../../shared/games/donkey.js';
+import { FIFTY_SIX_META } from '../../shared/games/fiftySix.js';
 import { TWENTY_EIGHT_META } from '../../shared/games/twentyEight.js';
 
 interface RulesModalProps {
+  initialGameId?: string;
   onClose: () => void;
 }
 
-export const RulesModal: React.FC<RulesModalProps> = ({ onClose }) => {
+const RULE_GAMES = [TWENTY_EIGHT_META, DONKEY_META, FIFTY_SIX_META];
+
+export const RulesModal: React.FC<RulesModalProps> = ({
+  initialGameId = 'twenty-eight',
+  onClose,
+}) => {
+  const [activeId, setActiveId] = useState(
+    RULE_GAMES.some((g) => g.id === initialGameId) ? initialGameId : 'twenty-eight'
+  );
+  const meta = RULE_GAMES.find((g) => g.id === activeId) ?? TWENTY_EIGHT_META;
+
   return (
     <div className="modal-backdrop" onClick={onClose}>
       <div className="modal-card" onClick={(e) => e.stopPropagation()}>
         <div className="modal-header">
-          <h2>How to Play {TWENTY_EIGHT_META.name}</h2>
+          <h2>How to Play {meta.name}</h2>
           <button type="button" className="btn btn-secondary btn-sm" onClick={onClose}>
             Close
           </button>
         </div>
 
-        <table className="rules-table">
-          <thead>
-            <tr>
-              <th>Rank (High → Low)</th>
-              <th>J</th>
-              <th>9</th>
-              <th>A</th>
-              <th>10</th>
-              <th>K</th>
-              <th>Q</th>
-              <th>8</th>
-              <th>7</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td style={{ fontWeight: 700, color: 'var(--gold)' }}>Points</td>
-              <td><strong>3</strong></td>
-              <td><strong>2</strong></td>
-              <td><strong>1</strong></td>
-              <td><strong>1</strong></td>
-              <td>0</td>
-              <td>0</td>
-              <td>0</td>
-              <td>0</td>
-            </tr>
-          </tbody>
-        </table>
+        <div className="row-inline" style={{ marginBottom: 12, flexWrap: 'wrap' }}>
+          {RULE_GAMES.map((g) => (
+            <button
+              key={g.id}
+              type="button"
+              className={`btn btn-sm ${activeId === g.id ? 'btn-primary' : 'btn-secondary'}`}
+              onClick={() => setActiveId(g.id)}
+            >
+              {g.shortName}
+            </button>
+          ))}
+        </div>
+
+        {activeId !== 'donkey' && (
+          <table className="rules-table">
+            <thead>
+              <tr>
+                <th>Rank (High → Low)</th>
+                <th>J</th>
+                <th>9</th>
+                <th>A</th>
+                <th>10</th>
+                <th>K</th>
+                <th>Q</th>
+                {activeId === 'twenty-eight' && (
+                  <>
+                    <th>8</th>
+                    <th>7</th>
+                  </>
+                )}
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td style={{ fontWeight: 700, color: 'var(--kasavu-gold)' }}>Points</td>
+                <td><strong>3</strong></td>
+                <td><strong>2</strong></td>
+                <td><strong>1</strong></td>
+                <td><strong>1</strong></td>
+                <td>0</td>
+                <td>0</td>
+                {activeId === 'twenty-eight' && (
+                  <>
+                    <td>0</td>
+                    <td>0</td>
+                  </>
+                )}
+              </tr>
+            </tbody>
+          </table>
+        )}
 
         <div className="stack">
-          {TWENTY_EIGHT_META.rules.map((section) => (
+          {meta.rules.map((section) => (
             <div key={section.title}>
-              <div style={{ fontWeight: 700, color: 'var(--gold)', marginBottom: 4 }}>
+              <div style={{ fontWeight: 700, color: 'var(--kasavu-gold)', marginBottom: 4 }}>
                 {section.title}
               </div>
               <ul style={{ margin: 0, paddingLeft: 18, display: 'flex', flexDirection: 'column', gap: 5 }}>
                 {section.bullets.map((bullet, idx) => (
-                  <li key={idx} className="muted" style={{ color: '#d7e7e0' }}>
+                  <li key={idx} className="muted" style={{ color: '#e6dfd0' }}>
                     {bullet}
                   </li>
                 ))}

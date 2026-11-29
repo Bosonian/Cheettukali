@@ -13,7 +13,14 @@ import {
 } from '../shared/protocol.js';
 
 const ROOM_CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-const BOT_NAMES = ['Achu (Bot)', 'Meenu (Bot)', 'Unni (Bot)', 'Devu (Bot)'];
+const BOT_NAMES = [
+  'Achu (Bot)',
+  'Meenu (Bot)',
+  'Unni (Bot)',
+  'Devu (Bot)',
+  'Appu (Bot)',
+  'Ammu (Bot)',
+];
 
 interface ConnectedPlayer {
   playerId: string;
@@ -186,10 +193,10 @@ export class RoomManager {
     return { joinUrl, qrSvg };
   }
 
-  private createEmptySeats(count: number): RoomSeatSlot[] {
+  private createEmptySeats(count: number, teamBased = true): RoomSeatSlot[] {
     return Array.from({ length: count }, (_, seat) => ({
       seat,
-      team: getTeamForSeat(seat),
+      team: teamBased ? getTeamForSeat(seat) : seat,
       occupantType: 'empty',
       playerId: null,
       name: `Seat ${seat + 1}`,
@@ -213,12 +220,12 @@ export class RoomManager {
     const roomCode = this.generateRoomCode();
     const playerId = crypto.randomUUID();
     const playerName = this.sanitizeName(msg.playerName, 'Host');
-    const seatCount = game.meta.exactPlayers ?? game.meta.maxPlayers;
-    const seats = this.createEmptySeats(seatCount);
+    const seatCount = game.meta.exactPlayers ?? Math.min(4, game.meta.maxPlayers);
+    const seats = this.createEmptySeats(seatCount, game.meta.teamBased);
 
     seats[0] = {
       seat: 0,
-      team: getTeamForSeat(0),
+      team: game.meta.teamBased ? getTeamForSeat(0) : 0,
       occupantType: 'human',
       playerId,
       name: playerName,
@@ -563,8 +570,29 @@ export class RoomManager {
     if (msg.targetScore && msg.targetScore >= 2 && msg.targetScore <= 12) {
       room.targetScore = msg.targetScore;
     }
-    if (msg.gameId && getGameDefinition(msg.gameId)) {
-      room.gameId = msg.gameId;
+    const game = getGameDefinition(room.gameId);
+    const desiredSeats = msg.seatCount;
+    if (
+      desiredSeats &&
+      game &&
+      !game.meta.exactPlayers &&
+      desiredSeats >= game.meta.minPlayers &&
+      desiredSeats <= game.meta.maxPlayers &&
+      desiredSeats !== room.seats.length
+    ) {
+      const humans = room.seats.filter((s) => s.occupantType === 'human');
+      if (desiredSeats >= humans.length) {
+        const nextSeats = this.createEmptySeats(desiredSeats, game.meta.teamBased);
+        humans.forEach((h, idx) => {
+          const targetIdx = h.seat < desiredSeats ? h.seat : nextSeats.findIndex((s) => s.occupantType === 'empty');
+          const assigned = targetIdx >= 0 ? targetIdx : idx;
+          nextSeats[assigned] = { ...h, seat: assigned, team: game.meta.teamBased ? getTeamForSeat(assigned) : assigned };
+          for (const p of room.playersByToken.values()) {
+            if (p.playerId === h.playerId) p.seat = assigned;
+          }
+        });
+        room.seats = nextSeats;
+      }
     }
     this.broadcastRoomUpdate(room);
   }

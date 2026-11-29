@@ -1,5 +1,19 @@
 import { CardGameCatalogEntry, CardGameDefinition } from '../engine.js';
 import {
+  DONKEY_META,
+  DonkeyAction,
+  DonkeyPlayerView,
+  DonkeyState,
+  donkeyGame,
+} from './donkey.js';
+import {
+  FIFTY_SIX_META,
+  FiftySixAction,
+  FiftySixPlayerView,
+  FiftySixState,
+  fiftySixGame,
+} from './fiftySix.js';
+import {
   TWENTY_EIGHT_META,
   TwentyEightAction,
   TwentyEightPlayerView,
@@ -7,59 +21,41 @@ import {
   twentyEightGame,
 } from './twentyEight.js';
 
-export type AnyGameState = TwentyEightState;
-export type AnyGameAction = TwentyEightAction;
-export type AnyPlayerView = TwentyEightPlayerView;
+export type AnyGameState = TwentyEightState | DonkeyState | FiftySixState;
+export type AnyGameAction = TwentyEightAction | DonkeyAction | FiftySixAction;
+export type AnyPlayerView = TwentyEightPlayerView | DonkeyPlayerView | FiftySixPlayerView;
 
-export const GAME_REGISTRY: Record<string, CardGameDefinition<AnyGameState, AnyGameAction, AnyPlayerView>> = {
+export const GAME_REGISTRY: Record<
+  string,
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  CardGameDefinition<any, any, any>
+> = {
   'twenty-eight': twentyEightGame,
+  donkey: donkeyGame,
+  'fifty-six': fiftySixGame,
 };
 
 export const GAME_CATALOG: CardGameCatalogEntry[] = [
   TWENTY_EIGHT_META,
-  {
-    id: 'fifty-six',
-    name: '56 (Fifty-Six)',
-    shortName: '56',
-    tagline: '6-player double-deck Kerala partnership trick-taker',
-    description: 'High-stakes cousin of 28 played with two 24-card decks and 3v3 partnerships.',
-    minPlayers: 6,
-    maxPlayers: 6,
-    exactPlayers: 6,
-    teamBased: true,
-    playable: false,
-    badge: 'Coming Next',
-    rules: [],
-  },
-  {
-    id: 'spades',
-    name: 'Spades',
-    shortName: 'Spades',
-    tagline: '4-player partnership bidding where Spades are always trump',
-    description: 'Predict exact tricks, watch out for bags, and risk Nil bids with your partner.',
-    minPlayers: 4,
-    maxPlayers: 4,
-    exactPlayers: 4,
-    teamBased: true,
-    playable: false,
-    badge: 'Planned',
-    rules: [],
-  },
+  DONKEY_META,
+  FIFTY_SIX_META,
   {
     id: 'indian-rummy',
     name: '13-Card Rummy',
     shortName: 'Rummy',
-    tagline: 'Classic draw-and-discard melds for 2–6 players on local Wi-Fi',
-    description: 'Form pure sequences and sets before your friends can declare.',
+    tagline: 'Classic draw-and-discard melds for 2–6 players',
+    description: 'Form pure sequences and sets before your cousins can declare.',
     minPlayers: 2,
     maxPlayers: 6,
     teamBased: false,
     playable: false,
-    badge: 'Planned',
+    badge: 'Open-Source Roadmap',
     rules: [],
   },
 ];
 
-export function getGameDefinition(gameId: string) {
+export function getGameDefinition(
+  gameId: string
+): CardGameDefinition<AnyGameState, AnyGameAction, AnyPlayerView> | null {
   return GAME_REGISTRY[gameId] ?? null;
 }
