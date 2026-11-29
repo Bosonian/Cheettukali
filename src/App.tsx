@@ -162,11 +162,13 @@ export const App: React.FC = () => {
           openRooms={wifi.openRooms}
           playerName={playerName}
           initialRoomCode={initialRoomCode}
+          rejoinRoomCode={wifi.rejoinRoomCode}
           canInstallPwa={installPrompt !== null}
           onInstallPwa={handleInstallPwa}
           onChangePlayerName={handleNameChange}
           onCreateWifiRoom={(gameId) => wifi.createRoom(effectiveName, gameId)}
           onJoinWifiRoom={(code) => wifi.joinRoom(code, effectiveName)}
+          onDismissRejoin={wifi.dismissRejoinRoom}
           onStartSolo={() => offline.startOfflineGame('solo', [effectiveName])}
           onStartPassAndPlay={(names) => offline.startOfflineGame('pass_and_play', names)}
           onShowRules={() => setShowRules(true)}

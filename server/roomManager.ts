@@ -44,6 +44,7 @@ export interface OpenRoomSummary {
   hostName: string;
   humanCount: number;
   botCount: number;
+  disconnectedCount: number;
   maxPlayers: number;
   status: 'lobby' | 'playing';
 }
@@ -63,6 +64,9 @@ export class RoomManager {
       const host = room.seats.find((s) => s.playerId === room.hostPlayerId);
       const humanCount = room.seats.filter((s) => s.occupantType === 'human').length;
       const botCount = room.seats.filter((s) => s.occupantType === 'bot').length;
+      const disconnectedCount = room.seats.filter(
+        (s) => s.occupantType === 'human' && !s.connected
+      ).length;
       if (humanCount === 0) continue;
       list.push({
         roomCode: room.roomCode,
@@ -70,6 +74,7 @@ export class RoomManager {
         hostName: host?.name ?? 'Host',
         humanCount,
         botCount,
+        disconnectedCount,
         maxPlayers: room.seats.length,
         status: room.status,
       });
@@ -279,9 +284,43 @@ export class RoomManager {
     }
 
     if (room.status !== 'lobby') {
+      // Failsafe: allow a player who accidentally left or switched browser/device
+      // to reclaim their disconnected seat using the same room code!
+      const disconnectedPlayers = Array.from(room.playersByToken.values()).filter(
+        (p) => !p.connected
+      );
+      const requestedName = this.sanitizeName(msg.playerName, '').toLowerCase();
+
+      let reclaimed: ConnectedPlayer | undefined = requestedName
+        ? disconnectedPlayers.find((p) => p.name.toLowerCase() === requestedName)
+        : undefined;
+
+      if (!reclaimed && disconnectedPlayers.length === 1) {
+        reclaimed = disconnectedPlayers[0];
+      }
+
+      if (reclaimed) {
+        const newToken = msg.clientToken || crypto.randomUUID();
+        room.playersByToken.delete(reclaimed.clientToken);
+        reclaimed.clientToken = newToken;
+        room.playersByToken.set(newToken, reclaimed);
+        await this.attachExistingPlayer(ws, room, reclaimed);
+        return;
+      }
+
+      if (disconnectedPlayers.length > 1) {
+        const seatNames = disconnectedPlayers.map((p) => p.name).join(' or ');
+        this.send(ws, {
+          type: 'error',
+          message: `Room "${code}" is in progress. Enter your original name (${seatNames}) to reclaim your seat.`,
+          code: 'GAME_IN_PROGRESS',
+        });
+        return;
+      }
+
       this.send(ws, {
         type: 'error',
-        message: `Room "${code}" is already playing. Wait for the host to return to the lobby.`,
+        message: `Room "${code}" is already full and playing. Wait for the host to return to the lobby.`,
         code: 'GAME_IN_PROGRESS',
       });
       return;
@@ -687,6 +726,15 @@ export class RoomManager {
       const slot = room.seats[player.seat];
       if (slot && slot.playerId === player.playerId) {
         slot.connected = false;
+      }
+      if (room.gameState) {
+        room.gameState = {
+          ...room.gameState,
+          players: room.gameState.players.map((p) =>
+            p.seat === player.seat ? { ...p, connected: false } : p
+          ),
+        };
+        this.broadcastGameState(room);
       }
     }
 

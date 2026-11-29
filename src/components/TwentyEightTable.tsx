@@ -67,6 +67,7 @@ export const TwentyEightTable: React.FC<TwentyEightTableProps> = ({
   const [showLastTrick, setShowLastTrick] = useState(false);
   const [showKanakku, setShowKanakku] = useState(false);
   const [showTableMenu, setShowTableMenu] = useState(false);
+  const [showLeaveConfirm, setShowLeaveConfirm] = useState(false);
   const [showWhispers, setShowWhispers] = useState(false);
   const [muted, setMuted] = useState<boolean>(() => soundEngine.isMuted());
   const [rainAudio, setRainAudio] = useState<boolean>(() => soundEngine.isRainAudioEnabled());
@@ -993,10 +994,46 @@ export const TwentyEightTable: React.FC<TwentyEightTableProps> = ({
                 className="btn btn-danger"
                 onClick={() => {
                   setShowTableMenu(false);
-                  onLeave();
+                  if (roomCode && view.phase !== 'match_over') {
+                    setShowLeaveConfirm(true);
+                  } else {
+                    onLeave();
+                  }
                 }}
               >
                 Leave Table
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Mid-Game Leave Confirmation (Failsafe Reminder of Room Code) */}
+      {showLeaveConfirm && (
+        <div className="modal-backdrop" onClick={() => setShowLeaveConfirm(false)}>
+          <div className="modal-card stack" onClick={(e) => e.stopPropagation()} style={{ maxWidth: 380, textAlign: 'center' }}>
+            <h2 style={{ margin: 0 }}>Leave Table Mid-Game?</h2>
+            <p className="muted" style={{ margin: 0 }}>
+              Your seat &amp; cards stay safely reserved. You can jump right back in anytime using Room Code{' '}
+              <span className="room-code-badge" style={{ marginLeft: 4 }}>{roomCode}</span>.
+            </p>
+            <div className="row-inline" style={{ justifyContent: 'center', marginTop: 6 }}>
+              <button
+                type="button"
+                className="btn btn-primary"
+                onClick={() => setShowLeaveConfirm(false)}
+              >
+                Stay in Game
+              </button>
+              <button
+                type="button"
+                className="btn btn-danger"
+                onClick={() => {
+                  setShowLeaveConfirm(false);
+                  onLeave();
+                }}
+              >
+                Leave for Now
               </button>
             </div>
           </div>

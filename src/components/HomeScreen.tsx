@@ -12,11 +12,13 @@ interface HomeScreenProps {
   openRooms: OpenRoomItem[];
   playerName: string;
   initialRoomCode: string;
+  rejoinRoomCode: string | null;
   canInstallPwa: boolean;
   onInstallPwa: () => void;
   onChangePlayerName: (name: string) => void;
   onCreateWifiRoom: (gameId: string) => void;
   onJoinWifiRoom: (roomCode: string) => void;
+  onDismissRejoin: () => void;
   onStartSolo: () => void;
   onStartPassAndPlay: (names: string[]) => void;
   onShowRules: () => void;
@@ -29,11 +31,13 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   openRooms,
   playerName,
   initialRoomCode,
+  rejoinRoomCode,
   canInstallPwa,
   onInstallPwa,
   onChangePlayerName,
   onCreateWifiRoom,
   onJoinWifiRoom,
+  onDismissRejoin,
   onStartSolo,
   onStartPassAndPlay,
   onShowRules,
@@ -94,6 +98,42 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           </span>
         </div>
       </div>
+
+      {rejoinRoomCode && rejoinRoomCode !== initialRoomCode && (
+        <section className="qr-invite-hero stack">
+          <div className="row-inline" style={{ justifyContent: 'space-between', flexWrap: 'wrap' }}>
+            <div>
+              <div style={{ fontSize: '0.74rem', fontWeight: 800, color: 'var(--kasavu-gold-bright)', letterSpacing: '0.08em' }}>
+                SEAT RESERVED • REJOIN GAME
+              </div>
+              <h2 style={{ margin: '3px 0 0', fontFamily: 'Georgia, serif', fontSize: '1.2rem' }}>
+                Return to Table <span className="room-code-badge" style={{ marginLeft: 6 }}>{rejoinRoomCode}</span>
+              </h2>
+              <div className="muted" style={{ fontSize: '0.8rem', marginTop: 4 }}>
+                Left mid-hand? Your cards are still waiting in your seat.
+              </div>
+            </div>
+            <div className="row-inline">
+              <button
+                type="button"
+                className="btn btn-primary"
+                disabled={!wsConnected}
+                onClick={() => onJoinWifiRoom(rejoinRoomCode)}
+              >
+                Rejoin {rejoinRoomCode}
+              </button>
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                onClick={onDismissRejoin}
+                title="Dismiss"
+              >
+                ✕
+              </button>
+            </div>
+          </div>
+        </section>
+      )}
 
       {initialRoomCode && (
         <section className="qr-invite-hero stack">
@@ -211,29 +251,38 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                   : 'Connect to your host Wi-Fi URL to discover tables, or play offline below.'}
               </div>
             ) : (
-              openRooms.map((rm) => (
-                <div key={rm.roomCode} className="open-room-card">
-                  <div>
-                    <div className="row-inline" style={{ gap: 8 }}>
-                      <span className="room-code-badge">{rm.roomCode}</span>
-                      <strong>{rm.hostName}&apos;s 28 Table</strong>
+              openRooms.map((rm) => {
+                const canRejoinPlaying =
+                  rm.status === 'playing' &&
+                  ((rm.disconnectedCount ?? 0) > 0 || rm.roomCode === rejoinRoomCode);
+                return (
+                  <div key={rm.roomCode} className="open-room-card">
+                    <div>
+                      <div className="row-inline" style={{ gap: 8 }}>
+                        <span className="room-code-badge">{rm.roomCode}</span>
+                        <strong>{rm.hostName}&apos;s 28 Table</strong>
+                      </div>
+                      <div className="muted" style={{ fontSize: '0.78rem', marginTop: 4 }}>
+                        {rm.humanCount} player{rm.humanCount !== 1 ? 's' : ''}
+                        {rm.botCount > 0 ? ` + ${rm.botCount} bot${rm.botCount > 1 ? 's' : ''}` : ''} •{' '}
+                        {rm.status === 'lobby'
+                          ? 'Waiting in lobby'
+                          : canRejoinPlaying
+                            ? 'In progress • Open seat to rejoin'
+                            : 'Match in progress'}
+                      </div>
                     </div>
-                    <div className="muted" style={{ fontSize: '0.78rem', marginTop: 4 }}>
-                      {rm.humanCount} player{rm.humanCount !== 1 ? 's' : ''}
-                      {rm.botCount > 0 ? ` + ${rm.botCount} bot${rm.botCount > 1 ? 's' : ''}` : ''} •{' '}
-                      {rm.status === 'lobby' ? 'Waiting in lobby' : 'Match in progress'}
-                    </div>
+                    <button
+                      type="button"
+                      className="btn btn-primary btn-sm"
+                      disabled={rm.status !== 'lobby' && !canRejoinPlaying}
+                      onClick={() => onJoinWifiRoom(rm.roomCode)}
+                    >
+                      {rm.status === 'lobby' ? 'Join' : canRejoinPlaying ? 'Rejoin' : 'Playing'}
+                    </button>
                   </div>
-                  <button
-                    type="button"
-                    className="btn btn-primary btn-sm"
-                    disabled={rm.status !== 'lobby'}
-                    onClick={() => onJoinWifiRoom(rm.roomCode)}
-                  >
-                    {rm.status === 'lobby' ? 'Join' : 'Playing'}
-                  </button>
-                </div>
-              ))
+                );
+              })
             )}
           </div>
         </section>

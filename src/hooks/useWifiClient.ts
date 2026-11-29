@@ -13,6 +13,7 @@ export interface OpenRoomItem {
   hostName: string;
   humanCount: number;
   botCount: number;
+  disconnectedCount?: number;
   maxPlayers: number;
   status: 'lobby' | 'playing';
 }
@@ -26,6 +27,38 @@ export interface EmoteEvent {
 
 const TOKEN_STORAGE_KEY = 'cardtable_client_token';
 const SESSION_ROOM_KEY = 'cardtable_last_room';
+const SAVED_ROOM_STORAGE_KEY = 'cheettukali_rejoin_room';
+const REJOIN_TTL_MS = 3 * 60 * 60 * 1000; // 3 hours
+
+function readSavedRejoinRoom(): { roomCode: string; autoResume: boolean } | null {
+  try {
+    const raw = localStorage.getItem(SAVED_ROOM_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as { roomCode?: string; savedAt?: number; autoResume?: boolean };
+    if (!parsed.roomCode || !parsed.savedAt || Date.now() - parsed.savedAt > REJOIN_TTL_MS) {
+      localStorage.removeItem(SAVED_ROOM_STORAGE_KEY);
+      return null;
+    }
+    return { roomCode: parsed.roomCode, autoResume: parsed.autoResume !== false };
+  } catch {
+    return null;
+  }
+}
+
+function writeSavedRejoinRoom(roomCode: string | null, autoResume = true): void {
+  try {
+    if (!roomCode) {
+      localStorage.removeItem(SAVED_ROOM_STORAGE_KEY);
+    } else {
+      localStorage.setItem(
+        SAVED_ROOM_STORAGE_KEY,
+        JSON.stringify({ roomCode: roomCode.toUpperCase(), savedAt: Date.now(), autoResume })
+      );
+    }
+  } catch {
+    // ignore storage errors
+  }
+}
 
 function getOrCreateClientToken(): string {
   try {
@@ -53,6 +86,9 @@ export function useWifiClient(onToast: (msg: string, isError?: boolean) => void)
   const [qrSvg, setQrSvg] = useState<string>('');
   const [gameView, setGameView] = useState<AnyPlayerView | null>(null);
   const [emotesBySeat, setEmotesBySeat] = useState<Record<number, EmoteEvent>>({});
+  const [rejoinRoomCode, setRejoinRoomCode] = useState<string | null>(
+    () => readSavedRejoinRoom()?.roomCode ?? null
+  );
 
   const wsRef = useRef<WebSocket | null>(null);
   const clientTokenRef = useRef<string>(getOrCreateClientToken());
@@ -111,9 +147,12 @@ export function useWifiClient(onToast: (msg: string, isError?: boolean) => void)
         setWsConnected(true);
         void refreshDiscovery();
 
-        // Attempt automatic session reconnect if the user refreshed mid-game
+        // Auto-reconnect on page refresh or accidental tab close (skip if user explicitly tapped Leave)
         try {
-          const savedRoom = sessionStorage.getItem(SESSION_ROOM_KEY);
+          const savedLocal = readSavedRejoinRoom();
+          const savedRoom =
+            sessionStorage.getItem(SESSION_ROOM_KEY) ||
+            (savedLocal?.autoResume ? savedLocal.roomCode : null);
           if (savedRoom) {
             ws.send(
               JSON.stringify({
@@ -146,6 +185,8 @@ export function useWifiClient(onToast: (msg: string, isError?: boolean) => void)
               } catch {
                 // ignore
               }
+              writeSavedRejoinRoom(msg.room.roomCode);
+              setRejoinRoomCode(msg.room.roomCode);
               break;
             case 'room_update':
               setRoom(msg.room);
@@ -205,6 +246,8 @@ export function useWifiClient(onToast: (msg: string, isError?: boolean) => void)
                 } catch {
                   // ignore
                 }
+                writeSavedRejoinRoom(null);
+                setRejoinRoomCode(null);
               }
               onToastRef.current(msg.message, true);
               break;
@@ -305,6 +348,7 @@ export function useWifiClient(onToast: (msg: string, isError?: boolean) => void)
   );
 
   const leaveRoom = useCallback(() => {
+    const wasPlayingCode = room?.status === 'playing' ? room.roomCode : null;
     sendMessage({ type: 'leave_room' });
     setRoom(null);
     setGameView(null);
@@ -315,7 +359,20 @@ export function useWifiClient(onToast: (msg: string, isError?: boolean) => void)
     } catch {
       // ignore
     }
-  }, [sendMessage]);
+    // Keep rejoinRoomCode (with autoResume=false) if leaving mid-game so the player sees a 1-tap Rejoin banner!
+    if (wasPlayingCode) {
+      writeSavedRejoinRoom(wasPlayingCode, false);
+      setRejoinRoomCode(wasPlayingCode);
+    } else {
+      writeSavedRejoinRoom(null);
+      setRejoinRoomCode(null);
+    }
+  }, [sendMessage, room]);
+
+  const dismissRejoinRoom = useCallback(() => {
+    writeSavedRejoinRoom(null);
+    setRejoinRoomCode(null);
+  }, []);
 
   return {
     wsConnected,
@@ -329,6 +386,8 @@ export function useWifiClient(onToast: (msg: string, isError?: boolean) => void)
     qrSvg,
     gameView,
     emotesBySeat,
+    rejoinRoomCode,
+    dismissRejoinRoom,
     createRoom,
     joinRoom,
     claimSeat,
