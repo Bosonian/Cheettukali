@@ -15,8 +15,8 @@ export interface Env {
 }
 
 const ROOM_CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-const BOT_NAMES = ['Bot Maya', 'Bot Arjun', 'Bot Kiran', 'Bot Tara'];
-const ALLOWED_EMOTES = new Set(['👏', '🔥', '😮', '😂', '💪', '🃏', '👍', '😅']);
+const BOT_NAMES = ['Achu (Bot)', 'Meenu (Bot)', 'Unni (Bot)', 'Devu (Bot)'];
+const ALLOWED_EMOTES = new Set(['☕', '👏', '🔥', '😮', '😂', '💪', '🃏', '👍', '😅']);
 
 interface ConnectedPlayer {
   playerId: string;

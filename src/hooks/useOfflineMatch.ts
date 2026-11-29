@@ -23,9 +23,9 @@ export function useOfflineMatch(onToast: (msg: string, isError?: boolean) => voi
         selectedMode === 'solo'
           ? [
               { seat: 0, name: playerNames[0] || 'You', isBot: false, connected: true, team: 0 },
-              { seat: 1, name: 'Bot Arjun', isBot: true, connected: true, team: 1 },
-              { seat: 2, name: 'Bot Maya (Partner)', isBot: true, connected: true, team: 0 },
-              { seat: 3, name: 'Bot Kiran', isBot: true, connected: true, team: 1 },
+              { seat: 1, name: 'Unni (Bot)', isBot: true, connected: true, team: 1 },
+              { seat: 2, name: 'Meenu (Partner)', isBot: true, connected: true, team: 0 },
+              { seat: 3, name: 'Devu (Bot)', isBot: true, connected: true, team: 1 },
             ]
           : [0, 1, 2, 3].map((seat) => ({
               seat,

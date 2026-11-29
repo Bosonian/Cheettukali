@@ -1,23 +1,30 @@
 :root {
-  --felt-center: #115842;
-  --felt-mid: #0b3d2e;
-  --felt-edge: #062119;
-  --surface: rgba(7, 29, 22, 0.84);
-  --surface-strong: rgba(8, 25, 20, 0.94);
-  --surface-border: rgba(255, 255, 255, 0.13);
-  --gold: #f2c94c;
-  --gold-dim: #cfa234;
-  --text: #f5f7f6;
-  --text-muted: #a6c4b8;
-  --team-a: #38bdf8;
-  --team-b: #fb923c;
-  --danger: #ef4444;
+  /* Kerala Tharavadu Veranda — Banana-Leaf Emerald, Teakwood, Kasavu Cream & Brass Gold */
+  --felt-center: #16593f;
+  --felt-mid: #0e3d2b;
+  --felt-edge: #15100c;
+  --teak-surface: rgba(28, 19, 13, 0.86);
+  --teak-strong: rgba(20, 14, 10, 0.94);
+  --kasavu-gold: #e8be57;
+  --gold: #e8be57;
+  --gold-dim: #c5962c;
+  --kasavu-gold-bright: #f8da82;
+  --kasavu-cream: #fbf3df;
+  --kasavu-border: rgba(232, 190, 87, 0.34);
+  --maroon-card: #6f1d28;
+  --maroon-dark: #4c121a;
+  --surface-border: rgba(232, 190, 87, 0.22);
+  --text: #fbf6ea;
+  --text-muted: #c9bfa9;
+  --team-a: #38d9c0; /* Backwater teal */
+  --team-b: #fb923c; /* Festive chendamalli marigold */
+  --danger: #e24c4b;
   --success: #34d399;
-  --card-bg: #fffdf8;
-  --card-red: #d92b3a;
-  --card-black: #18212b;
-  --shadow-lg: 0 18px 40px rgba(0, 0, 0, 0.45);
-  --radius: 16px;
+  --card-bg: #fffaf0;
+  --card-red: #c82534;
+  --card-black: #1e1916;
+  --shadow-lg: 0 18px 42px rgba(0, 0, 0, 0.52);
+  --radius: 18px;
 }
 
 * {
@@ -32,7 +39,27 @@ body,
   padding: 0;
   width: 100%;
   min-height: 100dvh;
-  background: radial-gradient(circle at 50% 35%, var(--felt-center) 0%, var(--felt-mid) 55%, var(--felt-edge) 100%);
+  background-color: #102b20;
+  background-image:
+    /* Subtle warm nilavilakku lamp glow from top */
+    radial-gradient(ellipse at 50% 0%, rgba(248, 218, 130, 0.14) 0%, transparent 48%),
+    /* Woven kora paaya (veranda mat) subtle texture */
+    repeating-linear-gradient(
+      90deg,
+      rgba(255, 245, 220, 0.018) 0px,
+      rgba(255, 245, 220, 0.018) 2px,
+      transparent 2px,
+      transparent 9px
+    ),
+    repeating-linear-gradient(
+      0deg,
+      rgba(255, 245, 220, 0.015) 0px,
+      rgba(255, 245, 220, 0.015) 2px,
+      transparent 2px,
+      transparent 9px
+    ),
+    /* Banana-leaf green fading into warm dark teakwood edges */
+    radial-gradient(circle at 50% 38%, var(--felt-center) 0%, var(--felt-mid) 52%, var(--felt-edge) 100%);
   color: var(--text);
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   overscroll-behavior: none;
@@ -57,22 +84,39 @@ button:disabled {
 }
 
 /* ============================================================================
-   LAYOUT SHELL & COMMON CONTROLS
+   KASAVU RIBBON & LAYOUT SHELL
    ============================================================================ */
 
 .app-shell {
   min-height: 100dvh;
   display: flex;
   flex-direction: column;
+  position: relative;
   padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+
+/* Classic Kerala Kasavu (cream & gold border) strip along the top edge */
+.kasavu-ribbon {
+  width: 100%;
+  height: 7px;
+  flex-shrink: 0;
+  background: linear-gradient(
+    180deg,
+    #d6a335 0%,
+    #f9e29c 28%,
+    #fbf3df 50%,
+    #f9e29c 72%,
+    #b8821d 100%
+  );
+  box-shadow: 0 2px 12px rgba(232, 190, 87, 0.35);
 }
 
 .home-container,
 .lobby-container {
   width: 100%;
-  max-width: 960px;
+  max-width: 980px;
   margin: 0 auto;
-  padding: 20px 16px 40px;
+  padding: 20px 16px 44px;
   display: flex;
   flex-direction: column;
   gap: 18px;
@@ -89,32 +133,68 @@ button:disabled {
 .brand-title-wrap {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 13px;
 }
 
 .brand-logo {
-  width: 46px;
-  height: 46px;
-  border-radius: 14px;
-  background: linear-gradient(135deg, #1b6b50, #0d3a2c);
-  border: 1px solid rgba(242, 201, 76, 0.45);
+  width: 50px;
+  height: 50px;
+  border-radius: 15px;
+  background: radial-gradient(circle at 50% 35%, #8f2634 0%, #4e121b 100%);
+  border: 2px solid var(--kasavu-gold);
   display: grid;
   place-items: center;
-  font-size: 22px;
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
+  font-size: 24px;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.45), 0 0 18px rgba(232, 190, 87, 0.28);
 }
 
 .brand-title {
   margin: 0;
-  font-size: 1.45rem;
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 1.55rem;
   font-weight: 800;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.01em;
+  color: var(--kasavu-cream);
+  display: flex;
+  align-items: baseline;
+  gap: 9px;
+  flex-wrap: wrap;
+}
+
+.malayalam-tag {
+  font-family: 'Noto Sans Malayalam', system-ui, sans-serif;
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: var(--kasavu-gold-bright);
+  letter-spacing: 0.01em;
 }
 
 .brand-subtitle {
-  margin: 2px 0 0;
-  font-size: 0.85rem;
+  margin: 3px 0 0;
+  font-size: 0.84rem;
   color: var(--text-muted);
+}
+
+.veranda-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 12px 16px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, rgba(111, 29, 40, 0.55), rgba(28, 19, 13, 0.78));
+  border: 1px solid var(--kasavu-border);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.3);
+}
+
+.veranda-banner-text {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.88rem;
+  color: var(--kasavu-cream);
+  line-height: 1.4;
 }
 
 .header-actions {
@@ -125,8 +205,9 @@ button:disabled {
 }
 
 .panel {
-  background: var(--surface);
+  background: var(--teak-surface);
   border: 1px solid var(--surface-border);
+  border-top: 2px solid rgba(232, 190, 87, 0.42);
   border-radius: var(--radius);
   padding: 18px;
   backdrop-filter: blur(12px);
@@ -135,8 +216,10 @@ button:disabled {
 
 .panel-title {
   margin: 0 0 12px;
-  font-size: 1.05rem;
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 1.08rem;
   font-weight: 700;
+  color: var(--kasavu-cream);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -151,8 +234,9 @@ button:disabled {
   border-radius: 999px;
   font-size: 0.78rem;
   font-weight: 600;
-  background: rgba(255, 255, 255, 0.08);
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(251, 243, 223, 0.08);
+  border: 1px solid rgba(232, 190, 87, 0.22);
+  color: var(--kasavu-cream);
 }
 
 .status-dot {
@@ -188,28 +272,28 @@ button:disabled {
 }
 
 .btn-primary {
-  background: linear-gradient(135deg, #f5d260, #d8a532);
-  color: #10251c;
-  box-shadow: 0 6px 18px rgba(242, 201, 76, 0.28);
+  background: linear-gradient(135deg, #f9e08d, #d89f2c);
+  color: #22160c;
+  box-shadow: 0 6px 20px rgba(232, 190, 87, 0.32);
 }
 
 .btn-primary:hover:not(:disabled) {
-  background: linear-gradient(135deg, #fae07c, #e5b33d);
+  background: linear-gradient(135deg, #fce9a8, #e6ad35);
 }
 
 .btn-secondary {
-  background: rgba(255, 255, 255, 0.11);
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  color: var(--text);
+  background: rgba(251, 243, 223, 0.1);
+  border: 1px solid rgba(232, 190, 87, 0.26);
+  color: var(--kasavu-cream);
 }
 
 .btn-secondary:hover:not(:disabled) {
-  background: rgba(255, 255, 255, 0.18);
+  background: rgba(251, 243, 223, 0.17);
 }
 
 .btn-danger {
-  background: rgba(239, 68, 68, 0.2);
-  border: 1px solid rgba(239, 68, 68, 0.45);
+  background: rgba(168, 36, 48, 0.34);
+  border: 1px solid rgba(239, 98, 98, 0.5);
   color: #fecaca;
 }
 
@@ -231,16 +315,16 @@ button:disabled {
   width: 100%;
   padding: 11px 14px;
   border-radius: 12px;
-  background: rgba(0, 0, 0, 0.28);
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  color: var(--text);
+  background: rgba(10, 7, 5, 0.45);
+  border: 1px solid rgba(232, 190, 87, 0.28);
+  color: var(--kasavu-cream);
   font-size: 0.96rem;
   outline: none;
 }
 
 .text-input:focus {
-  border-color: var(--gold);
-  box-shadow: 0 0 0 3px rgba(242, 201, 76, 0.18);
+  border-color: var(--kasavu-gold);
+  box-shadow: 0 0 0 3px rgba(232, 190, 87, 0.2);
 }
 
 .code-input {
@@ -285,8 +369,8 @@ button:disabled {
   gap: 12px;
   padding: 12px 14px;
   border-radius: 12px;
-  background: rgba(255, 255, 255, 0.06);
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(251, 243, 223, 0.06);
+  border: 1px solid rgba(232, 190, 87, 0.22);
 }
 
 .room-code-badge {
@@ -294,9 +378,9 @@ button:disabled {
   font-size: 1rem;
   font-weight: 800;
   letter-spacing: 0.14em;
-  color: var(--gold);
-  background: rgba(242, 201, 76, 0.12);
-  border: 1px solid rgba(242, 201, 76, 0.35);
+  color: var(--kasavu-gold-bright);
+  background: rgba(232, 190, 87, 0.14);
+  border: 1px solid rgba(232, 190, 87, 0.45);
   padding: 4px 10px;
   border-radius: 8px;
 }
@@ -311,8 +395,8 @@ button:disabled {
   text-align: left;
   padding: 14px;
   border-radius: 14px;
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(251, 243, 223, 0.05);
+  border: 1px solid rgba(232, 190, 87, 0.2);
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -320,12 +404,12 @@ button:disabled {
 }
 
 .game-card.selected {
-  border-color: var(--gold);
-  background: rgba(242, 201, 76, 0.11);
+  border-color: var(--kasavu-gold);
+  background: linear-gradient(145deg, rgba(232, 190, 87, 0.14), rgba(111, 29, 40, 0.24));
 }
 
 .game-card.locked {
-  opacity: 0.62;
+  opacity: 0.6;
   cursor: default;
 }
 
@@ -341,7 +425,7 @@ button:disabled {
   font-weight: 700;
   padding: 3px 8px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.1);
+  background: rgba(251, 243, 223, 0.1);
   color: var(--text-muted);
 }
 
@@ -357,7 +441,7 @@ button:disabled {
 }
 
 /* ============================================================================
-   LOBBY SCREEN
+   LOBBY SCREEN (VERANDA PAAYA MAT)
    ============================================================================ */
 
 .lobby-grid {
@@ -379,20 +463,29 @@ button:disabled {
   gap: 10px;
   align-items: center;
   justify-items: center;
-  padding: 16px 8px;
-  border-radius: 18px;
-  background: radial-gradient(circle, rgba(20, 102, 76, 0.65) 0%, rgba(7, 36, 27, 0.85) 100%);
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  padding: 18px 10px;
+  border-radius: 20px;
+  background:
+    repeating-linear-gradient(
+      90deg,
+      rgba(255, 245, 220, 0.025) 0px,
+      rgba(255, 245, 220, 0.025) 2px,
+      transparent 2px,
+      transparent 8px
+    ),
+    radial-gradient(circle, rgba(24, 102, 70, 0.75) 0%, rgba(12, 52, 36, 0.92) 100%);
+  border: 2px solid rgba(232, 190, 87, 0.42);
+  box-shadow: inset 0 0 36px rgba(0, 0, 0, 0.45);
 }
 
 .seat-card {
   width: 100%;
   min-width: 118px;
-  max-width: 210px;
+  max-width: 215px;
   padding: 12px;
   border-radius: 14px;
-  background: rgba(5, 22, 17, 0.82);
-  border: 1.5px solid rgba(255, 255, 255, 0.15);
+  background: rgba(24, 16, 11, 0.88);
+  border: 1.5px solid rgba(232, 190, 87, 0.22);
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -400,39 +493,22 @@ button:disabled {
 }
 
 .seat-card.team-0 {
-  border-color: rgba(56, 189, 248, 0.45);
+  border-color: rgba(56, 217, 192, 0.55);
 }
 
 .seat-card.team-1 {
-  border-color: rgba(251, 146, 60, 0.45);
+  border-color: rgba(251, 146, 60, 0.55);
 }
 
 .seat-card.is-me {
-  box-shadow: 0 0 0 2px var(--gold);
+  box-shadow: 0 0 0 2px var(--kasavu-gold);
 }
 
-.seat-pos-north {
-  grid-column: 2;
-  grid-row: 1;
-}
-.seat-pos-west {
-  grid-column: 1;
-  grid-row: 2;
-}
-.seat-pos-center {
-  grid-column: 2;
-  grid-row: 2;
-  text-align: center;
-  padding: 8px;
-}
-.seat-pos-east {
-  grid-column: 3;
-  grid-row: 2;
-}
-.seat-pos-south {
-  grid-column: 2;
-  grid-row: 3;
-}
+.seat-pos-north { grid-column: 2; grid-row: 1; }
+.seat-pos-west { grid-column: 1; grid-row: 2; }
+.seat-pos-center { grid-column: 2; grid-row: 2; text-align: center; padding: 8px; }
+.seat-pos-east { grid-column: 3; grid-row: 2; }
+.seat-pos-south { grid-column: 2; grid-row: 3; }
 
 @media (max-width: 540px) {
   .lobby-table-map {
@@ -447,14 +523,16 @@ button:disabled {
 }
 
 .qr-box {
-  background: #ffffff;
-  border-radius: 14px;
+  background: #fffdf7;
+  border: 3px solid var(--kasavu-gold);
+  border-radius: 16px;
   padding: 10px;
-  width: 176px;
-  height: 176px;
+  width: 180px;
+  height: 180px;
   margin: 0 auto;
   display: grid;
   place-items: center;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35);
 }
 
 .qr-box svg {
@@ -468,19 +546,19 @@ button:disabled {
   word-break: break-all;
   padding: 8px 10px;
   border-radius: 10px;
-  background: rgba(0, 0, 0, 0.35);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  color: #d1fae5;
+  background: rgba(10, 7, 5, 0.48);
+  border: 1px solid rgba(232, 190, 87, 0.25);
+  color: #fde68a;
   text-align: center;
 }
 
 /* ============================================================================
-   28 GAME TABLE SCREEN
+   28 GAME TABLE SCREEN (THARAVADU VERANDA MAT)
    ============================================================================ */
 
 .table-screen {
-  height: 100dvh;
-  max-height: 100dvh;
+  height: calc(100dvh - 7px);
+  max-height: calc(100dvh - 7px);
   display: grid;
   grid-template-rows: auto 1fr auto auto;
   overflow: hidden;
@@ -493,8 +571,8 @@ button:disabled {
   justify-content: space-between;
   gap: 8px;
   padding: 8px 12px;
-  background: rgba(4, 20, 15, 0.82);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(24, 16, 11, 0.88);
+  border-bottom: 1px solid rgba(232, 190, 87, 0.25);
   backdrop-filter: blur(10px);
   z-index: 10;
   flex-wrap: wrap;
@@ -515,16 +593,16 @@ button:disabled {
   border-radius: 999px;
   font-size: 0.78rem;
   font-weight: 700;
-  background: rgba(255, 255, 255, 0.08);
+  background: rgba(251, 243, 223, 0.07);
 }
 
 .team-pill.team-0 {
-  border: 1px solid rgba(56, 189, 248, 0.5);
-  color: #bae6fd;
+  border: 1px solid rgba(56, 217, 192, 0.55);
+  color: #99f6e4;
 }
 
 .team-pill.team-1 {
-  border: 1px solid rgba(251, 146, 60, 0.5);
+  border: 1px solid rgba(251, 146, 60, 0.55);
   color: #fed7aa;
 }
 
@@ -536,15 +614,15 @@ button:disabled {
   border-radius: 999px;
   font-size: 0.78rem;
   font-weight: 700;
-  background: rgba(242, 201, 76, 0.15);
-  border: 1px solid rgba(242, 201, 76, 0.4);
-  color: var(--gold);
+  background: rgba(111, 29, 40, 0.55);
+  border: 1px solid rgba(232, 190, 87, 0.5);
+  color: var(--kasavu-gold-bright);
 }
 
 .felt-arena {
   position: relative;
   display: grid;
-  grid-template-columns: minmax(86px, 160px) 1fr minmax(86px, 160px);
+  grid-template-columns: minmax(86px, 165px) 1fr minmax(86px, 165px);
   grid-template-rows: auto 1fr auto;
   padding: 8px;
   min-height: 0;
@@ -568,49 +646,34 @@ button:disabled {
   z-index: 2;
 }
 
-.table-seat.rel-top {
-  grid-column: 2;
-  grid-row: 1;
-}
-
-.table-seat.rel-left {
-  grid-column: 1;
-  grid-row: 2;
-}
-
-.table-seat.rel-right {
-  grid-column: 3;
-  grid-row: 2;
-}
+.table-seat.rel-top { grid-column: 2; grid-row: 1; }
+.table-seat.rel-left { grid-column: 1; grid-row: 2; }
+.table-seat.rel-right { grid-column: 3; grid-row: 2; }
 
 .seat-badge {
   padding: 6px 10px;
   border-radius: 12px;
-  background: rgba(5, 22, 17, 0.84);
-  border: 1.5px solid rgba(255, 255, 255, 0.14);
+  background: rgba(24, 16, 11, 0.88);
+  border: 1.5px solid rgba(232, 190, 87, 0.24);
   text-align: center;
-  min-width: 72px;
-  max-width: 145px;
+  min-width: 74px;
+  max-width: 148px;
   position: relative;
   transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
-.seat-badge.team-0 {
-  border-color: rgba(56, 189, 248, 0.4);
-}
-
-.seat-badge.team-1 {
-  border-color: rgba(251, 146, 60, 0.4);
-}
+.seat-badge.team-0 { border-color: rgba(56, 217, 192, 0.5); }
+.seat-badge.team-1 { border-color: rgba(251, 146, 60, 0.5); }
 
 .seat-badge.active-turn {
-  border-color: var(--gold);
-  box-shadow: 0 0 0 3px rgba(242, 201, 76, 0.25), 0 0 18px rgba(242, 201, 76, 0.35);
+  border-color: var(--kasavu-gold-bright);
+  box-shadow: 0 0 0 3px rgba(232, 190, 87, 0.28), 0 0 22px rgba(248, 218, 130, 0.45);
 }
 
 .seat-name {
   font-size: 0.78rem;
   font-weight: 700;
+  color: var(--kasavu-cream);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -632,8 +695,8 @@ button:disabled {
   width: 16px;
   height: 16px;
   border-radius: 50%;
-  background: var(--gold);
-  color: #10251c;
+  background: var(--kasavu-gold);
+  color: #22160c;
   font-weight: 900;
   font-size: 0.62rem;
 }
@@ -646,24 +709,24 @@ button:disabled {
   border-radius: 999px;
   font-size: 0.68rem;
   font-weight: 800;
-  background: var(--gold);
-  color: #10251c;
-  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.35);
+  background: var(--kasavu-gold);
+  color: #22160c;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.4);
 }
 
 .bid-bubble.pass {
-  background: rgba(148, 163, 184, 0.85);
-  color: #0f172a;
+  background: rgba(180, 170, 155, 0.88);
+  color: #1c1612;
 }
 
 .emote-bubble {
   position: absolute;
-  top: -26px;
+  top: -28px;
   left: 50%;
   transform: translateX(-50%);
   font-size: 1.4rem;
-  background: rgba(10, 30, 24, 0.92);
-  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: rgba(28, 19, 13, 0.95);
+  border: 1px solid rgba(232, 190, 87, 0.45);
   border-radius: 999px;
   padding: 2px 10px;
   animation: floatPop 0.25s ease;
@@ -686,8 +749,8 @@ button:disabled {
   width: 14px;
   height: 20px;
   border-radius: 3px;
-  background: linear-gradient(135deg, #1b6b50, #0d3a2c);
-  border: 1px solid rgba(242, 201, 76, 0.55);
+  background: linear-gradient(135deg, var(--maroon-card), var(--maroon-dark));
+  border: 1px solid rgba(232, 190, 87, 0.7);
   margin-left: -6px;
 }
 
@@ -695,7 +758,7 @@ button:disabled {
   margin-left: 0;
 }
 
-/* Center Trick Zone */
+/* Center Trick Paaya Mat */
 .center-felt {
   grid-column: 2;
   grid-row: 2;
@@ -707,12 +770,13 @@ button:disabled {
 
 .trick-diamond {
   position: relative;
-  width: min(290px, 100%);
-  height: min(230px, 100%);
+  width: min(300px, 100%);
+  height: min(232px, 100%);
   min-height: 175px;
   border-radius: 26px;
-  border: 1.5px dashed rgba(255, 255, 255, 0.14);
-  background: rgba(0, 0, 0, 0.12);
+  border: 1.5px dashed rgba(232, 190, 87, 0.34);
+  background: radial-gradient(circle, rgba(248, 218, 130, 0.08) 0%, rgba(10, 26, 19, 0.28) 100%);
+  box-shadow: inset 0 0 28px rgba(0, 0, 0, 0.25);
 }
 
 .trick-slot {
@@ -720,29 +784,10 @@ button:disabled {
   transition: transform 0.2s ease, opacity 0.2s ease;
 }
 
-.trick-slot.rel-top {
-  top: 6px;
-  left: 50%;
-  transform: translateX(-50%);
-}
-
-.trick-slot.rel-bottom {
-  bottom: 6px;
-  left: 50%;
-  transform: translateX(-50%);
-}
-
-.trick-slot.rel-left {
-  left: 10px;
-  top: 50%;
-  transform: translateY(-50%);
-}
-
-.trick-slot.rel-right {
-  right: 10px;
-  top: 50%;
-  transform: translateY(-50%);
-}
+.trick-slot.rel-top { top: 6px; left: 50%; transform: translateX(-50%); }
+.trick-slot.rel-bottom { bottom: 6px; left: 50%; transform: translateX(-50%); }
+.trick-slot.rel-left { left: 10px; top: 50%; transform: translateY(-50%); }
+.trick-slot.rel-right { right: 10px; top: 50%; transform: translateY(-50%); }
 
 .trump-dock {
   position: absolute;
@@ -758,11 +803,11 @@ button:disabled {
 .trump-dock-label {
   font-size: 0.64rem;
   font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: var(--gold);
-  background: rgba(0, 0, 0, 0.5);
-  padding: 2px 6px;
+  letter-spacing: 0.04em;
+  color: var(--kasavu-gold-bright);
+  background: rgba(24, 16, 11, 0.72);
+  border: 1px solid rgba(232, 190, 87, 0.3);
+  padding: 2px 7px;
   border-radius: 6px;
 }
 
@@ -773,14 +818,14 @@ button:disabled {
   font-size: 0.72rem;
   font-weight: 700;
   color: var(--text-muted);
-  background: rgba(0, 0, 0, 0.35);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  padding: 4px 8px;
+  background: rgba(24, 16, 11, 0.65);
+  border: 1px solid rgba(232, 190, 87, 0.24);
+  padding: 4px 9px;
   border-radius: 10px;
 }
 
 /* ============================================================================
-   PLAYING CARDS
+   PLAYING CARDS (KASAVU IVORY & MALABAR MAROON BACK)
    ============================================================================ */
 
 .pcard {
@@ -788,8 +833,8 @@ button:disabled {
   height: 98px;
   border-radius: 10px;
   background: var(--card-bg);
-  border: 1.5px solid #d9d4c7;
-  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.36);
+  border: 1.5px solid #dfd3b8;
+  box-shadow: 0 7px 18px rgba(0, 0, 0, 0.42);
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -799,61 +844,54 @@ button:disabled {
   transition: transform 0.16s ease, box-shadow 0.16s ease, filter 0.16s ease, opacity 0.16s ease;
 }
 
-.pcard.size-sm {
-  width: 54px;
-  height: 78px;
-  padding: 4px 5px;
-  border-radius: 8px;
-}
+.pcard.size-sm { width: 54px; height: 78px; padding: 4px 5px; border-radius: 8px; }
+.pcard.size-xs { width: 44px; height: 64px; padding: 3px 4px; border-radius: 7px; }
 
-.pcard.size-xs {
-  width: 44px;
-  height: 64px;
-  padding: 3px 4px;
-  border-radius: 7px;
-}
-
-.pcard.suit-red {
-  color: var(--card-red);
-}
-
-.pcard.suit-black {
-  color: var(--card-black);
-}
+.pcard.suit-red { color: var(--card-red); }
+.pcard.suit-black { color: var(--card-black); }
 
 .pcard.playable {
   cursor: pointer;
-  border-color: rgba(242, 201, 76, 0.7);
+  border-color: rgba(232, 190, 87, 0.85);
 }
 
 .pcard.playable:hover {
   transform: translateY(-12px) scale(1.03);
-  box-shadow: 0 14px 26px rgba(0, 0, 0, 0.48), 0 0 0 2px var(--gold);
+  box-shadow: 0 14px 26px rgba(0, 0, 0, 0.52), 0 0 0 2px var(--kasavu-gold);
   z-index: 20;
 }
 
 .pcard.disabled {
-  filter: saturate(0.45) brightness(0.78);
+  filter: saturate(0.45) brightness(0.75);
   cursor: not-allowed;
 }
 
 .pcard.winner-glow {
-  box-shadow: 0 0 0 3px var(--gold), 0 0 24px rgba(242, 201, 76, 0.75);
+  box-shadow: 0 0 0 3px var(--kasavu-gold-bright), 0 0 24px rgba(248, 218, 130, 0.8);
   transform: scale(1.06);
 }
 
 .pcard.card-back {
-  background: repeating-linear-gradient(
+  background:
+    repeating-linear-gradient(
       45deg,
-      #14523d,
-      #14523d 6px,
-      #0f4231 6px,
-      #0f4231 12px
-    );
-  border: 2px solid var(--gold-dim);
+      rgba(232, 190, 87, 0.16) 0px,
+      rgba(232, 190, 87, 0.16) 2px,
+      transparent 2px,
+      transparent 8px
+    ),
+    repeating-linear-gradient(
+      -45deg,
+      rgba(232, 190, 87, 0.16) 0px,
+      rgba(232, 190, 87, 0.16) 2px,
+      transparent 2px,
+      transparent 8px
+    ),
+    radial-gradient(circle, var(--maroon-card) 0%, var(--maroon-dark) 100%);
+  border: 2px solid var(--kasavu-gold);
   display: grid;
   place-items: center;
-  color: var(--gold);
+  color: var(--kasavu-gold-bright);
 }
 
 .pcard-corner {
@@ -864,23 +902,10 @@ button:disabled {
   width: fit-content;
 }
 
-.pcard-rank {
-  font-size: 1rem;
-  font-weight: 900;
-  letter-spacing: -0.04em;
-}
-
-.pcard.size-sm .pcard-rank {
-  font-size: 0.85rem;
-}
-
-.pcard.size-xs .pcard-rank {
-  font-size: 0.74rem;
-}
-
-.pcard-suit-sm {
-  font-size: 0.78rem;
-}
+.pcard-rank { font-size: 1rem; font-weight: 900; letter-spacing: -0.04em; }
+.pcard.size-sm .pcard-rank { font-size: 0.85rem; }
+.pcard.size-xs .pcard-rank { font-size: 0.74rem; }
+.pcard-suit-sm { font-size: 0.78rem; }
 
 .pcard-center {
   position: absolute;
@@ -892,13 +917,8 @@ button:disabled {
   opacity: 0.92;
 }
 
-.pcard.size-sm .pcard-center {
-  font-size: 1.45rem;
-}
-
-.pcard.size-xs .pcard-center {
-  font-size: 1.15rem;
-}
+.pcard.size-sm .pcard-center { font-size: 1.45rem; }
+.pcard.size-xs .pcard-center { font-size: 1.15rem; }
 
 .pcard-pts-tag {
   position: absolute;
@@ -908,8 +928,8 @@ button:disabled {
   font-weight: 800;
   padding: 1px 4px;
   border-radius: 5px;
-  background: rgba(16, 37, 28, 0.12);
-  color: #14523d;
+  background: rgba(111, 29, 40, 0.14);
+  color: #6f1d28;
 }
 
 .pcard-trump-tag {
@@ -920,7 +940,7 @@ button:disabled {
 }
 
 /* ============================================================================
-   ACTION BAR & PLAYER HAND
+   ACTION BAR & PLAYER HAND (TEAKWOOD RAIL)
    ============================================================================ */
 
 .action-strip {
@@ -929,7 +949,7 @@ button:disabled {
   flex-direction: column;
   align-items: center;
   gap: 8px;
-  background: linear-gradient(180deg, rgba(4, 20, 15, 0) 0%, rgba(4, 20, 15, 0.72) 45%);
+  background: linear-gradient(180deg, rgba(20, 14, 10, 0) 0%, rgba(20, 14, 10, 0.76) 48%);
   z-index: 6;
 }
 
@@ -939,14 +959,15 @@ button:disabled {
   text-align: center;
   padding: 5px 14px;
   border-radius: 999px;
-  background: rgba(0, 0, 0, 0.42);
-  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(24, 16, 11, 0.78);
+  border: 1px solid rgba(232, 190, 87, 0.24);
+  color: var(--kasavu-cream);
   max-width: 95%;
 }
 
 .status-banner.my-turn {
-  background: rgba(242, 201, 76, 0.18);
-  border-color: rgba(242, 201, 76, 0.55);
+  background: rgba(111, 29, 40, 0.7);
+  border-color: var(--kasavu-gold);
   color: #fef3c7;
 }
 
@@ -961,8 +982,8 @@ button:disabled {
 .bid-stepper {
   display: inline-flex;
   align-items: center;
-  background: rgba(0, 0, 0, 0.45);
-  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(18, 12, 8, 0.75);
+  border: 1px solid rgba(232, 190, 87, 0.35);
   border-radius: 12px;
   overflow: hidden;
 }
@@ -978,25 +999,26 @@ button:disabled {
   text-align: center;
   font-size: 1.05rem;
   font-weight: 900;
-  color: var(--gold);
+  color: var(--kasavu-gold-bright);
 }
 
 .reveal-trump-btn {
-  background: linear-gradient(135deg, #f59e0b, #d97706);
-  color: #fff;
-  box-shadow: 0 0 20px rgba(245, 158, 11, 0.45);
+  background: linear-gradient(135deg, #c83344, #8e1e2b);
+  border: 1px solid var(--kasavu-gold);
+  color: #fffaf0;
+  box-shadow: 0 0 20px rgba(232, 190, 87, 0.4);
   animation: pulseGlow 1.6s infinite;
 }
 
 @keyframes pulseGlow {
-  0%, 100% { box-shadow: 0 0 12px rgba(245, 158, 11, 0.4); }
-  50% { box-shadow: 0 0 24px rgba(245, 158, 11, 0.8); }
+  0%, 100% { box-shadow: 0 0 12px rgba(232, 190, 87, 0.35); }
+  50% { box-shadow: 0 0 24px rgba(248, 218, 130, 0.8); }
 }
 
 .hand-dock {
   padding: 6px 10px 12px;
-  background: rgba(4, 20, 15, 0.84);
-  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  background: linear-gradient(180deg, rgba(28, 19, 13, 0.9) 0%, rgba(18, 12, 8, 0.96) 100%);
+  border-top: 1.5px solid rgba(232, 190, 87, 0.3);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -1028,18 +1050,11 @@ button:disabled {
   transition: margin 0.15s ease;
 }
 
-.hand-card-wrap:first-child {
-  margin-left: 0;
-}
+.hand-card-wrap:first-child { margin-left: 0; }
 
 @media (max-width: 480px) {
-  .pcard {
-    width: 58px;
-    height: 86px;
-  }
-  .hand-card-wrap {
-    margin-left: -18px;
-  }
+  .pcard { width: 58px; height: 86px; }
+  .hand-card-wrap { margin-left: -18px; }
 }
 
 .emote-bar {
@@ -1052,14 +1067,15 @@ button:disabled {
   width: 28px;
   height: 28px;
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.08);
+  background: rgba(251, 243, 223, 0.09);
+  border: 1px solid rgba(232, 190, 87, 0.18);
   display: grid;
   place-items: center;
   font-size: 0.9rem;
 }
 
 .emote-btn:hover {
-  background: rgba(255, 255, 255, 0.2);
+  background: rgba(232, 190, 87, 0.24);
 }
 
 /* ============================================================================
@@ -1069,7 +1085,7 @@ button:disabled {
 .modal-backdrop {
   position: fixed;
   inset: 0;
-  background: rgba(2, 12, 9, 0.78);
+  background: rgba(12, 8, 5, 0.8);
   backdrop-filter: blur(8px);
   display: grid;
   place-items: center;
@@ -1082,11 +1098,11 @@ button:disabled {
   max-width: 520px;
   max-height: 88dvh;
   overflow-y: auto;
-  background: #0a2a20;
-  border: 1px solid rgba(242, 201, 76, 0.32);
+  background: #1c140e;
+  border: 1.5px solid rgba(232, 190, 87, 0.42);
   border-radius: 20px;
   padding: 20px;
-  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.7);
 }
 
 .modal-header {
@@ -1098,7 +1114,9 @@ button:disabled {
 
 .modal-header h2 {
   margin: 0;
-  font-size: 1.2rem;
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 1.25rem;
+  color: var(--kasavu-cream);
 }
 
 .rules-table {
@@ -1111,19 +1129,19 @@ button:disabled {
 .rules-table th,
 .rules-table td {
   padding: 7px 8px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  border-bottom: 1px solid rgba(232, 190, 87, 0.18);
   text-align: center;
 }
 
 .rules-table th {
-  color: var(--gold);
+  color: var(--kasavu-gold-bright);
   font-weight: 700;
 }
 
 .privacy-curtain {
   position: fixed;
   inset: 0;
-  background: radial-gradient(circle at 50% 40%, #0e4635 0%, #051c15 100%);
+  background: radial-gradient(circle at 50% 35%, #16523a 0%, #140e0a 100%);
   z-index: 90;
   display: grid;
   place-items: center;
@@ -1136,22 +1154,22 @@ button:disabled {
   bottom: 20px;
   left: 50%;
   transform: translateX(-50%);
-  background: rgba(15, 23, 42, 0.94);
-  color: #fff;
-  border: 1px solid rgba(242, 201, 76, 0.4);
+  background: rgba(24, 16, 11, 0.96);
+  color: var(--kasavu-cream);
+  border: 1px solid var(--kasavu-gold);
   padding: 10px 18px;
   border-radius: 12px;
   font-size: 0.88rem;
   font-weight: 600;
-  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5);
   z-index: 200;
   max-width: 92vw;
   text-align: center;
 }
 
 .toast.error {
-  border-color: rgba(239, 68, 68, 0.65);
-  background: rgba(69, 10, 10, 0.95);
+  border-color: rgba(239, 68, 68, 0.7);
+  background: rgba(74, 14, 18, 0.96);
 }
 
 .summary-stat-grid {
@@ -1164,13 +1182,14 @@ button:disabled {
 .summary-stat {
   padding: 12px;
   border-radius: 12px;
-  background: rgba(255, 255, 255, 0.06);
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(251, 243, 223, 0.06);
+  border: 1px solid rgba(232, 190, 87, 0.2);
   text-align: center;
 }
 
 .summary-stat-val {
-  font-size: 1.4rem;
+  font-size: 1.45rem;
   font-weight: 900;
+  color: var(--kasavu-cream);
   margin-top: 4px;
 }

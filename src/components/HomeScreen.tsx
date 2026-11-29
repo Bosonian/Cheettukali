@@ -58,18 +58,20 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
       <header className="brand-header">
         <div className="brand-title-wrap">
           <div className="brand-logo" aria-hidden="true">
-            ♠
+            🪔
           </div>
           <div>
-            <h1 className="brand-title">Cheettukali</h1>
-            <p className="brand-subtitle">Card Game Room PWA • 28 &amp; More</p>
+            <h1 className="brand-title">
+              Cheettukali <span className="malayalam-tag">ചീട്ടുകളി</span>
+            </h1>
+            <p className="brand-subtitle">Tharavadu Veranda • Cousins&apos; Card Table PWA</p>
           </div>
         </div>
 
         <div className="header-actions">
           <span className="status-pill" title="Connection to multiplayer room server">
             <span className={`status-dot ${wsConnected ? 'online' : 'offline'}`} />
-            {wsConnected ? 'Room Server Online' : 'Offline Mode'}
+            {wsConnected ? 'Veranda Live' : 'Offline Mode'}
           </span>
           <button type="button" className="btn btn-secondary btn-sm" onClick={onShowRules}>
             ? Rules of 28
@@ -82,23 +84,32 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         </div>
       </header>
 
+      <div className="veranda-banner">
+        <div className="veranda-banner-text">
+          <span style={{ fontSize: '1.25rem' }}>☕</span>
+          <span>
+            Grab a chaya, sit around the veranda mat, and deal <strong>28 (ഇരുപത്തിയെട്ട്)</strong> — every cousin holds private cards on their own phone!
+          </span>
+        </div>
+      </div>
+
       <div className="home-grid">
         {/* Left: Wi-Fi Room Host & Join */}
         <section className="panel stack">
           <h2 className="panel-title">
-            <span>Play on Same Wi-Fi</span>
-            <span className="badge live">Private Hands per Device</span>
+            <span>Gather the Cousins</span>
+            <span className="badge live">Private Hands per Phone</span>
           </h2>
 
           <div>
             <label className="field-label" htmlFor="player-name-input">
-              Your Name at the Table
+              Your Name on the Mat
             </label>
             <input
               id="player-name-input"
               className="text-input"
               maxLength={18}
-              placeholder="Enter your name..."
+              placeholder="e.g. Achu, Meenu, Unni..."
               value={playerName}
               onChange={(e) => onChangePlayerName(e.target.value)}
             />
@@ -112,7 +123,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
               disabled={!wsConnected}
               onClick={() => onCreateWifiRoom(selectedGameId)}
             >
-              Host New 28 Table
+              Host Veranda 28 Table
             </button>
           </div>
 

@@ -25,7 +25,7 @@ interface TwentyEightTableProps {
 type RelativePos = 'bottom' | 'right' | 'top' | 'left';
 
 const REL_POS_MAP: RelativePos[] = ['bottom', 'right', 'top', 'left'];
-const QUICK_EMOTES = ['👏', '🔥', '😮', '😂', '💪'];
+const QUICK_EMOTES = ['☕', '🔥', '👏', '😂', '😮', '💪'];
 
 export const TwentyEightTable: React.FC<TwentyEightTableProps> = ({
   view,
@@ -183,8 +183,8 @@ export const TwentyEightTable: React.FC<TwentyEightTableProps> = ({
             <div className="trump-dock">
               <span className="trump-dock-label">
                 {view.trumpRevealed && view.trumpSuit
-                  ? `Trump ${SUIT_SYMBOL[view.trumpSuit]}`
-                  : 'Hidden Trump'}
+                  ? `തുറുപ്പ് ${SUIT_SYMBOL[view.trumpSuit]}`
+                  : 'തുറുപ്പ് • Hidden'}
               </span>
               {view.trumpRevealed && view.revealedTrumpCard ? (
                 <PlayingCard
@@ -433,11 +433,11 @@ export const TwentyEightTable: React.FC<TwentyEightTableProps> = ({
             <h2 style={{ margin: '8px 0 6px', fontSize: '1.4rem' }}>
               {view.phase === 'match_over'
                 ? view.winnerTeam === myTeam
-                  ? 'Your Team Won the Match! 🏆'
-                  : 'Opponents Won the Match'
+                  ? 'Poli! Your Team Won the Match! 🏆'
+                  : 'Cousins Took This Match!'
                 : view.lastRoundSummary.bidMade
                   ? `Bid of ${view.lastRoundSummary.bid} Made!`
-                  : `Bid of ${view.lastRoundSummary.bid} Failed!`}
+                  : `Bid of ${view.lastRoundSummary.bid} Set!`}
             </h2>
 
             <p className="muted" style={{ margin: 0 }}>

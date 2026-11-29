@@ -36,7 +36,7 @@ export const PlayingCard: React.FC<PlayingCardProps> = ({
         title={title ?? 'Hidden Card'}
         aria-label="Face-down card"
       >
-        <span style={{ fontSize: size === 'xs' ? '0.9rem' : '1.25rem' }}>✦</span>
+        <span style={{ fontSize: size === 'xs' ? '0.9rem' : '1.35rem' }}>❖</span>
       </div>
     );
   }

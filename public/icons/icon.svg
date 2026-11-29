@@ -1,18 +1,28 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
   <defs>
-    <radialGradient id="bg" cx="50%" cy="35%" r="70%">
-      <stop offset="0%" stop-color="#14644b" />
-      <stop offset="100%" stop-color="#062119" />
+    <radialGradient id="bg" cx="50%" cy="35%" r="72%">
+      <stop offset="0%" stop-color="#196346" />
+      <stop offset="65%" stop-color="#0e3c2a" />
+      <stop offset="100%" stop-color="#1a120d" />
     </radialGradient>
-    <linearGradient id="gold" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#fae07c" />
-      <stop offset="100%" stop-color="#d49f2a" />
+    <linearGradient id="kasavu" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fbe49c" />
+      <stop offset="50%" stop-color="#e8be57" />
+      <stop offset="100%" stop-color="#bf8b24" />
     </linearGradient>
   </defs>
   <rect width="512" height="512" rx="112" fill="url(#bg)" />
-  <rect x="28" y="28" width="456" height="456" rx="92" fill="none" stroke="url(#gold)" stroke-width="10" stroke-opacity="0.55" />
-  <rect x="122" y="88" width="268" height="336" rx="30" fill="#fffdf8" stroke="url(#gold)" stroke-width="8" />
-  <text x="150" y="156" font-family="Georgia, serif" font-size="56" font-weight="bold" fill="#18212b">28</text>
-  <text x="256" y="302" text-anchor="middle" font-family="Georgia, serif" font-size="170" fill="#0b3d2e">♠</text>
-  <text x="362" y="396" text-anchor="end" font-family="Georgia, serif" font-size="48" font-weight="bold" fill="#d92b3a">♥</text>
+  <rect x="24" y="24" width="464" height="464" rx="94" fill="none" stroke="url(#kasavu)" stroke-width="14" />
+  <rect x="44" y="44" width="424" height="424" rx="78" fill="none" stroke="#fbf3df" stroke-width="4" stroke-opacity="0.55" />
+  <!-- Tilted back card in Malabar maroon -->
+  <g transform="rotate(-10 256 256)">
+    <rect x="116" y="84" width="236" height="316" rx="28" fill="#6f1d28" stroke="url(#kasavu)" stroke-width="8" />
+  </g>
+  <!-- Front Kasavu ivory card -->
+  <g transform="rotate(6 256 256)">
+    <rect x="148" y="96" width="244" height="324" rx="28" fill="#fffaf0" stroke="url(#kasavu)" stroke-width="8" />
+    <text x="176" y="160" font-family="Georgia, serif" font-size="56" font-weight="bold" fill="#1e1916">28</text>
+    <text x="270" y="302" text-anchor="middle" font-family="Georgia, serif" font-size="164" fill="#144d37">♠</text>
+    <text x="366" y="394" text-anchor="end" font-family="Georgia, serif" font-size="48" font-weight="bold" fill="#c82534">♥</text>
+  </g>
 </svg>

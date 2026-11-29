@@ -101,13 +101,13 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
     <div className="lobby-container">
       <header className="brand-header">
         <div className="brand-title-wrap">
-          <div className="brand-logo">♠</div>
+          <div className="brand-logo">🪔</div>
           <div>
             <h1 className="brand-title">
-              28 Table <span className="room-code-badge" style={{ marginLeft: 8 }}>{room.roomCode}</span>
+              Veranda Table <span className="room-code-badge" style={{ marginLeft: 8 }}>{room.roomCode}</span>
             </h1>
             <p className="brand-subtitle">
-              Opposite seats are partners • Tap any open seat to choose your partner
+              Opposite cousins are partners • Tap any open spot on the mat to team up
             </p>
           </div>
         </div>
@@ -133,8 +133,8 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
           <div className="lobby-table-map">
             {room.seats.map(renderSeatCard)}
             <div className="seat-pos-center">
-              <div style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--gold)' }}>
-                28 (Twenty-Eight)
+              <div style={{ fontSize: '0.84rem', fontWeight: 700, color: 'var(--kasavu-gold-bright)', fontFamily: 'Georgia, serif' }}>
+                28 • ഇരുപത്തിയെട്ട്
               </div>
               <div className="muted" style={{ fontSize: '0.72rem', marginTop: 4 }}>
                 Team A: South + North

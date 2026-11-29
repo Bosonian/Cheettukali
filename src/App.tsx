@@ -94,6 +94,7 @@ export const App: React.FC = () => {
 
   return (
     <div className="app-shell">
+      <div className="kasavu-ribbon" aria-hidden="true" />
       {/* 1. Offline Match Active (Solo or Pass & Play) */}
       {offline.active && offline.view ? (
         <>

@@ -7,8 +7,8 @@ import { DEFAULT_TARGET_SCORE, getTeamForSeat } from '../shared/games/twentyEigh
 import { ClientMessage, RoomSeatSlot, RoomSnapshot, ServerMessage } from '../shared/protocol.js';
 
 const ROOM_CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-const BOT_NAMES = ['Bot Maya', 'Bot Arjun', 'Bot Kiran', 'Bot Tara'];
-const ALLOWED_EMOTES = new Set(['👏', '🔥', '😮', '😂', '💪', '🃏', '👍', '😅']);
+const BOT_NAMES = ['Achu (Bot)', 'Meenu (Bot)', 'Unni (Bot)', 'Devu (Bot)'];
+const ALLOWED_EMOTES = new Set(['☕', '👏', '🔥', '😮', '😂', '💪', '🃏', '👍', '😅']);
 
 interface ConnectedPlayer {
   playerId: string;
