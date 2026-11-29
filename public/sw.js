@@ -1,4 +1,4 @@
-const CACHE_NAME = 'turup-pwa-v19';
+const CACHE_NAME = 'turup-pwa-v20';
 const APP_SHELL = [
   '/',
   '/index.html',
@@ -36,6 +36,7 @@ self.addEventListener('fetch', (event) => {
   if (
     url.pathname.startsWith('/api/') ||
     url.pathname.startsWith('/ws') ||
+    url.pathname === '/games' ||
     url.pathname.startsWith('/games/') ||
     url.pathname === '/ads.txt' ||
     url.pathname === '/robots.txt' ||

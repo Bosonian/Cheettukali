@@ -3,54 +3,24 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#0e3d2b" />
-    <meta name="description" content="Play Callbreak (Lakdi) online free with friends via WhatsApp/QR or solo vs AI bots. 4 players, Spades always trump, forced over-beat rules, and 5-round matches." />
-    <meta name="keywords" content="callbreak online free, play callbreak with friends, lakdi card game, spades india card game, callbreak multiplayer" />
+    <meta name="theme-color" content="#0b3d2e" />
+    <meta name="description" content="Play 4-player Callbreak (Lakdi / कॉल ब्रेक) online free with friends or solo AI on Turup. Authentic Spades-always-trump, forced beat & over-trump rules, and 5-round scoreboard." />
+    <meta name="keywords" content="callbreak online free, call break multiplayer with friends, lakdi card game online, callbreak rules, spades india card game" />
     <link rel="canonical" href="https://turup.app/games/callbreak" />
+    <link rel="alternate" hreflang="en" href="https://turup.app/games/callbreak" />
+    <link rel="alternate" hreflang="hi" href="https://turup.app/games/callbreak-hindi" />
+    <link rel="alternate" hreflang="x-default" href="https://turup.app/games/callbreak" />
     <meta property="og:type" content="article" />
-    <meta property="og:title" content="Play Callbreak (Lakdi) Card Game Online Free with Friends — Turup" />
-    <meta property="og:description" content="Play Callbreak (Lakdi) online free with friends via WhatsApp/QR or solo vs AI bots. 4 players, Spades always trump, forced over-beat rules, and 5-round matches." />
+    <meta property="og:site_name" content="Turup" />
+    <meta property="og:title" content="Play Callbreak (Lakdi / Spades) Online Free — Turup" />
+    <meta property="og:description" content="Play 4-player Callbreak (Lakdi / कॉल ब्रेक) online free with friends or solo AI on Turup. Authentic Spades-always-trump, forced beat & over-trump rules, and 5-round scoreboard." />
     <meta property="og:url" content="https://turup.app/games/callbreak" />
     <meta property="og:image" content="https://turup.app/icons/og-turup.jpg" />
-    <title>Play Callbreak (Lakdi) Card Game Online Free with Friends — Turup</title>
-    <script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Is Spades always trump in Callbreak?", "acceptedAnswer": {"@type": "Answer", "text": "Yes! Spades (\u2660 / Hukum) is permanently the Turup (trump) suit in every round of Callbreak."}}, {"@type": "Question", "name": "Can I play Callbreak offline?", "acceptedAnswer": {"@type": "Answer", "text": "Yes\u2014install Turup as a PWA to play Callbreak Solo vs AI or 1-device Pass & Play completely offline."}}]}</script>
+    <meta name="twitter:card" content="summary_large_image" />
+    <title>Play Callbreak (Lakdi / Spades) Online Free — Turup</title>
     <link rel="icon" type="image/png" sizes="64x64" href="/icons/favicon-64.png" />
     <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png" />
-    <style>
-      * { box-sizing: border-box; }
-      body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: radial-gradient(circle at 50% 18%, #16593f 0%, #0e3d2b 45%, #15100c 100%); color: #fbf6ea; line-height: 1.65; min-height: 100vh; overflow-x: hidden; }
-      .ribbon { height: 6px; background: linear-gradient(180deg, #d6a335, #fbf3df 50%, #b8821d); box-shadow: 0 2px 12px rgba(232,190,87,0.35); }
-      .bg-suits { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 0; opacity: 0.14; font-size: 2rem; color: #f8da82; }
-      .bg-suits span { position: absolute; bottom: -40px; animation: rise 18s linear infinite; }
-      .bg-suits span:nth-child(1) { left: 10%; animation-delay: -2s; }
-      .bg-suits span:nth-child(2) { left: 32%; animation-delay: -8s; color: #f43f5e; }
-      .bg-suits span:nth-child(3) { left: 68%; animation-delay: -5s; color: #38d9c0; }
-      .bg-suits span:nth-child(4) { left: 88%; animation-delay: -12s; }
-      @keyframes rise { from { transform: translateY(0) rotate(0deg); opacity: 0; } 15% { opacity: 1; } 85% { opacity: 1; } to { transform: translateY(-110vh) rotate(18deg); opacity: 0; } }
-      main { position: relative; z-index: 2; max-width: 860px; margin: 0 auto; padding: 22px 16px 60px; }
-      .top-brand { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; flex-wrap: wrap; }
-      .top-brand-left { display: flex; align-items: center; gap: 10px; text-decoration: none; color: #fbf6ea; font-family: Georgia, serif; font-weight: 800; font-size: 1.2rem; }
-      .top-brand-left img { width: 42px; height: 42px; border-radius: 12px; border: 1.5px solid #e8be57; box-shadow: 0 6px 16px rgba(0,0,0,0.45); }
-      .card { background: linear-gradient(155deg, rgba(20, 32, 26, 0.92), rgba(20, 14, 10, 0.95)); border: 1.5px solid rgba(232, 190, 87, 0.36); border-radius: 22px; padding: 26px; box-shadow: 0 24px 54px rgba(0,0,0,0.52); backdrop-filter: blur(12px); }
-      .hero-row { display: grid; grid-template-columns: 1.25fr 0.75fr; gap: 20px; align-items: center; margin-bottom: 18px; }
-      @media (max-width: 680px) { .hero-row { grid-template-columns: 1fr; } .seo-fan { order: -1; margin-bottom: 6px; } }
-      .seo-fan { position: relative; height: 132px; display: grid; place-items: center; }
-      .mini-c { position: absolute; width: 66px; height: 96px; border-radius: 10px; background: linear-gradient(155deg, #fffdf6, #f5e8cb); border: 1.5px solid #d9b86c; box-shadow: 0 12px 24px rgba(0,0,0,0.48); display: flex; flex-direction: column; justify-content: space-between; padding: 5px 6px; font-weight: 900; color: #1e1916; animation: floatCard 4.6s ease-in-out infinite; }
-      .mini-c.red { color: #c82534; }
-      .mini-c.c0 { transform: translateX(-34px) rotate(-14deg); }
-      .mini-c.c1 { transform: translateY(-8px) scale(1.06); z-index: 3; border-color: #f8da82; box-shadow: 0 0 22px rgba(248,218,130,0.42), 0 14px 28px rgba(0,0,0,0.5); }
-      .mini-c.c2 { transform: translateX(34px) rotate(14deg); }
-      .mini-c-mid { position: absolute; inset: 0; display: grid; place-items: center; font-size: 1.85rem; }
-      @keyframes floatCard { 0%, 100% { margin-top: 0; } 50% { margin-top: -6px; } }
-      h1 { margin: 0 0 10px; font-family: Georgia, serif; font-size: clamp(1.45rem, 3.6vw, 2rem); line-height: 1.18; background: linear-gradient(110deg, #fff6d6, #f8da82, #d89f2c, #fff6d6); -webkit-background-clip: text; background-clip: text; color: transparent; }
-      h2, h3 { font-family: Georgia, serif; color: #f8da82; }
-      .cta { display: inline-flex; align-items: center; gap: 8px; margin: 12px 0 18px; padding: 13px 22px; border-radius: 13px; background: linear-gradient(135deg, #f9e08d, #d89f2c); color: #1e1307; font-weight: 900; text-decoration: none; box-shadow: 0 10px 26px rgba(232, 190, 87, 0.38); transition: transform 0.2s ease; }
-      .cta:hover { transform: translateY(-2px); }
-      .meta-row { display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0 14px; font-size: 0.84rem; }
-      .pill { padding: 5px 11px; border-radius: 999px; background: rgba(232, 190, 87, 0.14); border: 1px solid rgba(232, 190, 87, 0.34); color: #fbf6ea; font-weight: 700; }
-      nav { margin-top: 26px; padding-top: 16px; border-top: 1px solid rgba(232, 190, 87, 0.22); display: flex; gap: 12px; flex-wrap: wrap; font-size: 0.88rem; }
-      a { color: #38d9c0; }
-    </style>
+    <meta name="google-adsense-account" content="ca-pub-5991349975228396" />
     <script>
       window.dataLayer = window.dataLayer || [];
       function gtag(){dataLayer.push(arguments);}
@@ -68,38 +38,244 @@
       })();
       window.dataLayer.push({ "gtm.start": new Date().getTime(), event: "gtm.js" });
       gtag("js", new Date());
+      gtag("config", "G-C26T6C0717", { anonymize_ip: true });
     </script>
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-C26T6C0717"></script>
     <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-KLTX5DZF"></script>
-    <meta name="google-adsense-account" content="ca-pub-5991349975228396" />
     <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-5991349975228396" crossorigin="anonymous"></script>
+    <script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "What happens if I win fewer tricks than my Call in Callbreak?", "acceptedAnswer": {"@type": "Answer", "text": "You receive a negative penalty equal to your entire Call (e.g., bidding 4 and winning 3 gives -4.0 points), so accurate bidding is the key to winning!"}}, {"@type": "Question", "name": "Do extra tricks count in Callbreak?", "acceptedAnswer": {"@type": "Answer", "text": "Yes—each extra trick above your bid adds +0.1 bonus points (for example, bidding 3 and winning 5 scores +3.2)."}}, {"@type": "Question", "name": "Can I play Callbreak with 4 friends on separate phones?", "acceptedAnswer": {"@type": "Answer", "text": "Yes! Host a Callbreak room on Turup and share the 4-letter code or WhatsApp link—works seamlessly across iPhone and Android."}}]}</script>
+    <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Turup", "item": "https://turup.app/"}, {"@type": "ListItem", "position": 2, "name": "Game Guides", "item": "https://turup.app/games"}, {"@type": "ListItem", "position": 3, "name": "Play Callbreak (Lakdi / कॉल ब्रेक) Online Free", "item": "https://turup.app/games/callbreak"}]}</script>
+    <script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "Play Callbreak (Lakdi / कॉल ब्रेक) Online Free", "description": "Play 4-player Callbreak (Lakdi / कॉल ब्रेक) online free with friends or solo AI on Turup. Authentic Spades-always-trump, forced beat & over-trump rules, and 5-round scoreboard.", "inLanguage": "en", "image": "https://turup.app/icons/og-turup.jpg", "author": {"@type": "Organization", "name": "Turup"}, "publisher": {"@type": "Organization", "name": "Turup", "url": "https://turup.app/"}, "dateModified": "2026-11-29"}</script>
+    <style>
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans Malayalam", "Noto Sans Devanagari", "Noto Sans Bengali", sans-serif;
+        background: radial-gradient(circle at 50% 14%, #16593f 0%, #0e3d2b 42%, #140f0b 100%);
+        color: #fbf6ea;
+        line-height: 1.72;
+        min-height: 100vh;
+      }
+      .ribbon { height: 6px; background: linear-gradient(180deg, #d6a335, #fbf3df 50%, #b8821d); }
+      main { max-width: 860px; margin: 0 auto; padding: 20px 16px 64px; }
+      .top-nav {
+        display: flex; align-items: center; justify-content: space-between;
+        gap: 12px; margin-bottom: 16px; flex-wrap: wrap;
+      }
+      .brand-link {
+        display: inline-flex; align-items: center; gap: 10px;
+        text-decoration: none; color: #fbf6ea; font-family: Georgia, serif;
+        font-weight: 800; font-size: 1.15rem;
+      }
+      .brand-link img { width: 40px; height: 40px; border-radius: 10px; border: 1.5px solid #e8be57; }
+      .nav-pills { display: flex; gap: 8px; flex-wrap: wrap; }
+      .nav-pill {
+        padding: 6px 12px; border-radius: 999px; text-decoration: none;
+        background: rgba(20, 14, 10, 0.72); border: 1px solid rgba(232, 190, 87, 0.34);
+        color: #fbf6ea; font-size: 0.82rem; font-weight: 700;
+      }
+      .nav-pill.gold {
+        background: linear-gradient(135deg, #f8da82, #d49a24); color: #1c1208; border-color: #fff3c4;
+      }
+      .breadcrumb { font-size: 0.8rem; color: #c9bfa9; margin-bottom: 12px; display: flex; gap: 6px; flex-wrap: wrap; }
+      .breadcrumb a { color: #5eead4; text-decoration: none; }
+      article.card {
+        background: rgba(20, 15, 11, 0.92);
+        border: 1.5px solid rgba(232, 190, 87, 0.32);
+        border-radius: 20px; padding: 26px 22px;
+        box-shadow: 0 20px 48px rgba(0, 0, 0, 0.45);
+      }
+      .hero-row {
+        display: grid; grid-template-columns: 1.3fr 0.7fr; gap: 18px;
+        align-items: center; margin-bottom: 14px;
+      }
+      @media (max-width: 660px) {
+        .hero-row { grid-template-columns: 1fr; }
+        .fan-box { order: -1; margin-bottom: 4px; }
+        article.card { padding: 20px 15px; }
+      }
+      .fan-box { position: relative; height: 118px; display: grid; place-items: center; }
+      .mc {
+        position: absolute; width: 60px; height: 86px; border-radius: 9px;
+        background: linear-gradient(155deg, #fffdf6, #f4e7ca);
+        border: 1.5px solid #d9b86c; box-shadow: 0 10px 22px rgba(0, 0, 0, 0.46);
+        display: flex; flex-direction: column; justify-content: space-between;
+        padding: 4px 6px; font-weight: 900; font-size: 0.84rem; color: #1e1916;
+      }
+      .mc.red { color: #c82534; }
+      .mc.c0 { transform: translateX(-32px) rotate(-13deg); }
+      .mc.c1 { transform: translateY(-7px) scale(1.05); z-index: 3; border-color: #f8da82; }
+      .mc.c2 { transform: translateX(32px) rotate(13deg); }
+      .mc-mid { position: absolute; inset: 0; display: grid; place-items: center; font-size: 1.65rem; }
+      h1 {
+        margin: 0 0 10px; font-family: Georgia, serif;
+        font-size: clamp(1.42rem, 3.6vw, 2.02rem); line-height: 1.2; color: #fde68a;
+      }
+      h2 {
+        margin: 28px 0 10px; font-family: Georgia, serif;
+        font-size: 1.28rem; color: #f8da82;
+        padding-bottom: 6px; border-bottom: 1px solid rgba(232, 190, 87, 0.22);
+      }
+      h3 { margin: 18px 0 6px; font-family: Georgia, serif; font-size: 1.04rem; color: #5eead4; }
+      p { margin: 0 0 12px; color: #ece4d4; }
+      ul, ol { margin: 8px 0 16px; padding-left: 22px; color: #ece4d4; }
+      li { margin-bottom: 6px; }
+      .meta-row { display: flex; gap: 8px; flex-wrap: wrap; margin: 12px 0 16px; }
+      .pill {
+        padding: 4px 11px; border-radius: 999px; font-size: 0.78rem; font-weight: 700;
+        background: rgba(232, 190, 87, 0.14); border: 1px solid rgba(232, 190, 87, 0.34); color: #fbf6ea;
+      }
+      .cta-bar {
+        display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+        margin: 16px 0 22px;
+      }
+      .cta {
+        display: inline-flex; align-items: center; gap: 8px;
+        padding: 13px 22px; border-radius: 12px;
+        background: linear-gradient(135deg, #f9e08d, #d49a24);
+        color: #1c1208; font-weight: 900; font-size: 0.96rem; text-decoration: none;
+        box-shadow: 0 10px 24px rgba(232, 190, 87, 0.32);
+      }
+      .cta-alt {
+        display: inline-flex; align-items: center; gap: 6px;
+        padding: 11px 16px; border-radius: 12px;
+        background: rgba(56, 217, 192, 0.14); border: 1px solid rgba(94, 234, 212, 0.45);
+        color: #99f6e4; font-weight: 800; font-size: 0.86rem; text-decoration: none;
+      }
+      .callout {
+        margin: 16px 0; padding: 14px 16px; border-radius: 13px;
+        background: rgba(16, 72, 50, 0.44); border: 1px solid rgba(94, 234, 212, 0.32);
+      }
+      .callout strong { color: #fde68a; }
+      .tbl-wrap { overflow-x: auto; margin: 14px 0 18px; }
+      table { width: 100%; border-collapse: collapse; min-width: 340px; }
+      th, td {
+        border: 1px solid rgba(232, 190, 87, 0.22);
+        padding: 9px 10px; text-align: left; font-size: 0.88rem;
+      }
+      th { background: rgba(232, 190, 87, 0.14); color: #fde68a; font-weight: 800; }
+      .lang-bar {
+        display: flex; gap: 8px; flex-wrap: wrap; margin: 14px 0;
+        padding: 10px 12px; border-radius: 12px;
+        background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(232, 190, 87, 0.18);
+        font-size: 0.82rem; align-items: center;
+      }
+      .lang-bar a { color: #5eead4; font-weight: 700; text-decoration: none; }
+      .faq-item {
+        margin: 12px 0; padding: 12px 14px; border-radius: 12px;
+        background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(232, 190, 87, 0.16);
+      }
+      .faq-item h3 { margin: 0 0 6px; color: #fde68a; font-size: 0.98rem; }
+      .faq-item p { margin: 0; font-size: 0.9rem; }
+      .related-grid {
+        display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+        gap: 10px; margin-top: 14px;
+      }
+      .rel-card {
+        display: flex; flex-direction: column; gap: 4px; padding: 13px;
+        border-radius: 13px; text-decoration: none;
+        background: rgba(14, 52, 38, 0.46); border: 1px solid rgba(232, 190, 87, 0.24);
+        color: #fbf6ea;
+      }
+      .rel-card strong { color: #fde68a; font-size: 0.94rem; }
+      .rel-card span { font-size: 0.78rem; color: #c9bfa9; }
+      footer.seo-foot {
+        margin-top: 26px; padding-top: 16px; border-top: 1px solid rgba(232, 190, 87, 0.2);
+        display: flex; gap: 12px; flex-wrap: wrap; font-size: 0.84rem; justify-content: center;
+      }
+      a { color: #5eead4; }
+    </style>
   </head>
   <body>
     <div class="ribbon"></div>
     <main>
-      <article class="card">
-        <h1>Play Callbreak (कॉल ब्रेक / Lakdi) Card Game Online Free</h1>
-        <p>Callbreak (also called Lakdi) is India and Nepal’s #1 4-player Spades-trump card game. Bid 1 to 8 tricks, beat the high card on the table, and top the leaderboard across 5 exciting rounds!</p>
-        <div class="meta-row">
-          <span class="pill">👥 4 Players (Free-for-All)</span>
-          <span class="pill">🃏 52-card deck (13 cards each, Spades ♠ always Trump)</span>
-          <span class="pill">📱 Free PWA • Zero Download</span>
+      <header class="top-nav">
+        <a class="brand-link" href="/">
+          <img src="/icons/icon-192.png" alt="Turup" width="40" height="40" />
+          <span>Turup • India&apos;s Card Table</span>
+        </a>
+        <div class="nav-pills">
+          <a class="nav-pill" href="/games">All Guides</a>
+          <a class="nav-pill gold" href="/?game=callbreak">Play Free →</a>
         </div>
-        <a class="cta" href="/?game=callbreak">Play Now Free on Turup →</a>
-        <h2>Calling Tricks (1–8)</h2><p>All 13 cards are dealt to each player. Before play starts, everyone calls between 1 and 8 tricks they expect to win.</p>
-<h2>Mandatory Beat & Spades Trump</h2><p>Follow the led suit and beat the current winning card whenever possible. If void in the led suit, you must trump with a winning Spade (♠) if you hold one.</p>
-<h2>5-Round Scoring</h2><p>Meet your call to earn +Bid plus +0.1 per extra overtrick. Miss your call and lose −Bid points! Highest cumulative total after 5 rounds wins.</p>
+      </header>
+
+      <nav class="breadcrumb" aria-label="Breadcrumb">
+        <a href="/">Turup</a> <span>›</span> <a href="/games">Game Guides</a> <span>›</span> <span>Play Callbreak (Lakdi / कॉल ब्रेक) Online Free</span>
+      </nav>
+
+      <article class="card">
+        <div class="hero-row">
+          <div>
+            <h1>Play Callbreak (Lakdi / कॉल ब्रेक) Online Free</h1>
+            <p>Callbreak (also loved as Lakdi / Ghochi across India and Nepal) is a fast, strategic 4-player trick-taking game where Spades (♠) are always trump! Play 5-round matches free on Turup with friends on iPhone & Android or solo vs smart AI.</p>
+          </div>
+          <div class="fan-box" aria-hidden="true"><div class="mc c0"><span>K♠</span><span class="mc-mid">♠</span><span style="align-self:flex-end;transform:rotate(180deg)">K♠</span></div><div class="mc c1"><span>A♠</span><span class="mc-mid">♠</span><span style="align-self:flex-end;transform:rotate(180deg)">A♠</span></div><div class="mc c2"><span>Q♠</span><span class="mc-mid">♠</span><span style="align-self:flex-end;transform:rotate(180deg)">Q♠</span></div></div>
+        </div>
+
+        <div class="meta-row"><span class="pill">4 Players Free-For-All</span><span class="pill">52 Cards • 13 Tricks</span><span class="pill">♠ Spades Always Trump</span><span class="pill">5-Round Match</span></div>
+
+        <div class="cta-bar">
+          <a class="cta" href="/?game=callbreak">Play Callbreak Free Now →</a>
+          
+        </div>
+
+        <div class="lang-bar">
+          <span>Related &amp; Regional:</span> <a href="/games/callbreak-hindi">हिन्दी में नियम (Callbreak Rules in Hindi)</a> • <a href="/games/indian-rummy">Play 13-Card Rummy</a> • <a href="/games/bhabhi-donkey">Play Bhabhi / Thulla</a>
+        </div>
+
+        <h2>Core Callbreak Rules (Forced Beat &amp; Over-Trump)</h2>
+        <ul>
+          <li><strong>52 Cards, 13 Each:</strong> Every player gets 13 cards (Ace high: A, K, Q, J, 10…2).</li>
+          <li><strong>Call / Bid (1 to 8):</strong> Before trick 1, each player bids how many tricks they will win.</li>
+          <li><strong>Spades (♠) Are Always Trump:</strong> Any Spade beats every Heart, Diamond, or Club.</li>
+          <li><strong>Mandatory Higher Card (Forced Beat):</strong> When following the led suit, if you hold a card higher than the current winning card (and nobody has trumped yet), you <strong>must</strong> play a winning higher card!</li>
+          <li><strong>Mandatory Trump / Over-Trump:</strong> If void in the led suit and you hold a Spade that beats the current table winner, you must trump or over-trump!</li>
+        </ul>
+
+        <h2>5-Round Scoring Formula</h2>
+        <div class="tbl-wrap">
+          <table>
+            <thead><tr><th>Your Call (Bid)</th><th>Tricks Won</th><th>Round Score</th></tr></thead>
+            <tbody>
+              <tr><td>3</td><td>3</td><td><strong>+3.0</strong> (Exact call made)</td></tr>
+              <tr><td>3</td><td>5</td><td><strong>+3.2</strong> (+0.1 per extra trick)</td></tr>
+              <tr><td>4</td><td>3</td><td><strong>-4.0</strong> (Negative call penalty!)</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>Highest cumulative score after 5 rounds wins the Callbreak championship!</p>
+        
         <h2>Frequently Asked Questions</h2>
-        <h3>Is Spades always trump in Callbreak?</h3><p>Yes! Spades (♠ / Hukum) is permanently the Turup (trump) suit in every round of Callbreak.</p>
-<h3>Can I play Callbreak offline?</h3><p>Yes—install Turup as a PWA to play Callbreak Solo vs AI or 1-device Pass & Play completely offline.</p>
-        <nav>
+        <div class="faq-item"><h3>What happens if I win fewer tricks than my Call in Callbreak?</h3><p>You receive a negative penalty equal to your entire Call (e.g., bidding 4 and winning 3 gives -4.0 points), so accurate bidding is the key to winning!</p></div>
+        <div class="faq-item"><h3>Do extra tricks count in Callbreak?</h3><p>Yes—each extra trick above your bid adds +0.1 bonus points (for example, bidding 3 and winning 5 scores +3.2).</p></div>
+        <div class="faq-item"><h3>Can I play Callbreak with 4 friends on separate phones?</h3><p>Yes! Host a Callbreak room on Turup and share the 4-letter code or WhatsApp link—works seamlessly across iPhone and Android.</p></div>
+
+        <div class="cta-bar" style="margin-top:24px;">
+          <a class="cta" href="/?game=callbreak">Play Callbreak Free Now →</a>
+          <a class="cta-alt" href="/">Explore All 6 Free Games</a>
+        </div>
+
+        <h2>More Indian Card Game Guides on Turup</h2>
+        <div class="related-grid">
+          <a class="rel-card" href="/games/indian-rummy"><strong>Play 13-Card Indian Rummy Online Free (Points Rummy)</strong><span>2–6 Players • Free Guide &amp; Play →</span></a>
+          <a class="rel-card" href="/games/indian-rummy-rules"><strong>How to Play 13-Card Indian Rummy</strong><span>Step-by-Step Rules • Free Guide &amp; Play →</span></a>
+          <a class="rel-card" href="/games/28-card-game"><strong>Play 28 (Twenty-Eight / ഇരുപത്തിയെട്ട്) Card Game Online Free</strong><span>4 Players (2v2 Partnerships) • Free Guide &amp; Play →</span></a>
+          <a class="rel-card" href="/games/29-card-game"><strong>Play 29 (Twenty-Nine / ২৯ তাস) Card Game Online Free</strong><span>4 Players (2v2 Partnerships) • Free Guide &amp; Play →</span></a>
+        </div>
+
+        <footer class="seo-foot">
           <a href="/">Turup Home</a>
-          <a href="/games/28-card-game">Play 28</a>
-          <a href="/games/29-card-game">Play 29</a>
-          <a href="/games/bhabhi-donkey">Play Bhabhi / Donkey</a>
-          <a href="/games/callbreak">Play Callbreak</a>
-          <a href="/games/56-card-game">Play 56</a>
-          <a href="/privacy">Privacy Policy</a>
-        </nav>
+          <a href="/games">All Guides</a>
+          <a href="/games/indian-rummy">Indian Rummy</a>
+          <a href="/games/28-card-game">28</a>
+          <a href="/games/29-card-game">29</a>
+          <a href="/games/bhabhi-donkey">Bhabhi / Donkey</a>
+          <a href="/games/callbreak">Callbreak</a>
+          <a href="/games/56-card-game">56</a>
+          <a href="/about">About</a>
+          <a href="/privacy">Privacy</a>
+        </footer>
       </article>
     </main>
   </body>

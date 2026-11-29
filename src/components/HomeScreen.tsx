@@ -588,6 +588,8 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         </div>
 
         <nav className="site-legal-links" aria-label="Game guides and legal">
+          <a href="/games/">All Guides</a>
+          <span>•</span>
           <a href="/games/28-card-game">28 Guide</a>
           <span>•</span>
           <a href="/games/indian-rummy">Rummy Guide</a>

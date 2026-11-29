@@ -3,54 +3,24 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#0e3d2b" />
-    <meta name="description" content="Play the classic 29 (Twenty-Nine) card game online free with friends or AI bots! Authentic 16–29 bidding, hidden Turup trump, +1 last trick bonus, and instant private rooms." />
-    <meta name="keywords" content="29 card game online, twenty nine card game, 29 taash online, play 29 with friends, bengali 29 card game" />
+    <meta name="theme-color" content="#0b3d2e" />
+    <meta name="description" content="Play 29 (Twenty-Nine / ২৯ তাস) card game online free with friends or solo AI on Turup. Authentic 16–29 bidding, hidden trump, +1 Last Trick bonus, and private phone hands." />
+    <meta name="keywords" content="29 card game online, twenty nine card game free, 29 tash khela online, 29 card game with friends, 29 card game rules" />
     <link rel="canonical" href="https://turup.app/games/29-card-game" />
+    <link rel="alternate" hreflang="en" href="https://turup.app/games/29-card-game" />
+    <link rel="alternate" hreflang="bn" href="https://turup.app/games/29-tash-bengali" />
+    <link rel="alternate" hreflang="x-default" href="https://turup.app/games/29-card-game" />
     <meta property="og:type" content="article" />
-    <meta property="og:title" content="Play 29 Card Game Online Free (Twenty-Nine / 29 Taash) — Turup" />
-    <meta property="og:description" content="Play the classic 29 (Twenty-Nine) card game online free with friends or AI bots! Authentic 16–29 bidding, hidden Turup trump, +1 last trick bonus, and instant private rooms." />
+    <meta property="og:site_name" content="Turup" />
+    <meta property="og:title" content="Play 29 Card Game Online Free (Twenty-Nine / ২৯ তাস) — Turup" />
+    <meta property="og:description" content="Play 29 (Twenty-Nine / ২৯ তাস) card game online free with friends or solo AI on Turup. Authentic 16–29 bidding, hidden trump, +1 Last Trick bonus, and private phone hands." />
     <meta property="og:url" content="https://turup.app/games/29-card-game" />
     <meta property="og:image" content="https://turup.app/icons/og-turup.jpg" />
-    <title>Play 29 Card Game Online Free (Twenty-Nine / 29 Taash) — Turup</title>
-    <script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "What is the difference between 28 and 29?", "acceptedAnswer": {"@type": "Answer", "text": "Both use the same 32-card deck (J=3, 9=2, A=1, 10=1). In 29, the minimum bid starts at 16 and winning the 8th (last) trick adds +1 bonus point for 29 total points."}}, {"@type": "Question", "name": "Is 29 on Turup free with no download?", "acceptedAnswer": {"@type": "Answer", "text": "Yes, Turup is a free PWA that runs right in Chrome or Safari and can be installed to your home screen."}}]}</script>
+    <meta name="twitter:card" content="summary_large_image" />
+    <title>Play 29 Card Game Online Free (Twenty-Nine / ২৯ তাস) — Turup</title>
     <link rel="icon" type="image/png" sizes="64x64" href="/icons/favicon-64.png" />
     <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png" />
-    <style>
-      * { box-sizing: border-box; }
-      body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: radial-gradient(circle at 50% 18%, #16593f 0%, #0e3d2b 45%, #15100c 100%); color: #fbf6ea; line-height: 1.65; min-height: 100vh; overflow-x: hidden; }
-      .ribbon { height: 6px; background: linear-gradient(180deg, #d6a335, #fbf3df 50%, #b8821d); box-shadow: 0 2px 12px rgba(232,190,87,0.35); }
-      .bg-suits { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 0; opacity: 0.14; font-size: 2rem; color: #f8da82; }
-      .bg-suits span { position: absolute; bottom: -40px; animation: rise 18s linear infinite; }
-      .bg-suits span:nth-child(1) { left: 10%; animation-delay: -2s; }
-      .bg-suits span:nth-child(2) { left: 32%; animation-delay: -8s; color: #f43f5e; }
-      .bg-suits span:nth-child(3) { left: 68%; animation-delay: -5s; color: #38d9c0; }
-      .bg-suits span:nth-child(4) { left: 88%; animation-delay: -12s; }
-      @keyframes rise { from { transform: translateY(0) rotate(0deg); opacity: 0; } 15% { opacity: 1; } 85% { opacity: 1; } to { transform: translateY(-110vh) rotate(18deg); opacity: 0; } }
-      main { position: relative; z-index: 2; max-width: 860px; margin: 0 auto; padding: 22px 16px 60px; }
-      .top-brand { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; flex-wrap: wrap; }
-      .top-brand-left { display: flex; align-items: center; gap: 10px; text-decoration: none; color: #fbf6ea; font-family: Georgia, serif; font-weight: 800; font-size: 1.2rem; }
-      .top-brand-left img { width: 42px; height: 42px; border-radius: 12px; border: 1.5px solid #e8be57; box-shadow: 0 6px 16px rgba(0,0,0,0.45); }
-      .card { background: linear-gradient(155deg, rgba(20, 32, 26, 0.92), rgba(20, 14, 10, 0.95)); border: 1.5px solid rgba(232, 190, 87, 0.36); border-radius: 22px; padding: 26px; box-shadow: 0 24px 54px rgba(0,0,0,0.52); backdrop-filter: blur(12px); }
-      .hero-row { display: grid; grid-template-columns: 1.25fr 0.75fr; gap: 20px; align-items: center; margin-bottom: 18px; }
-      @media (max-width: 680px) { .hero-row { grid-template-columns: 1fr; } .seo-fan { order: -1; margin-bottom: 6px; } }
-      .seo-fan { position: relative; height: 132px; display: grid; place-items: center; }
-      .mini-c { position: absolute; width: 66px; height: 96px; border-radius: 10px; background: linear-gradient(155deg, #fffdf6, #f5e8cb); border: 1.5px solid #d9b86c; box-shadow: 0 12px 24px rgba(0,0,0,0.48); display: flex; flex-direction: column; justify-content: space-between; padding: 5px 6px; font-weight: 900; color: #1e1916; animation: floatCard 4.6s ease-in-out infinite; }
-      .mini-c.red { color: #c82534; }
-      .mini-c.c0 { transform: translateX(-34px) rotate(-14deg); }
-      .mini-c.c1 { transform: translateY(-8px) scale(1.06); z-index: 3; border-color: #f8da82; box-shadow: 0 0 22px rgba(248,218,130,0.42), 0 14px 28px rgba(0,0,0,0.5); }
-      .mini-c.c2 { transform: translateX(34px) rotate(14deg); }
-      .mini-c-mid { position: absolute; inset: 0; display: grid; place-items: center; font-size: 1.85rem; }
-      @keyframes floatCard { 0%, 100% { margin-top: 0; } 50% { margin-top: -6px; } }
-      h1 { margin: 0 0 10px; font-family: Georgia, serif; font-size: clamp(1.45rem, 3.6vw, 2rem); line-height: 1.18; background: linear-gradient(110deg, #fff6d6, #f8da82, #d89f2c, #fff6d6); -webkit-background-clip: text; background-clip: text; color: transparent; }
-      h2, h3 { font-family: Georgia, serif; color: #f8da82; }
-      .cta { display: inline-flex; align-items: center; gap: 8px; margin: 12px 0 18px; padding: 13px 22px; border-radius: 13px; background: linear-gradient(135deg, #f9e08d, #d89f2c); color: #1e1307; font-weight: 900; text-decoration: none; box-shadow: 0 10px 26px rgba(232, 190, 87, 0.38); transition: transform 0.2s ease; }
-      .cta:hover { transform: translateY(-2px); }
-      .meta-row { display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0 14px; font-size: 0.84rem; }
-      .pill { padding: 5px 11px; border-radius: 999px; background: rgba(232, 190, 87, 0.14); border: 1px solid rgba(232, 190, 87, 0.34); color: #fbf6ea; font-weight: 700; }
-      nav { margin-top: 26px; padding-top: 16px; border-top: 1px solid rgba(232, 190, 87, 0.22); display: flex; gap: 12px; flex-wrap: wrap; font-size: 0.88rem; }
-      a { color: #38d9c0; }
-    </style>
+    <meta name="google-adsense-account" content="ca-pub-5991349975228396" />
     <script>
       window.dataLayer = window.dataLayer || [];
       function gtag(){dataLayer.push(arguments);}
@@ -68,38 +38,239 @@
       })();
       window.dataLayer.push({ "gtm.start": new Date().getTime(), event: "gtm.js" });
       gtag("js", new Date());
+      gtag("config", "G-C26T6C0717", { anonymize_ip: true });
     </script>
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-C26T6C0717"></script>
     <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-KLTX5DZF"></script>
-    <meta name="google-adsense-account" content="ca-pub-5991349975228396" />
     <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-5991349975228396" crossorigin="anonymous"></script>
+    <script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "What is the minimum bid in 29?", "acceptedAnswer": {"@type": "Answer", "text": "The minimum opening bid in 29 is 16, and players can bid all the way up to 29."}}, {"@type": "Question", "name": "Who gets the 29th point in the 29 card game?", "acceptedAnswer": {"@type": "Answer", "text": "The partnership that wins the 8th (final) trick of the round automatically receives the +1 Last Trick bonus point."}}, {"@type": "Question", "name": "Can I play 29 online with friends in Kolkata, Delhi, London, or US?", "acceptedAnswer": {"@type": "Answer", "text": "Yes! Create a free room on Turup, share the WhatsApp invite link, and all 4 players get strictly private hands on their own phones."}}]}</script>
+    <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Turup", "item": "https://turup.app/"}, {"@type": "ListItem", "position": 2, "name": "Game Guides", "item": "https://turup.app/games"}, {"@type": "ListItem", "position": 3, "name": "Play 29 (Twenty-Nine / ২৯ তাস) Card Game Online Free", "item": "https://turup.app/games/29-card-game"}]}</script>
+    <script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "Play 29 (Twenty-Nine / ২৯ তাস) Card Game Online Free", "description": "Play 29 (Twenty-Nine / ২৯ তাস) card game online free with friends or solo AI on Turup. Authentic 16–29 bidding, hidden trump, +1 Last Trick bonus, and private phone hands.", "inLanguage": "en", "image": "https://turup.app/icons/og-turup.jpg", "author": {"@type": "Organization", "name": "Turup"}, "publisher": {"@type": "Organization", "name": "Turup", "url": "https://turup.app/"}, "dateModified": "2026-11-29"}</script>
+    <style>
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans Malayalam", "Noto Sans Devanagari", "Noto Sans Bengali", sans-serif;
+        background: radial-gradient(circle at 50% 14%, #16593f 0%, #0e3d2b 42%, #140f0b 100%);
+        color: #fbf6ea;
+        line-height: 1.72;
+        min-height: 100vh;
+      }
+      .ribbon { height: 6px; background: linear-gradient(180deg, #d6a335, #fbf3df 50%, #b8821d); }
+      main { max-width: 860px; margin: 0 auto; padding: 20px 16px 64px; }
+      .top-nav {
+        display: flex; align-items: center; justify-content: space-between;
+        gap: 12px; margin-bottom: 16px; flex-wrap: wrap;
+      }
+      .brand-link {
+        display: inline-flex; align-items: center; gap: 10px;
+        text-decoration: none; color: #fbf6ea; font-family: Georgia, serif;
+        font-weight: 800; font-size: 1.15rem;
+      }
+      .brand-link img { width: 40px; height: 40px; border-radius: 10px; border: 1.5px solid #e8be57; }
+      .nav-pills { display: flex; gap: 8px; flex-wrap: wrap; }
+      .nav-pill {
+        padding: 6px 12px; border-radius: 999px; text-decoration: none;
+        background: rgba(20, 14, 10, 0.72); border: 1px solid rgba(232, 190, 87, 0.34);
+        color: #fbf6ea; font-size: 0.82rem; font-weight: 700;
+      }
+      .nav-pill.gold {
+        background: linear-gradient(135deg, #f8da82, #d49a24); color: #1c1208; border-color: #fff3c4;
+      }
+      .breadcrumb { font-size: 0.8rem; color: #c9bfa9; margin-bottom: 12px; display: flex; gap: 6px; flex-wrap: wrap; }
+      .breadcrumb a { color: #5eead4; text-decoration: none; }
+      article.card {
+        background: rgba(20, 15, 11, 0.92);
+        border: 1.5px solid rgba(232, 190, 87, 0.32);
+        border-radius: 20px; padding: 26px 22px;
+        box-shadow: 0 20px 48px rgba(0, 0, 0, 0.45);
+      }
+      .hero-row {
+        display: grid; grid-template-columns: 1.3fr 0.7fr; gap: 18px;
+        align-items: center; margin-bottom: 14px;
+      }
+      @media (max-width: 660px) {
+        .hero-row { grid-template-columns: 1fr; }
+        .fan-box { order: -1; margin-bottom: 4px; }
+        article.card { padding: 20px 15px; }
+      }
+      .fan-box { position: relative; height: 118px; display: grid; place-items: center; }
+      .mc {
+        position: absolute; width: 60px; height: 86px; border-radius: 9px;
+        background: linear-gradient(155deg, #fffdf6, #f4e7ca);
+        border: 1.5px solid #d9b86c; box-shadow: 0 10px 22px rgba(0, 0, 0, 0.46);
+        display: flex; flex-direction: column; justify-content: space-between;
+        padding: 4px 6px; font-weight: 900; font-size: 0.84rem; color: #1e1916;
+      }
+      .mc.red { color: #c82534; }
+      .mc.c0 { transform: translateX(-32px) rotate(-13deg); }
+      .mc.c1 { transform: translateY(-7px) scale(1.05); z-index: 3; border-color: #f8da82; }
+      .mc.c2 { transform: translateX(32px) rotate(13deg); }
+      .mc-mid { position: absolute; inset: 0; display: grid; place-items: center; font-size: 1.65rem; }
+      h1 {
+        margin: 0 0 10px; font-family: Georgia, serif;
+        font-size: clamp(1.42rem, 3.6vw, 2.02rem); line-height: 1.2; color: #fde68a;
+      }
+      h2 {
+        margin: 28px 0 10px; font-family: Georgia, serif;
+        font-size: 1.28rem; color: #f8da82;
+        padding-bottom: 6px; border-bottom: 1px solid rgba(232, 190, 87, 0.22);
+      }
+      h3 { margin: 18px 0 6px; font-family: Georgia, serif; font-size: 1.04rem; color: #5eead4; }
+      p { margin: 0 0 12px; color: #ece4d4; }
+      ul, ol { margin: 8px 0 16px; padding-left: 22px; color: #ece4d4; }
+      li { margin-bottom: 6px; }
+      .meta-row { display: flex; gap: 8px; flex-wrap: wrap; margin: 12px 0 16px; }
+      .pill {
+        padding: 4px 11px; border-radius: 999px; font-size: 0.78rem; font-weight: 700;
+        background: rgba(232, 190, 87, 0.14); border: 1px solid rgba(232, 190, 87, 0.34); color: #fbf6ea;
+      }
+      .cta-bar {
+        display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+        margin: 16px 0 22px;
+      }
+      .cta {
+        display: inline-flex; align-items: center; gap: 8px;
+        padding: 13px 22px; border-radius: 12px;
+        background: linear-gradient(135deg, #f9e08d, #d49a24);
+        color: #1c1208; font-weight: 900; font-size: 0.96rem; text-decoration: none;
+        box-shadow: 0 10px 24px rgba(232, 190, 87, 0.32);
+      }
+      .cta-alt {
+        display: inline-flex; align-items: center; gap: 6px;
+        padding: 11px 16px; border-radius: 12px;
+        background: rgba(56, 217, 192, 0.14); border: 1px solid rgba(94, 234, 212, 0.45);
+        color: #99f6e4; font-weight: 800; font-size: 0.86rem; text-decoration: none;
+      }
+      .callout {
+        margin: 16px 0; padding: 14px 16px; border-radius: 13px;
+        background: rgba(16, 72, 50, 0.44); border: 1px solid rgba(94, 234, 212, 0.32);
+      }
+      .callout strong { color: #fde68a; }
+      .tbl-wrap { overflow-x: auto; margin: 14px 0 18px; }
+      table { width: 100%; border-collapse: collapse; min-width: 340px; }
+      th, td {
+        border: 1px solid rgba(232, 190, 87, 0.22);
+        padding: 9px 10px; text-align: left; font-size: 0.88rem;
+      }
+      th { background: rgba(232, 190, 87, 0.14); color: #fde68a; font-weight: 800; }
+      .lang-bar {
+        display: flex; gap: 8px; flex-wrap: wrap; margin: 14px 0;
+        padding: 10px 12px; border-radius: 12px;
+        background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(232, 190, 87, 0.18);
+        font-size: 0.82rem; align-items: center;
+      }
+      .lang-bar a { color: #5eead4; font-weight: 700; text-decoration: none; }
+      .faq-item {
+        margin: 12px 0; padding: 12px 14px; border-radius: 12px;
+        background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(232, 190, 87, 0.16);
+      }
+      .faq-item h3 { margin: 0 0 6px; color: #fde68a; font-size: 0.98rem; }
+      .faq-item p { margin: 0; font-size: 0.9rem; }
+      .related-grid {
+        display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+        gap: 10px; margin-top: 14px;
+      }
+      .rel-card {
+        display: flex; flex-direction: column; gap: 4px; padding: 13px;
+        border-radius: 13px; text-decoration: none;
+        background: rgba(14, 52, 38, 0.46); border: 1px solid rgba(232, 190, 87, 0.24);
+        color: #fbf6ea;
+      }
+      .rel-card strong { color: #fde68a; font-size: 0.94rem; }
+      .rel-card span { font-size: 0.78rem; color: #c9bfa9; }
+      footer.seo-foot {
+        margin-top: 26px; padding-top: 16px; border-top: 1px solid rgba(232, 190, 87, 0.2);
+        display: flex; gap: 12px; flex-wrap: wrap; font-size: 0.84rem; justify-content: center;
+      }
+      a { color: #5eead4; }
+    </style>
   </head>
   <body>
     <div class="ribbon"></div>
     <main>
-      <article class="card">
-        <h1>Play 29 (Twenty-Nine / উনত্রিশ / उनतीस) Card Game Online Free</h1>
-        <p>29 (Twenty-Nine) is one of East and North India’s most beloved 4-player partnership card games—hugely popular across West Bengal, Bihar, Odisha, Assam, and Bangladesh. Play free on Turup with instant WhatsApp invites or offline AI.</p>
-        <div class="meta-row">
-          <span class="pill">👥 4 Players (2v2 Partnerships)</span>
-          <span class="pill">🃏 32 cards (28 card points + 1 Last Trick bonus = 29 points)</span>
-          <span class="pill">📱 Free PWA • Zero Download</span>
+      <header class="top-nav">
+        <a class="brand-link" href="/">
+          <img src="/icons/icon-192.png" alt="Turup" width="40" height="40" />
+          <span>Turup • India&apos;s Card Table</span>
+        </a>
+        <div class="nav-pills">
+          <a class="nav-pill" href="/games">All Guides</a>
+          <a class="nav-pill gold" href="/?game=29">Play Free →</a>
         </div>
-        <a class="cta" href="/?game=29">Play Now Free on Turup →</a>
-        <h2>Why 29 Points?</h2><p>The 32-card deck holds 28 card points (J=3, 9=2, A=1, 10=1), and winning the final 8th trick awards +1 bonus point—bringing the round total to 29 points!</p>
-<h2>Bidding (16–29) & Concealed Turup</h2><p>After the initial 4-card deal, players bid between 16 and 29. The highest bidder conceals their chosen Turup (trump) card face-down before the remaining 4 cards are dealt.</p>
-<h2>Play with Friends Anywhere</h2><p>Works on Wi-Fi, 4G/5G mobile data, or offline Solo vs AI. Supports Bengali (বাংলা), Hindi (हिन्दी), and English interfaces.</p>
+      </header>
+
+      <nav class="breadcrumb" aria-label="Breadcrumb">
+        <a href="/">Turup</a> <span>›</span> <a href="/games">Game Guides</a> <span>›</span> <span>Play 29 (Twenty-Nine / ২৯ তাস) Card Game Online Free</span>
+      </nav>
+
+      <article class="card">
+        <div class="hero-row">
+          <div>
+            <h1>Play 29 (Twenty-Nine / ২৯ তাস) Card Game Online Free</h1>
+            <p>29 (Twenty-Nine) is West Bengal, Assam, Odisha, Bihar, and Bangladesh's most celebrated 4-player partnership trick-taking game. Play online free on Turup with friends across iPhone and Android via WhatsApp invite or solo vs smart AI bots.</p>
+          </div>
+          <div class="fan-box" aria-hidden="true"><div class="mc c0"><span>9♠</span><span class="mc-mid">♠</span><span style="align-self:flex-end;transform:rotate(180deg)">9♠</span></div><div class="mc c1 red"><span>J♥</span><span class="mc-mid">♥</span><span style="align-self:flex-end;transform:rotate(180deg)">J♥</span></div><div class="mc c2"><span>10♣</span><span class="mc-mid">♣</span><span style="align-self:flex-end;transform:rotate(180deg)">10♣</span></div></div>
+        </div>
+
+        <div class="meta-row"><span class="pill">4 Players (2v2 Partnerships)</span><span class="pill">28 Card Pts + 1 Last Trick = 29</span><span class="pill">Bid 16–29 • Hidden Trump</span><span class="pill">Zero Download PWA</span></div>
+
+        <div class="cta-bar">
+          <a class="cta" href="/?game=29">Play 29 Card Game Free Now →</a>
+          
+        </div>
+
+        <div class="lang-bar">
+          <span>Related &amp; Regional:</span> <a href="/games/29-tash-bengali">বাংলায় নিয়ম পড়ুন (29 Rules in Bengali)</a> • <a href="/games/28-vs-29-card-game">28 vs 29 Full Comparison</a> • <a href="/games/callbreak">Play Callbreak</a>
+        </div>
+
+        <h2>Why 29 Has 29 Total Points</h2>
+        <p>Like 28, 29 uses a 32-card deck (<strong>J, 9, A, 10, K, Q, 8, 7</strong>) where the four suits contain 28 card points (J=3, 9=2, A=1, 10=1). The iconic <strong>29th point</strong> is the <strong>+1 Last Trick Bonus</strong> awarded to whichever partnership wins the 8th and final trick of the round! That single final trick swings countless close bids like 17, 18, and 20.</p>
+
+        <h2>Bidding (16 to 29) &amp; Concealed Trump</h2>
+        <ul>
+          <li><strong>First 4 Cards:</strong> Four cards are dealt to each seat. Players bid from <strong>16 up to 29</strong> (or Pass) counter-clockwise.</li>
+          <li><strong>Secret Trump Card:</strong> The winning bidder hides one card face-down to secretly set the trump suit before the remaining 4 cards are dealt.</li>
+          <li><strong>Trump Reveal:</strong> Any player void in the led suit may ask to reveal trump. Once revealed, the hidden card returns to the bidder and the requester must play a trump card if they hold one.</li>
+        </ul>
+
+        <h2>Smart 29 Strategy Tips</h2>
+        <ol>
+          <li><strong>Guard the 8th Trick:</strong> Always save one high trump (like the 9 or Ace of trumps) if the score is tight—winning the last trick gives both the cards played AND the +1 bonus!</li>
+          <li><strong>Lead Non-Trump Jacks Early:</strong> Before trump is revealed, cashing an off-suit Jack (3 pts) forces opponents to follow suit safely before they can cut you with a 7 of trumps.</li>
+          <li><strong>Partner Signals:</strong> Dump 0-point 7s and 8s on opponent tricks, and drop 10s/Aces onto tricks your partner already controls.</li>
+        </ol>
+        
         <h2>Frequently Asked Questions</h2>
-        <h3>What is the difference between 28 and 29?</h3><p>Both use the same 32-card deck (J=3, 9=2, A=1, 10=1). In 29, the minimum bid starts at 16 and winning the 8th (last) trick adds +1 bonus point for 29 total points.</p>
-<h3>Is 29 on Turup free with no download?</h3><p>Yes, Turup is a free PWA that runs right in Chrome or Safari and can be installed to your home screen.</p>
-        <nav>
+        <div class="faq-item"><h3>What is the minimum bid in 29?</h3><p>The minimum opening bid in 29 is 16, and players can bid all the way up to 29.</p></div>
+        <div class="faq-item"><h3>Who gets the 29th point in the 29 card game?</h3><p>The partnership that wins the 8th (final) trick of the round automatically receives the +1 Last Trick bonus point.</p></div>
+        <div class="faq-item"><h3>Can I play 29 online with friends in Kolkata, Delhi, London, or US?</h3><p>Yes! Create a free room on Turup, share the WhatsApp invite link, and all 4 players get strictly private hands on their own phones.</p></div>
+
+        <div class="cta-bar" style="margin-top:24px;">
+          <a class="cta" href="/?game=29">Play 29 Card Game Free Now →</a>
+          <a class="cta-alt" href="/">Explore All 6 Free Games</a>
+        </div>
+
+        <h2>More Indian Card Game Guides on Turup</h2>
+        <div class="related-grid">
+          <a class="rel-card" href="/games/indian-rummy"><strong>Play 13-Card Indian Rummy Online Free (Points Rummy)</strong><span>2–6 Players • Free Guide &amp; Play →</span></a>
+          <a class="rel-card" href="/games/indian-rummy-rules"><strong>How to Play 13-Card Indian Rummy</strong><span>Step-by-Step Rules • Free Guide &amp; Play →</span></a>
+          <a class="rel-card" href="/games/28-card-game"><strong>Play 28 (Twenty-Eight / ഇരുപത്തിയെട്ട്) Card Game Online Free</strong><span>4 Players (2v2 Partnerships) • Free Guide &amp; Play →</span></a>
+          <a class="rel-card" href="/games/bhabhi-donkey"><strong>Play Bhabhi / Thulla / Kazhutha (Donkey) Online Free</strong><span>3–6 Players Free-For-All • Free Guide &amp; Play →</span></a>
+        </div>
+
+        <footer class="seo-foot">
           <a href="/">Turup Home</a>
-          <a href="/games/28-card-game">Play 28</a>
-          <a href="/games/29-card-game">Play 29</a>
-          <a href="/games/bhabhi-donkey">Play Bhabhi / Donkey</a>
-          <a href="/games/callbreak">Play Callbreak</a>
-          <a href="/games/56-card-game">Play 56</a>
-          <a href="/privacy">Privacy Policy</a>
-        </nav>
+          <a href="/games">All Guides</a>
+          <a href="/games/indian-rummy">Indian Rummy</a>
+          <a href="/games/28-card-game">28</a>
+          <a href="/games/29-card-game">29</a>
+          <a href="/games/bhabhi-donkey">Bhabhi / Donkey</a>
+          <a href="/games/callbreak">Callbreak</a>
+          <a href="/games/56-card-game">56</a>
+          <a href="/about">About</a>
+          <a href="/privacy">Privacy</a>
+        </footer>
       </article>
     </main>
   </body>
