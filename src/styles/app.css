@@ -1193,3 +1193,321 @@ button:disabled {
   color: var(--kasavu-cream);
   margin-top: 4px;
 }
+
+/* ============================================================================
+   POLISH: ANIMATIONS, FAN ARC, DUAL PIPS, BID METER & CELEBRATION
+   ============================================================================ */
+
+.score-sep {
+  opacity: 0.6;
+  margin: 0 2px;
+}
+
+.score-target {
+  opacity: 0.65;
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+
+.icon-btn {
+  padding: 7px 9px;
+}
+
+@media (max-width: 440px) {
+  .hide-xs {
+    display: none;
+  }
+}
+
+.suit-red-text {
+  color: #fb7185;
+}
+
+/* Bottom-right inverted card corner pip */
+.pcard-corner-br {
+  position: absolute;
+  bottom: 5px;
+  right: 6px;
+  transform: rotate(180deg);
+  opacity: 0.85;
+}
+
+.pcard.selected {
+  transform: translateY(-20px) scale(1.07);
+  box-shadow: 0 18px 30px rgba(0, 0, 0, 0.56), 0 0 0 2.5px var(--kasavu-gold-bright);
+  z-index: 30;
+}
+
+/* Curved hand fan arc & staggered deal-in */
+.hand-fan {
+  padding: 24px 12px 6px;
+}
+
+.hand-card-wrap {
+  transform: translateY(var(--fan-y, 0px)) rotate(var(--fan-angle, 0deg));
+  transform-origin: bottom center;
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), margin 0.15s ease;
+}
+
+.hand-card-wrap.is-selected {
+  transform: translateY(0px) rotate(0deg);
+  z-index: 35;
+}
+
+.deal-card-in {
+  animation: dealCardIn 0.34s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  animation-delay: var(--deal-delay, 0ms);
+}
+
+@keyframes dealCardIn {
+  from {
+    opacity: 0;
+    transform: translateY(38px) scale(0.86) rotate(0deg);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(var(--fan-y, 0px)) rotate(var(--fan-angle, 0deg));
+  }
+}
+
+/* Directional card fly-in into center trick mat */
+.fly-from-bottom {
+  animation: flyFromBottom 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.fly-from-top {
+  animation: flyFromTop 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.fly-from-left {
+  animation: flyFromLeft 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.fly-from-right {
+  animation: flyFromRight 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes flyFromBottom {
+  from { opacity: 0; transform: translate(-50%, 56px) scale(0.85); }
+  to { opacity: 1; transform: translate(-50%, 0) scale(1); }
+}
+@keyframes flyFromTop {
+  from { opacity: 0; transform: translate(-50%, -56px) scale(0.85); }
+  to { opacity: 1; transform: translate(-50%, 0) scale(1); }
+}
+@keyframes flyFromLeft {
+  from { opacity: 0; transform: translate(-56px, -50%) scale(0.85); }
+  to { opacity: 1; transform: translate(0, -50%) scale(1); }
+}
+@keyframes flyFromRight {
+  from { opacity: 0; transform: translate(56px, -50%) scale(0.85); }
+  to { opacity: 1; transform: translate(0, -50%) scale(1); }
+}
+
+/* Smooth trick sweep toward winner */
+.trick-diamond {
+  transition: transform 0.42s cubic-bezier(0.55, 0, 0.2, 1), opacity 0.42s ease;
+}
+
+.trick-diamond.sweep-to-bottom { transform: translateY(72px) scale(0.74); opacity: 0.12; }
+.trick-diamond.sweep-to-top { transform: translateY(-72px) scale(0.74); opacity: 0.12; }
+.trick-diamond.sweep-to-left { transform: translateX(-80px) scale(0.74); opacity: 0.12; }
+.trick-diamond.sweep-to-right { transform: translateX(80px) scale(0.74); opacity: 0.12; }
+
+/* Floating trick points pop */
+.trick-pts-pop {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 25;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: rgba(24, 16, 11, 0.94);
+  border: 1.5px solid var(--kasavu-gold-bright);
+  color: var(--kasavu-gold-bright);
+  font-size: 0.86rem;
+  font-weight: 900;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.55);
+  animation: ptsPop 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+  pointer-events: none;
+}
+
+@keyframes ptsPop {
+  0% { opacity: 0; transform: translate(-50%, -20%) scale(0.7); }
+  60% { opacity: 1; transform: translate(-50%, -55%) scale(1.08); }
+  100% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+}
+
+/* Led suit pill */
+.led-suit-pill {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--kasavu-cream);
+  background: rgba(20, 14, 10, 0.62);
+  border: 1px solid rgba(232, 190, 87, 0.28);
+  pointer-events: none;
+}
+
+/* Dramatic 3D Trump Reveal Flip & Banner */
+.trump-flip-in {
+  animation: trumpFlip 0.58s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes trumpFlip {
+  0% { transform: perspective(420px) rotateY(180deg) scale(0.9); filter: brightness(1.3); }
+  65% { transform: perspective(420px) rotateY(-12deg) scale(1.1); }
+  100% { transform: perspective(420px) rotateY(0deg) scale(1); }
+}
+
+.trump-reveal-banner {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 40;
+  min-width: 210px;
+  padding: 12px 20px;
+  border-radius: 16px;
+  text-align: center;
+  background: linear-gradient(145deg, rgba(111, 29, 40, 0.96), rgba(24, 16, 11, 0.96));
+  border: 2px solid var(--kasavu-gold-bright);
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.65), 0 0 30px rgba(248, 218, 130, 0.45);
+  animation: trumpBannerPop 0.36s cubic-bezier(0.22, 1, 0.36, 1) both;
+  pointer-events: none;
+}
+
+.trump-reveal-kicker {
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  color: var(--kasavu-gold-bright);
+}
+
+.trump-reveal-main {
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 1.25rem;
+  font-weight: 800;
+  color: var(--kasavu-cream);
+  margin: 4px 0 2px;
+}
+
+.trump-reveal-sub {
+  font-size: 0.74rem;
+  color: var(--text-muted);
+}
+
+@keyframes trumpBannerPop {
+  from { opacity: 0; transform: translate(-50%, -44%) scale(0.8); }
+  to { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+}
+
+/* Bid Progress Meter inside round-pts-dock */
+.round-pts-dock {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 108px;
+}
+
+.bid-meter-track {
+  width: 100%;
+  height: 5px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  overflow: hidden;
+}
+
+.bid-meter-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #e8be57, #f8da82);
+  transition: width 0.35s ease;
+}
+
+.bid-meter-fill.made {
+  background: linear-gradient(90deg, #34d399, #6ee7b7);
+}
+
+.bid-meter-label {
+  font-size: 0.64rem;
+  color: var(--kasavu-gold-bright);
+  font-weight: 700;
+}
+
+/* Confirm Play Bar & Quick Bid Chips */
+.confirm-play-bar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  animation: confirmSlide 0.18s ease both;
+}
+
+@keyframes confirmSlide {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.quick-bid-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  justify-content: center;
+}
+
+.quick-bid-chip {
+  padding: 5px 11px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 800;
+  background: rgba(251, 243, 223, 0.09);
+  border: 1px solid rgba(232, 190, 87, 0.28);
+  color: var(--kasavu-cream);
+}
+
+.quick-bid-chip.active {
+  background: rgba(232, 190, 87, 0.24);
+  border-color: var(--kasavu-gold-bright);
+  color: var(--kasavu-gold-bright);
+}
+
+/* QR Invite Hero Card on Home Screen */
+.qr-invite-hero {
+  background: linear-gradient(135deg, rgba(111, 29, 40, 0.78), rgba(28, 19, 13, 0.92));
+  border: 2px solid var(--kasavu-gold);
+  border-radius: var(--radius);
+  padding: 18px;
+  box-shadow: 0 16px 38px rgba(0, 0, 0, 0.5), 0 0 24px rgba(232, 190, 87, 0.22);
+}
+
+/* Celebratory Marigold & Kasavu Gold Petals on Match Victory */
+.confetti-layer {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.confetti-petal {
+  position: absolute;
+  top: -16px;
+  left: var(--x, 50%);
+  width: 10px;
+  height: 14px;
+  border-radius: 50% 50% 50% 0;
+  background: var(--hue, #f8da82);
+  opacity: 0.9;
+  animation: petalFall var(--dur, 2.8s) linear var(--delay, 0s) infinite;
+}
+
+@keyframes petalFall {
+  0% { transform: translateY(-10px) rotate(0deg); opacity: 0; }
+  12% { opacity: 0.95; }
+  100% { transform: translateY(105dvh) rotate(420deg); opacity: 0.2; }
+}

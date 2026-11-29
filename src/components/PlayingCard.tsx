@@ -7,9 +7,11 @@ interface PlayingCardProps {
   faceDown?: boolean;
   size?: 'md' | 'sm' | 'xs';
   playable?: boolean;
+  selected?: boolean;
   disabled?: boolean;
   isTrump?: boolean;
   isWinner?: boolean;
+  flipReveal?: boolean;
   showPoints?: boolean;
   onClick?: () => void;
   title?: string;
@@ -20,9 +22,11 @@ export const PlayingCard: React.FC<PlayingCardProps> = ({
   faceDown = false,
   size = 'md',
   playable = false,
+  selected = false,
   disabled = false,
   isTrump = false,
   isWinner = false,
+  flipReveal = false,
   showPoints = true,
   onClick,
   title,
@@ -50,8 +54,10 @@ export const PlayingCard: React.FC<PlayingCardProps> = ({
     sizeClass,
     colorClass,
     playable ? 'playable' : '',
+    selected ? 'selected' : '',
     disabled ? 'disabled' : '',
     isWinner ? 'winner-glow' : '',
+    flipReveal ? 'trump-flip-in' : '',
   ]
     .filter(Boolean)
     .join(' ');
@@ -64,7 +70,8 @@ export const PlayingCard: React.FC<PlayingCardProps> = ({
       className={classes}
       onClick={playable ? onClick : undefined}
       title={title ?? `${card.rank}${symbol}${pts > 0 ? ` (${pts} pt${pts > 1 ? 's' : ''})` : ''}`}
-      aria-label={`${card.rank} of ${card.suit}`}
+      aria-label={`${card.rank} of ${card.suit}${selected ? ', selected — tap again to play' : ''}`}
+      aria-pressed={playable ? selected : undefined}
     >
       <div className="pcard-corner">
         <span className="pcard-rank">{card.rank}</span>
@@ -76,6 +83,13 @@ export const PlayingCard: React.FC<PlayingCardProps> = ({
       )}
 
       <div className="pcard-center">{symbol}</div>
+
+      {size === 'md' && (
+        <div className="pcard-corner pcard-corner-br" aria-hidden="true">
+          <span className="pcard-rank">{card.rank}</span>
+          <span className="pcard-suit-sm">{symbol}</span>
+        </div>
+      )}
 
       {isTrump && (
         <span className="pcard-trump-tag" title="Trump suit">

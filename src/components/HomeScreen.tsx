@@ -93,6 +93,47 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         </div>
       </div>
 
+      {initialRoomCode && (
+        <section className="qr-invite-hero stack">
+          <div className="row-inline" style={{ justifyContent: 'space-between', flexWrap: 'wrap' }}>
+            <div>
+              <div style={{ fontSize: '0.74rem', fontWeight: 800, color: 'var(--kasavu-gold-bright)', letterSpacing: '0.08em' }}>
+                QR TABLE INVITE
+              </div>
+              <h2 style={{ margin: '3px 0 0', fontFamily: 'Georgia, serif', fontSize: '1.25rem' }}>
+                Join Veranda Table <span className="room-code-badge" style={{ marginLeft: 6 }}>{initialRoomCode}</span>
+              </h2>
+            </div>
+          </div>
+
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              onJoinWifiRoom(initialRoomCode);
+            }}
+            className="row-inline"
+            style={{ flexWrap: 'wrap' }}
+          >
+            <input
+              className="text-input"
+              style={{ flex: 1, minWidth: 180 }}
+              maxLength={18}
+              placeholder="Enter your name (e.g. Achu, Meenu)..."
+              value={playerName}
+              onChange={(e) => onChangePlayerName(e.target.value)}
+              autoFocus
+            />
+            <button
+              type="submit"
+              className="btn btn-primary"
+              disabled={!wsConnected}
+            >
+              Join Table {initialRoomCode}
+            </button>
+          </form>
+        </section>
+      )}
+
       <div className="home-grid">
         {/* Left: Wi-Fi Room Host & Join */}
         <section className="panel stack">

@@ -129,6 +129,7 @@ export const App: React.FC = () => {
         <TwentyEightTable
           view={wifi.gameView}
           roomCode={wifi.room.roomCode}
+          joinUrl={wifi.joinUrl}
           isHost={wifi.playerId !== null && wifi.room.hostPlayerId === wifi.playerId}
           emotesBySeat={wifi.emotesBySeat}
           onAction={wifi.sendAction}
