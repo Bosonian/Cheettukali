@@ -22,7 +22,6 @@ interface HomeScreenProps {
   isFullscreen: boolean;
   mobilePlatform: MobilePlatform;
   isStandalone: boolean;
-  hasNativeInstallPrompt: boolean;
   onToggleFullscreen: () => void;
   onChangeLocale: (locale: RegionLocale) => void;
   onOpenInstallGuide: (tab?: 'android' | 'ios') => void;
@@ -100,7 +99,6 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   isFullscreen,
   mobilePlatform,
   isStandalone,
-  hasNativeInstallPrompt,
   onToggleFullscreen,
   onChangeLocale,
   onOpenInstallGuide,
@@ -229,16 +227,17 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
               type="button"
               className="clean-app-btn"
               onClick={() => onOpenInstallGuide(mobilePlatform === 'ios' ? 'ios' : 'android')}
-              title="Install Turup Web App for full-screen & offline play"
+              title="Install Turup Web App (no Play Store or App Store needed)"
             >
+              <span className="install-live-dot" aria-hidden="true" />
               <svg
                 className="install-arrow-svg"
-                width="14"
-                height="14"
+                width="13"
+                height="13"
                 viewBox="0 0 24 24"
                 fill="none"
                 stroke="currentColor"
-                strokeWidth="2.6"
+                strokeWidth="2.8"
                 strokeLinecap="round"
                 strokeLinejoin="round"
                 aria-hidden="true"
@@ -247,7 +246,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                 <path d="m7 11 5 5 5-5" />
                 <path d="M5 20h14" />
               </svg>
-              <span>{mobilePlatform === 'ios' ? 'Get App' : hasNativeInstallPrompt ? 'Install App' : 'Get App'}</span>
+              <span>Install App</span>
             </button>
           )}
         </div>
@@ -502,52 +501,6 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         )}
       </section>
 
-      {/* Sleek 1-Row App Install Strip (opens Web App Explainer first) */}
-      {!isStandalone && (
-        <button
-          type="button"
-          className="clean-install-strip"
-          onClick={() => onOpenInstallGuide(mobilePlatform === 'ios' ? 'ios' : 'android')}
-        >
-          <span className="clean-install-strip-left">
-            <img
-              src="/icons/icon-192.png"
-              alt=""
-              className="clean-install-mini-icon"
-              width={36}
-              height={36}
-            />
-            <span className="clean-install-strip-copy">
-              <strong>
-                {mobilePlatform === 'ios'
-                  ? 'Add Turup Web App to iPhone'
-                  : 'Install Turup Web App'}
-              </strong>
-              <span>No Play Store or App Store • Bridges iPhone &amp; Android friends</span>
-            </span>
-          </span>
-          <span className="clean-install-strip-cta">
-            <svg
-              className="install-arrow-svg"
-              width="13"
-              height="13"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2.7"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              aria-hidden="true"
-            >
-              <path d="M12 3v12" />
-              <path d="m7 11 5 5 5-5" />
-              <path d="M5 20h14" />
-            </svg>
-            <span>{mobilePlatform === 'ios' ? 'Add' : 'Install'}</span>
-          </span>
-        </button>
-      )}
-
       {/* Active Open Rooms (only shown if at least 1 live room exists) */}
       {openRooms.length > 0 && (
         <section className="panel stack">
@@ -602,18 +555,9 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
 
       <AdSlot placement="home" />
 
-      {/* Clean Minimal Footer with App Install, Share, Privacy & Crawlable SEO Guides */}
+      {/* Clean Minimal Footer with Share, Privacy & Crawlable SEO Guides */}
       <footer className="clean-footer">
         <div className="clean-footer-actions">
-          {!isStandalone && (
-            <button
-              type="button"
-              className="clean-footer-pill"
-              onClick={() => onOpenInstallGuide(mobilePlatform === 'ios' ? 'ios' : 'android')}
-            >
-              📲 Install on Android / iPhone
-            </button>
-          )}
           <button
             type="button"
             className="clean-footer-pill"

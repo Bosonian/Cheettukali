@@ -451,7 +451,6 @@ export const App: React.FC = () => {
           isFullscreen={fullscreen.isFullscreen}
           mobilePlatform={pwa.platform}
           isStandalone={pwa.isStandalone}
-          hasNativeInstallPrompt={pwa.hasNativePrompt}
           onToggleFullscreen={handleToggleFullscreen}
           onChangeLocale={handleLocaleChange}
           onOpenInstallGuide={pwa.openInstallGuide}
