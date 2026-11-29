@@ -25,7 +25,6 @@ interface HomeScreenProps {
   hasNativeInstallPrompt: boolean;
   onToggleFullscreen: () => void;
   onChangeLocale: (locale: RegionLocale) => void;
-  onInstallPwa: () => void;
   onOpenInstallGuide: (tab?: 'android' | 'ios') => void;
   onOpenCookieSettings: () => void;
   onChangePlayerName: (name: string) => void;
@@ -104,7 +103,6 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   hasNativeInstallPrompt,
   onToggleFullscreen,
   onChangeLocale,
-  onInstallPwa,
   onOpenInstallGuide,
   onOpenCookieSettings,
   onChangePlayerName,
@@ -230,8 +228,8 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             <button
               type="button"
               className="clean-app-btn"
-              onClick={mobilePlatform === 'ios' ? () => onOpenInstallGuide('ios') : onInstallPwa}
-              title="Install Turup App for full-screen & offline play"
+              onClick={() => onOpenInstallGuide(mobilePlatform === 'ios' ? 'ios' : 'android')}
+              title="Install Turup Web App for full-screen & offline play"
             >
               <svg
                 className="install-arrow-svg"
@@ -504,12 +502,12 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         )}
       </section>
 
-      {/* Sleek 1-Row App Install Strip (hidden once installed) */}
+      {/* Sleek 1-Row App Install Strip (opens Web App Explainer first) */}
       {!isStandalone && (
         <button
           type="button"
           className="clean-install-strip"
-          onClick={mobilePlatform === 'ios' ? () => onOpenInstallGuide('ios') : onInstallPwa}
+          onClick={() => onOpenInstallGuide(mobilePlatform === 'ios' ? 'ios' : 'android')}
         >
           <span className="clean-install-strip-left">
             <img

@@ -97,6 +97,16 @@ export const InstallAppModal: React.FC<InstallAppModalProps> = ({
             the Turup icon on your home screen, runs in full screen, and{' '}
             <strong>bridges iPhone &amp; Android friends at the exact same card table</strong>.
           </p>
+          {hasNativePrompt && (
+            <button
+              type="button"
+              className="btn btn-primary"
+              style={{ width: '100%', marginTop: 6 }}
+              onClick={onTriggerNativeInstall}
+            >
+              Install Turup Web App Now (1 Tap)
+            </button>
+          )}
         </div>
 
         <div className="install-platform-tabs" role="tablist" aria-label="Choose phone type">
@@ -124,22 +134,6 @@ export const InstallAppModal: React.FC<InstallAppModalProps> = ({
 
         {tab === 'android' ? (
           <div className="stack" style={{ gap: 12 }}>
-            {hasNativePrompt && (
-              <div className="install-quick-cta">
-                <div style={{ fontSize: '0.84rem', color: 'var(--kasavu-cream)' }}>
-                  Your browser supports <strong>1-tap instant install</strong>!
-                </div>
-                <button
-                  type="button"
-                  className="btn btn-primary"
-                  style={{ width: '100%' }}
-                  onClick={onTriggerNativeInstall}
-                >
-                  📲 Install Turup Now (1 Tap)
-                </button>
-              </div>
-            )}
-
             {isInApp && (
               <div className="install-browser-tip">
                 <strong>Opened inside WhatsApp / Instagram?</strong> Tap the top-right menu (⋮) and pick{' '}

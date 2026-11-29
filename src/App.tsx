@@ -454,7 +454,6 @@ export const App: React.FC = () => {
           hasNativeInstallPrompt={pwa.hasNativePrompt}
           onToggleFullscreen={handleToggleFullscreen}
           onChangeLocale={handleLocaleChange}
-          onInstallPwa={() => void pwa.triggerInstall()}
           onOpenInstallGuide={pwa.openInstallGuide}
           onOpenCookieSettings={() => setShowConsentModal(true)}
           onChangePlayerName={handleNameChange}
