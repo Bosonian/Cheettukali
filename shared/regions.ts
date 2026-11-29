@@ -44,7 +44,7 @@ export const REGION_PROFILES: Record<RegionLocale, RegionProfile> = {
     welcomeLine:
       'Play 28, 29, Bhabhi (Donkey), Callbreak & 56 with friends on Wi-Fi/4G or solo vs AI — zero downloads!',
     regionHint: 'All India',
-    featuredOrder: ['twenty-eight', 'donkey', 'callbreak', 'twenty-nine', 'fifty-six'],
+    featuredOrder: ['twenty-eight', 'rummy', 'donkey', 'callbreak', 'twenty-nine', 'fifty-six'],
     whispers: [
       'What a play! 🔥',
       'Saadhanam kayyilundo? 🃏',
@@ -79,6 +79,11 @@ export const REGION_PROFILES: Record<RegionLocale, RegionProfile> = {
         shortName: '56',
         tagline: '6-player 3v3 double-deck high-stakes partnership classic',
       },
+      rummy: {
+        name: 'Indian Rummy (13-Card)',
+        shortName: 'Rummy',
+        tagline: '2–6 player free social Rummy — Pure Sequence, Jokers & zero real money',
+      },
     },
     ui: {
       hostPrefix: 'Host',
@@ -101,7 +106,7 @@ export const REGION_PROFILES: Record<RegionLocale, RegionProfile> = {
     welcomeLine:
       'ചായയും കുടിച്ച് ഉമ്മറത്ത് ഇരുന്ന് 28, കഴുത, 56 കളിക്കാം — സ്വന്തം ഫോണിൽ പ്രൈവറ്റ് കാർഡുകൾ!',
     regionHint: 'Kerala',
-    featuredOrder: ['twenty-eight', 'donkey', 'fifty-six', 'twenty-nine', 'callbreak'],
+    featuredOrder: ['twenty-eight', 'rummy', 'donkey', 'fifty-six', 'twenty-nine', 'callbreak'],
     whispers: [
       'Saadhanam kayyilundo? 🃏',
       'Pavanayi shavamayi! 💀',
@@ -138,6 +143,11 @@ export const REGION_PROFILES: Record<RegionLocale, RegionProfile> = {
         shortName: 'Callbreak',
         tagline: 'സ്പേഡ്സ് തുറുപ്പായ 4-പ്ലെയർ ട്രിക്ക് കളി',
       },
+      rummy: {
+        name: 'Rummy • റമ്മി (13-Card)',
+        shortName: 'Rummy',
+        tagline: '2–6 പേർക്കുള്ള ക്ലാസിക് 13-കാർഡ് ഇന്ത്യൻ റമ്മി (പ്യുവർ സീക്വൻസ് & ജോക്കർ)',
+      },
     },
     ui: {
       hostPrefix: 'Host',
@@ -160,7 +170,7 @@ export const REGION_PROFILES: Record<RegionLocale, RegionProfile> = {
     welcomeLine:
       'चाय के साथ दोस्तों और परिवार संग भाभी (ठुल्ला), कॉल ब्रेक, 29 और 28 खेलें — बिना डाउनलोड!',
     regionHint: 'North & Central India',
-    featuredOrder: ['donkey', 'callbreak', 'twenty-nine', 'twenty-eight', 'fifty-six'],
+    featuredOrder: ['rummy', 'donkey', 'callbreak', 'twenty-nine', 'twenty-eight', 'fifty-six'],
     whispers: [
       'Kya baat hai! 🔥',
       'Picture abhi baaki hai! 😎',
@@ -195,6 +205,11 @@ export const REGION_PROFILES: Record<RegionLocale, RegionProfile> = {
         shortName: '56',
         tagline: '6 खिलाड़ियों का डबल-डेक 3v3 टीम मुकाबला',
       },
+      rummy: {
+        name: 'Indian Rummy • रम्मी (13-Card)',
+        shortName: 'Rummy',
+        tagline: '2–6 खिलाड़ियों का 100% फ्री 13-पत्ते वाला भारतीय रम्मी',
+      },
     },
     ui: {
       hostPrefix: 'बनाएँ',
@@ -217,7 +232,7 @@ export const REGION_PROFILES: Record<RegionLocale, RegionProfile> = {
     welcomeLine:
       'আড্ডা আর চায়ের সাথে খেলুন ২৯ (Twenty-Nine), গাধা, কলব্রেক ও ২৮ — কোনো অ্যাপ ডাউনলোড ছাড়াই!',
     regionHint: 'West Bengal & East',
-    featuredOrder: ['twenty-nine', 'donkey', 'callbreak', 'twenty-eight', 'fifty-six'],
+    featuredOrder: ['twenty-nine', 'rummy', 'donkey', 'callbreak', 'twenty-eight', 'fifty-six'],
     whispers: [
       'Khela hobe! 🏆',
       'Darun khela! 🔥',
@@ -252,6 +267,11 @@ export const REGION_PROFILES: Record<RegionLocale, RegionProfile> = {
         shortName: '56',
         tagline: '৬ জনের ডাবল-ডেক ৩ বনাম ৩ তুরুপ লড়াই',
       },
+      rummy: {
+        name: 'Indian Rummy • রামি (13-Card)',
+        shortName: 'Rummy',
+        tagline: '২–৬ জনের ক্লাসিক ১৩-তাসের ইন্ডিয়ান রামি (ফ্রি ও নো-ক্যাশ)',
+      },
     },
     ui: {
       hostPrefix: 'শুরু করুন',
@@ -274,7 +294,7 @@ export const REGION_PROFILES: Record<RegionLocale, RegionProfile> = {
     welcomeLine:
       'நண்பர்களுடன் 28, கழுதை, 56 மற்றும் கால்பிரேக் விளையாடுங்கள் — எந்த பதிவிறக்கமும் இன்றி!',
     regionHint: 'Tamil Nadu',
-    featuredOrder: ['twenty-eight', 'donkey', 'fifty-six', 'callbreak', 'twenty-nine'],
+    featuredOrder: ['rummy', 'twenty-eight', 'donkey', 'fifty-six', 'callbreak', 'twenty-nine'],
     whispers: [
       'Mass da! 🔥',
       'Kalakkitta! 👏',
@@ -309,6 +329,11 @@ export const REGION_PROFILES: Record<RegionLocale, RegionProfile> = {
         shortName: '29',
         tagline: 'கடைசி கைக்கு +1 புள்ளி கொண்ட 29 ஆட்டம்',
       },
+      rummy: {
+        name: 'Rummy • ரம்மி (13-Card)',
+        shortName: 'Rummy',
+        tagline: '2–6 பேர் விளையாடும் இலவச 13-சீட்டு இந்தியன் ரம்மி',
+      },
     },
     ui: {
       hostPrefix: 'தொடங்கு',
@@ -331,7 +356,7 @@ export const REGION_PROFILES: Record<RegionLocale, RegionProfile> = {
     welcomeLine:
       'స్నేహితులతో గాడిద (Donkey), 28, కాల్‌బ్రేక్ & 56 ఆడండి — ఫోన్‌లోనే ప్రైవేట్ కార్డ్స్!',
     regionHint: 'Telangana & AP',
-    featuredOrder: ['donkey', 'twenty-eight', 'callbreak', 'twenty-nine', 'fifty-six'],
+    featuredOrder: ['rummy', 'donkey', 'twenty-eight', 'callbreak', 'twenty-nine', 'fifty-six'],
     whispers: [
       'Mass ra! 🔥',
       'Thaggede le! 😎',
@@ -366,6 +391,11 @@ export const REGION_PROFILES: Record<RegionLocale, RegionProfile> = {
         shortName: '56',
         tagline: '6 మంది ఆడే డబుల్-డెక్ 3v3 గేమ్',
       },
+      rummy: {
+        name: 'Indian Rummy • రమ్మీ (13-Card)',
+        shortName: 'Rummy',
+        tagline: '2–6 మంది ఆడే ఫ్రీ 13-కార్డ్ ఇండియన్ రమ్మీ (ప్యూర్ సీక్వెన్స్ & జోకర్)',
+      },
     },
     ui: {
       hostPrefix: 'హోస్ట్',
@@ -388,7 +418,7 @@ export const REGION_PROFILES: Record<RegionLocale, RegionProfile> = {
     welcomeLine:
       'ಗೆಳೆಯರ ಜೊತೆ 28, ಕತ್ತೆ (Donkey), 56 ಮತ್ತು ಕಾಲ್‌ಬ್ರೇಕ್ ಆಡಿ — ಯಾವುದೇ ಡೌನ್‌ಲೋಡ್ ಇಲ್ಲದೆ!',
     regionHint: 'Karnataka',
-    featuredOrder: ['twenty-eight', 'donkey', 'fifty-six', 'callbreak', 'twenty-nine'],
+    featuredOrder: ['rummy', 'twenty-eight', 'donkey', 'fifty-six', 'callbreak', 'twenty-nine'],
     whispers: [
       'Sakkath! 🔥',
       'Bombat aata! 😎',
@@ -422,6 +452,11 @@ export const REGION_PROFILES: Record<RegionLocale, RegionProfile> = {
         name: '29 (Twenty-Nine)',
         shortName: '29',
         tagline: 'ಕೊನೆಯ ಟ್ರಿಕ್‌ಗೆ +1 ಅಂಕದ 29 ಆಟ',
+      },
+      rummy: {
+        name: 'Indian Rummy • ರಮ್ಮಿ (13-Card)',
+        shortName: 'Rummy',
+        tagline: '2–6 ಆಟಗಾರರ ಉಚಿತ 13-ಕಾರ್ಡ್ ಇಂಡಿಯನ್ ರಮ್ಮಿ',
       },
     },
     ui: {

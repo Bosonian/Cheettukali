@@ -28,6 +28,7 @@ export function useRegionLocale() {
     return fromPhone ?? 'en';
   });
   const [detectedRegion, setDetectedRegion] = useState<string | null>(null);
+  const [detectedCountry, setDetectedCountry] = useState<string | null>(null);
 
   useEffect(() => {
     // Only auto-apply IP geo suggestion if the user hasn't manually picked a language
@@ -36,13 +37,22 @@ export function useRegionLocale() {
 
     fetch('/api/geo')
       .then((r) => (r.ok ? r.json() : null))
-      .then((data: { region?: string | null; suggestedLocale?: RegionLocale | null } | null) => {
-        if (cancelled || !data) return;
-        if (data.region) setDetectedRegion(data.region);
-        if (!alreadySaved && data.suggestedLocale && data.suggestedLocale in REGION_PROFILES) {
-          setLocaleState(data.suggestedLocale);
+      .then(
+        (
+          data: {
+            country?: string | null;
+            region?: string | null;
+            suggestedLocale?: RegionLocale | null;
+          } | null
+        ) => {
+          if (cancelled || !data) return;
+          if (data.country) setDetectedCountry(data.country);
+          if (data.region) setDetectedRegion(data.region);
+          if (!alreadySaved && data.suggestedLocale && data.suggestedLocale in REGION_PROFILES) {
+            setLocaleState(data.suggestedLocale);
+          }
         }
-      })
+      )
       .catch(() => {
         // Offline — phone language / English fallback already active
       });
@@ -63,5 +73,5 @@ export function useRegionLocale() {
 
   const profile: RegionProfile = REGION_PROFILES[locale];
 
-  return { locale, profile, detectedRegion, setLocale };
+  return { locale, profile, detectedRegion, detectedCountry, setLocale };
 }

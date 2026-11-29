@@ -27,6 +27,8 @@ export function isAdSenseEnabled(): boolean {
   return ADSENSE_CONFIG.client.startsWith('ca-pub-');
 }
 
+import { getSavedConsent } from '../utils/consent.js';
+
 let scriptLoaded = false;
 
 export function ensureAdSenseScript(): void {
@@ -34,6 +36,12 @@ export function ensureAdSenseScript(): void {
   if (document.querySelector('script[data-turup-adsense="true"]')) {
     scriptLoaded = true;
     return;
+  }
+  const saved = getSavedConsent();
+  const win = window as Window & { adsbygoogle?: Array<Record<string, unknown>> & { requestNonPersonalizedAds?: number } };
+  win.adsbygoogle = win.adsbygoogle || [];
+  if (saved && !saved.ads) {
+    win.adsbygoogle.requestNonPersonalizedAds = 1;
   }
   const script = document.createElement('script');
   script.async = true;

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'turup-pwa-v16';
+const CACHE_NAME = 'turup-pwa-v17';
 const APP_SHELL = [
   '/',
   '/index.html',
@@ -40,7 +40,9 @@ self.addEventListener('fetch', (event) => {
     url.pathname === '/ads.txt' ||
     url.pathname === '/robots.txt' ||
     url.pathname === '/sitemap.xml' ||
+    url.pathname === '/privacy' ||
     url.pathname === '/privacy.html' ||
+    url.pathname === '/about' ||
     url.pathname === '/about.html'
   ) {
     return;

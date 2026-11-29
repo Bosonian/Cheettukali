@@ -78,11 +78,16 @@ export function detectDevicePlatform(): 'android_pwa' | 'ios_pwa' | 'android_web
   return isStandalone ? 'desktop_pwa' : 'desktop_web';
 }
 
+import { applyGoogleConsentDefault } from './consent.js';
+
 let initialized = false;
 
-export function initAnalytics(): void {
+export function initAnalytics(requiresExplicitConsent = true): void {
   if (initialized || typeof window === 'undefined' || typeof document === 'undefined') return;
   initialized = true;
+
+  // Set Google Consent Mode v2 default BEFORE gtag config/script runs
+  applyGoogleConsentDefault(requiresExplicitConsent);
 
   const gaId = getGaMeasurementId();
   if (gaId) {

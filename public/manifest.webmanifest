@@ -45,6 +45,12 @@
       "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }]
     },
     {
+      "name": "Play Indian Rummy (13-Card)",
+      "short_name": "Rummy",
+      "url": "/?game=rummy&source=shortcut",
+      "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }]
+    },
+    {
       "name": "Play Callbreak (Lakdi)",
       "short_name": "Callbreak",
       "url": "/?game=callbreak&source=shortcut",
@@ -54,12 +60,6 @@
       "name": "Play Bhabhi / Donkey",
       "short_name": "Bhabhi",
       "url": "/?game=bhabhi&source=shortcut",
-      "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }]
-    },
-    {
-      "name": "Play 29 (Twenty-Nine)",
-      "short_name": "Play 29",
-      "url": "/?game=29&source=shortcut",
       "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }]
     }
   ]

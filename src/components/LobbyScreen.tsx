@@ -60,6 +60,8 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
   const humanCount = room.seats.filter((s) => s.occupantType === 'human').length;
   const emptyCount = room.seats.filter((s) => s.occupantType === 'empty').length;
   const isDonkey = room.gameId === 'donkey';
+  const isRummy = room.gameId === 'rummy';
+  const isFfa = isDonkey || isRummy || room.gameId === 'callbreak';
   const isFourSeatTeam =
     (room.gameId === 'twenty-eight' || room.gameId === 'twenty-nine') && room.seats.length === 4;
 
@@ -69,14 +71,14 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
 
   const renderSeatCard = (slot: RoomSeatSlot, posClass = '') => {
     const isMe = mySeat === slot.seat;
-    const teamColor = isDonkey
+    const teamColor = isFfa
       ? 'var(--kasavu-gold-bright)'
       : slot.team === 0
         ? 'var(--team-a)'
         : 'var(--team-b)';
     const seatHeader = isFourSeatTeam
       ? FOUR_SEAT_DIRECTIONS[slot.seat]?.label ?? `Seat ${slot.seat + 1}`
-      : isDonkey || room.gameId === 'callbreak'
+      : isFfa
         ? `Spot ${slot.seat + 1}`
         : `Seat ${slot.seat + 1} • ${slot.team === 0 ? 'Team A' : 'Team B'}`;
 
@@ -85,7 +87,7 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
     return (
       <div
         key={slot.seat}
-        className={`seat-card ${!isDonkey ? `team-${slot.team}` : ''} ${posClass} ${isMe ? 'is-me' : ''} ${
+        className={`seat-card ${!isFfa ? `team-${slot.team}` : ''} ${posClass} ${isMe ? 'is-me' : ''} ${
           isSwapSource ? 'is-swap-source' : ''
         }`}
       >
@@ -175,13 +177,15 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
               {shortLabel} Table <span className="room-code-badge" style={{ marginLeft: 8 }}>{room.roomCode}</span>
             </h1>
             <p className="brand-subtitle">
-              {isDonkey
-                ? `Free-for-all ${shortLabel} • Invite 3–6 friends or fill open spots with AI bots`
-                : room.gameId === 'callbreak'
-                  ? '4-Player Free-for-All Spades Trump • Invite friends or fill with AI bots'
-                  : room.gameId === 'fifty-six'
-                    ? '3v3 Alternating Partnerships (Seats 1,3,5 vs 2,4,6) • Tap any open seat'
-                    : 'Opposite players are partners • Tap any open spot on the mat to team up'}
+              {isRummy
+                ? 'Free 13-Card Indian Rummy (2–6 Players) • Invite friends or add AI bots'
+                : isDonkey
+                  ? `Free-for-all ${shortLabel} • Invite 3–6 friends or fill open spots with AI bots`
+                  : room.gameId === 'callbreak'
+                    ? '4-Player Free-for-All Spades Trump • Invite friends or fill with AI bots'
+                    : room.gameId === 'fifty-six'
+                      ? '3v3 Alternating Partnerships (Seats 1,3,5 vs 2,4,6) • Tap any open seat'
+                      : 'Opposite players are partners • Tap any open spot on the mat to team up'}
             </p>
           </div>
         </div>
@@ -260,10 +264,10 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
           )}
 
           <div className="row-inline" style={{ justifyContent: 'space-between', flexWrap: 'wrap', paddingTop: 6 }}>
-            {isDonkey ? (
+            {isDonkey || isRummy ? (
               <div className="row-inline" style={{ gap: 6, flexWrap: 'wrap' }}>
                 <span className="muted">Table Size:</span>
-                {[3, 4, 5, 6].map((cnt) => (
+                {(isRummy ? [2, 3, 4, 5, 6] : [3, 4, 5, 6]).map((cnt) => (
                   <button
                     key={cnt}
                     type="button"
@@ -275,6 +279,10 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
                   </button>
                 ))}
               </div>
+            ) : room.gameId === 'callbreak' ? (
+              <span className="muted" style={{ fontSize: '0.84rem' }}>
+                5-Round Spades Match • 4 Players
+              </span>
             ) : (
               <div className="row-inline" style={{ gap: 8 }}>
                 <span className="muted">Play to Match Score:</span>

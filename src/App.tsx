@@ -2,12 +2,13 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { AnyGameAction, AnyPlayerView } from '../shared/games/index.js';
 import { RegionLocale } from '../shared/regions.js';
 import { CallbreakTable } from './components/CallbreakTable.js';
+import { ConsentBanner } from './components/ConsentBanner.js';
 import { DonkeyTable } from './components/DonkeyTable.js';
 import { FiftySixTable } from './components/FiftySixTable.js';
 import { HomeScreen } from './components/HomeScreen.js';
 import { InstallAppModal } from './components/InstallAppModal.js';
 import { LobbyScreen } from './components/LobbyScreen.js';
-import { RoyalAmbientLayer } from './components/RoyalAmbientLayer.js';
+import { RummyTable } from './components/RummyTable.js';
 import { RulesModal } from './components/RulesModal.js';
 import { TwentyEightTable } from './components/TwentyEightTable.js';
 import { useFullscreen } from './hooks/useFullscreen.js';
@@ -21,6 +22,13 @@ import {
   trackEvent,
   trackScreenView,
 } from './utils/analytics.js';
+import {
+  CookieConsent,
+  applyGoogleConsentUpdate,
+  getSavedConsent,
+  isEuConsentCountry,
+  saveConsent,
+} from './utils/consent.js';
 
 const NAME_STORAGE_KEY = 'cardtable_player_name';
 
@@ -32,6 +40,9 @@ function getInitialParamsFromUrl(): { roomCode: string; gameId: string | null } 
     const gameMap: Record<string, string> = {
       '28': 'twenty-eight',
       'twenty-eight': 'twenty-eight',
+      rummy: 'rummy',
+      'indian-rummy': 'rummy',
+      '13-card-rummy': 'rummy',
       '29': 'twenty-nine',
       'twenty-nine': 'twenty-nine',
       donkey: 'donkey',
@@ -59,20 +70,52 @@ export const App: React.FC = () => {
   const [rulesGameId, setRulesGameId] = useState<string | null>(null);
   const [toast, setToast] = useState<{ msg: string; isError: boolean } | null>(null);
   const [initialParams] = useState(getInitialParamsFromUrl);
+  const [consent, setConsent] = useState<CookieConsent | null>(() => getSavedConsent());
+  const [showConsentModal, setShowConsentModal] = useState(false);
 
   const region = useRegionLocale();
   const fullscreen = useFullscreen();
   const pwa = usePwaInstall();
+
+  const isEuVisitor = isEuConsentCountry(region.detectedCountry);
+  const shouldShowConsentBanner = showConsentModal || (isEuVisitor && consent === null);
 
   const showToast = useCallback((msg: string, isError = false) => {
     setToast({ msg, isError });
   }, []);
 
   useEffect(() => {
-    initAnalytics();
+    // Default safely to denied until region/consent resolves (Consent Mode v2)
+    initAnalytics(true);
+    const saved = getSavedConsent();
+    if (saved) {
+      applyGoogleConsentUpdate(saved);
+    }
   }, []);
 
-  // Sync regional context to GA4 user properties
+  // Once Cloudflare geo returns non-EU country and no explicit refusal saved, grant analytics/ads defaults
+  useEffect(() => {
+    if (region.detectedCountry && !isEuConsentCountry(region.detectedCountry) && !consent) {
+      applyGoogleConsentUpdate({
+        essential: true,
+        analytics: true,
+        ads: true,
+        updatedAt: Date.now(),
+        version: 1,
+      });
+    }
+  }, [region.detectedCountry, consent]);
+
+  const handleSaveConsent = useCallback(
+    (analytics: boolean, ads: boolean) => {
+      const saved = saveConsent(analytics, ads);
+      setConsent(saved);
+      setShowConsentModal(false);
+      showToast(analytics || ads ? 'Privacy preferences saved.' : 'Essential cookies only.');
+    },
+    [showToast]
+  );
+
   const trackedGeoRef = useRef<string | null>(null);
   useEffect(() => {
     setAnalyticsUserContext({
@@ -90,13 +133,12 @@ export const App: React.FC = () => {
 
   useEffect(() => {
     if (!toast) return;
-    const t = window.setTimeout(() => setToast(null), 3200);
+    const t = window.setTimeout(() => setToast(null), 3000);
     return () => window.clearTimeout(t);
   }, [toast]);
 
   const handleToggleFullscreen = useCallback(() => {
     void fullscreen.toggleFullscreen(() => {
-      // On iPhone Safari, true edge-to-edge full screen is enabled via Add to Home Screen
       pwa.openInstallGuide(pwa.platform === 'ios' ? 'ios' : 'android');
       showToast('Add Turup to your Home Screen for edge-to-edge Full Screen!');
     });
@@ -122,7 +164,6 @@ export const App: React.FC = () => {
   const wifi = useWifiClient(showToast);
   const offline = useOfflineMatch(showToast);
 
-  // Track SPA screen views cleanly for GA4 funnel & retention reports
   const activeScreen: 'home' | 'lobby' | 'table' =
     offline.active && offline.view
       ? 'table'
@@ -154,7 +195,6 @@ export const App: React.FC = () => {
     });
   }, [activeScreen, activeGameId, activeMode, region.profile.locale]);
 
-  // Track round_over & match_over completion milestones across all 5 games
   const activeView: AnyPlayerView | null =
     offline.active && offline.view
       ? offline.view
@@ -227,6 +267,25 @@ export const App: React.FC = () => {
       onLeave: () => void;
     }
   ) => {
+    if (view.gameId === 'rummy') {
+      return (
+        <RummyTable
+          view={view}
+          regionProfile={region.profile}
+          roomCode={props.roomCode}
+          joinUrl={props.joinUrl}
+          isHost={props.isHost}
+          isFullscreen={fullscreen.isFullscreen}
+          onToggleFullscreen={handleToggleFullscreen}
+          emotesBySeat={props.emotesBySeat}
+          onAction={props.onAction}
+          onSendEmote={props.onSendEmote}
+          onReturnToLobby={props.onReturnToLobby}
+          onLeave={props.onLeave}
+          onShowRules={() => openRules('rummy')}
+        />
+      );
+    }
     if (view.gameId === 'donkey') {
       return (
         <DonkeyTable
@@ -308,11 +367,9 @@ export const App: React.FC = () => {
   return (
     <div className={`app-shell ${isInTable ? 'app-shell-table' : ''} ${fullscreen.isFullscreen ? 'is-fullscreen' : ''}`}>
       <div className="kasavu-ribbon" aria-hidden="true" />
-      {!isInTable && <RoyalAmbientLayer />}
       {wifi.room && !wifi.wsConnected && (
         <div className="reconnect-strip" role="status">
-          Reconnecting to Room <strong>{wifi.room.roomCode}</strong>… (If your tab reloads, rejoin with code{' '}
-          <strong>{wifi.room.roomCode}</strong>)
+          Reconnecting to Room <strong>{wifi.room.roomCode}</strong>…
         </div>
       )}
       {offline.active && offline.view ? (
@@ -395,12 +452,11 @@ export const App: React.FC = () => {
           mobilePlatform={pwa.platform}
           isStandalone={pwa.isStandalone}
           hasNativeInstallPrompt={pwa.hasNativePrompt}
-          shouldShowInstallBanner={pwa.shouldShowBanner}
           onToggleFullscreen={handleToggleFullscreen}
           onChangeLocale={handleLocaleChange}
           onInstallPwa={() => void pwa.triggerInstall()}
           onOpenInstallGuide={pwa.openInstallGuide}
-          onDismissInstallBanner={pwa.dismissBanner}
+          onOpenCookieSettings={() => setShowConsentModal(true)}
           onChangePlayerName={handleNameChange}
           onCreateWifiRoom={(gameId) => {
             trackEvent('turup_room_created', { game_id: gameId, locale: region.profile.locale });
@@ -440,6 +496,17 @@ export const App: React.FC = () => {
           hasNativePrompt={pwa.hasNativePrompt}
           onTriggerNativeInstall={() => void pwa.triggerInstall()}
           onClose={pwa.closeInstallGuide}
+        />
+      )}
+
+      {shouldShowConsentBanner && !isInTable && (
+        <ConsentBanner
+          isEuVisitor={isEuVisitor}
+          initialConsent={consent}
+          onAcceptAll={() => handleSaveConsent(true, true)}
+          onEssentialOnly={() => handleSaveConsent(false, false)}
+          onSaveCustom={(a, ad) => handleSaveConsent(a, ad)}
+          onClose={() => setShowConsentModal(false)}
         />
       )}
 

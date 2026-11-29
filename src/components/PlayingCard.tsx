@@ -11,6 +11,8 @@ interface PlayingCardProps {
   disabled?: boolean;
   isTrump?: boolean;
   isWinner?: boolean;
+  isPrintedJoker?: boolean;
+  isWildJoker?: boolean;
   flipReveal?: boolean;
   showPoints?: boolean;
   onClick?: () => void;
@@ -26,6 +28,8 @@ export const PlayingCard: React.FC<PlayingCardProps> = ({
   disabled = false,
   isTrump = false,
   isWinner = false,
+  isPrintedJoker = false,
+  isWildJoker = false,
   flipReveal = false,
   showPoints = true,
   onClick,
@@ -45,9 +49,14 @@ export const PlayingCard: React.FC<PlayingCardProps> = ({
     );
   }
 
-  const colorClass = SUIT_COLOR[card.suit] === 'red' ? 'suit-red' : 'suit-black';
-  const symbol = SUIT_SYMBOL[card.suit];
-  const pts = getCardPoints(card);
+  const colorClass = isPrintedJoker
+    ? 'suit-joker'
+    : SUIT_COLOR[card.suit] === 'red'
+      ? 'suit-red'
+      : 'suit-black';
+  const symbol = isPrintedJoker ? '★' : SUIT_SYMBOL[card.suit];
+  const displayRank = isPrintedJoker ? 'JK' : card.rank;
+  const pts = showPoints ? getCardPoints(card) : 0;
 
   const classes = [
     'pcard',
@@ -57,6 +66,7 @@ export const PlayingCard: React.FC<PlayingCardProps> = ({
     selected ? 'selected' : '',
     disabled ? 'disabled' : '',
     isWinner ? 'winner-glow' : '',
+    isWildJoker || isPrintedJoker ? 'joker-glow' : '',
     flipReveal ? 'trump-flip-in' : '',
   ]
     .filter(Boolean)
@@ -69,31 +79,40 @@ export const PlayingCard: React.FC<PlayingCardProps> = ({
       type={Element === 'button' ? 'button' : undefined}
       className={classes}
       onClick={playable ? onClick : undefined}
-      title={title ?? `${card.rank}${symbol}${pts > 0 ? ` (${pts} pt${pts > 1 ? 's' : ''})` : ''}`}
-      aria-label={`${card.rank} of ${card.suit}${selected ? ', selected — tap again to play' : ''}`}
+      title={
+        title ??
+        (isPrintedJoker
+          ? 'Printed Joker (0 pts)'
+          : `${card.rank}${symbol}${isWildJoker ? ' • Wild Joker' : ''}${pts > 0 ? ` (${pts} pt${pts > 1 ? 's' : ''})` : ''}`)
+      }
+      aria-label={
+        isPrintedJoker
+          ? 'Printed Joker'
+          : `${card.rank} of ${card.suit}${isWildJoker ? ' wild joker' : ''}${selected ? ', selected' : ''}`
+      }
       aria-pressed={playable ? selected : undefined}
     >
       <div className="pcard-corner">
-        <span className="pcard-rank">{card.rank}</span>
+        <span className="pcard-rank">{displayRank}</span>
         <span className="pcard-suit-sm">{symbol}</span>
       </div>
 
-      {showPoints && pts > 0 && size !== 'xs' && (
+      {showPoints && pts > 0 && size !== 'xs' && !isPrintedJoker && (
         <span className="pcard-pts-tag">{pts}p</span>
       )}
 
-      <div className="pcard-center">{symbol}</div>
+      <div className="pcard-center">{isPrintedJoker ? '🃏' : symbol}</div>
 
       {size === 'md' && (
         <div className="pcard-corner pcard-corner-br" aria-hidden="true">
-          <span className="pcard-rank">{card.rank}</span>
+          <span className="pcard-rank">{displayRank}</span>
           <span className="pcard-suit-sm">{symbol}</span>
         </div>
       )}
 
-      {isTrump && (
-        <span className="pcard-trump-tag" title="Trump suit">
-          👑
+      {(isTrump || isWildJoker) && (
+        <span className="pcard-trump-tag" title={isWildJoker ? 'Wild Joker' : 'Trump suit'}>
+          {isWildJoker ? '★' : '👑'}
         </span>
       )}
     </Element>

@@ -21,6 +21,13 @@ import {
   fiftySixGame,
 } from './fiftySix.js';
 import {
+  RUMMY_META,
+  RummyAction,
+  RummyPlayerView,
+  RummyState,
+  rummyGame,
+} from './rummy.js';
+import {
   TWENTY_EIGHT_META,
   TwentyEightAction,
   TwentyEightPlayerView,
@@ -29,13 +36,24 @@ import {
 } from './twentyEight.js';
 import { TWENTY_NINE_META, twentyNineGame } from './twentyNine.js';
 
-export type AnyGameState = TwentyEightState | DonkeyState | FiftySixState | CallbreakState;
-export type AnyGameAction = TwentyEightAction | DonkeyAction | FiftySixAction | CallbreakAction;
+export type AnyGameState =
+  | TwentyEightState
+  | DonkeyState
+  | FiftySixState
+  | CallbreakState
+  | RummyState;
+export type AnyGameAction =
+  | TwentyEightAction
+  | DonkeyAction
+  | FiftySixAction
+  | CallbreakAction
+  | RummyAction;
 export type AnyPlayerView =
   | TwentyEightPlayerView
   | DonkeyPlayerView
   | FiftySixPlayerView
-  | CallbreakPlayerView;
+  | CallbreakPlayerView
+  | RummyPlayerView;
 
 export const GAME_REGISTRY: Record<
   string,
@@ -43,6 +61,7 @@ export const GAME_REGISTRY: Record<
   CardGameDefinition<any, any, any>
 > = {
   'twenty-eight': twentyEightGame,
+  rummy: rummyGame,
   'twenty-nine': twentyNineGame,
   donkey: donkeyGame,
   callbreak: callbreakGame,
@@ -51,6 +70,7 @@ export const GAME_REGISTRY: Record<
 
 export const GAME_CATALOG: CardGameCatalogEntry[] = [
   TWENTY_EIGHT_META,
+  RUMMY_META,
   TWENTY_NINE_META,
   DONKEY_META,
   CALLBREAK_META,
