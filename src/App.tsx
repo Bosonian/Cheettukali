@@ -157,6 +157,12 @@ export const App: React.FC = () => {
   return (
     <div className="app-shell">
       <div className="kasavu-ribbon" aria-hidden="true" />
+      {wifi.room && !wifi.wsConnected && (
+        <div className="reconnect-strip" role="status">
+          Reconnecting to Room <strong>{wifi.room.roomCode}</strong>… (If your tab reloads, rejoin with code{' '}
+          <strong>{wifi.room.roomCode}</strong>)
+        </div>
+      )}
       {offline.active && offline.view ? (
         <>
           {renderActiveGameTable(offline.view, {

@@ -231,6 +231,16 @@ export const DonkeyTable: React.FC<DonkeyTableProps> = ({
           <span className="status-pill" style={{ padding: '4px 9px' }}>
             Thrown: {view.discardedCount}/52
           </span>
+          {roomCode && (
+            <button
+              type="button"
+              className="room-code-mini-pill"
+              onClick={() => setShowTableMenu(true)}
+              title={`Room Code ${roomCode} — tap to view QR or share`}
+            >
+              #{roomCode}
+            </button>
+          )}
         </div>
 
         <div className="header-actions" style={{ gap: 6 }}>

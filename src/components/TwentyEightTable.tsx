@@ -492,6 +492,17 @@ export const TwentyEightTable: React.FC<TwentyEightTableProps> = ({
                 : ''}
             {view.phase === 'playing' ? ` • T${view.trickNumber}/8` : ''}
           </span>
+
+          {roomCode && (
+            <button
+              type="button"
+              className="room-code-mini-pill"
+              onClick={() => setShowTableMenu(true)}
+              title={`Room Code ${roomCode} — tap to view QR or share`}
+            >
+              #{roomCode}
+            </button>
+          )}
         </div>
 
         <div className="header-actions" style={{ gap: 6 }}>

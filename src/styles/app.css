@@ -2024,3 +2024,33 @@ button:disabled {
   box-shadow: 0 0 0 2.5px var(--kasavu-gold-bright), 0 0 22px rgba(248, 218, 130, 0.45);
   background: rgba(111, 29, 40, 0.72);
 }
+
+/* Persistent Room Code Pill & Reconnecting Banner */
+.room-code-mini-pill {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.76rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  padding: 4px 8px;
+  border-radius: 8px;
+  color: var(--kasavu-gold-bright);
+  background: rgba(232, 190, 87, 0.14);
+  border: 1px solid rgba(232, 190, 87, 0.45);
+  transition: background 0.14s ease;
+}
+
+.room-code-mini-pill:hover {
+  background: rgba(232, 190, 87, 0.28);
+}
+
+.reconnect-strip {
+  width: 100%;
+  padding: 6px 12px;
+  text-align: center;
+  font-size: 0.78rem;
+  font-weight: 700;
+  background: rgba(127, 29, 29, 0.94);
+  border-bottom: 1px solid var(--kasavu-gold);
+  color: #fef3c7;
+  z-index: 60;
+}
