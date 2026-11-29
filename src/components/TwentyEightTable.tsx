@@ -11,8 +11,8 @@ import { TABLE_EMOTES, TABLE_WHISPERS } from '../../shared/protocol.js';
 import { useWakeLock } from '../hooks/useWakeLock.js';
 import { EmoteEvent } from '../hooks/useWifiClient.js';
 import { buildMatchResultShareText, openWhatsAppShare } from '../utils/share.js';
+import { COMMUNITY_LINKS } from '../config/community.js';
 import { soundEngine } from '../utils/sound.js';
-import { AdSlot } from './AdSlot.js';
 import { PlayingCard } from './PlayingCard.js';
 import { QrCodeBox } from './QrCodeBox.js';
 
@@ -1174,9 +1174,18 @@ export const TwentyEightTable: React.FC<TwentyEightTableProps> = ({
               )}
             </div>
 
-            <div style={{ marginTop: 12 }}>
-              <AdSlot placement="roundSummary" compact />
-            </div>
+            {COMMUNITY_LINKS.patreon && view.phase === 'match_over' && (
+              <div style={{ marginTop: 14 }}>
+                <a
+                  href={COMMUNITY_LINKS.patreon}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="patreon-quiet-link"
+                >
+                  ☕ Enjoying the veranda? Support Cheettukali on Patreon
+                </a>
+              </div>
+            )}
           </div>
         </div>
       )}

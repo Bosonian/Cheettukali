@@ -2,8 +2,8 @@ import React, { useState } from 'react';
 import { GAME_CATALOG } from '../../shared/games/index.js';
 import { NetworkInfoResponse } from '../../shared/protocol.js';
 import { OpenRoomItem } from '../hooks/useWifiClient.js';
+import { COMMUNITY_LINKS } from '../config/community.js';
 import { openWhatsAppShare } from '../utils/share.js';
-import { AdSlot } from './AdSlot.js';
 import { QrCodeBox } from './QrCodeBox.js';
 
 interface HomeScreenProps {
@@ -379,22 +379,24 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           ))}
         </div>
       </section>
-      <AdSlot placement="home" />
-
       <footer className="site-legal-footer">
-        <span>Cheettukali (ചീട്ടുകളി) • Kerala Veranda Card Room</span>
+        <span>Cheettukali (ചീട്ടുകളി) • Free &amp; Open-Source Card Room</span>
         <div className="site-legal-links">
           <a href="/about.html">About &amp; 28 Guide</a>
           <span>•</span>
-          <a href="/privacy.html">Privacy Policy</a>
+          <a href="/privacy.html">Privacy</a>
           <span>•</span>
-          <a
-            href="https://github.com/Bosonian/Cheettukali"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            GitHub
+          <a href={COMMUNITY_LINKS.github} target="_blank" rel="noopener noreferrer">
+            GitHub (MIT)
           </a>
+          {COMMUNITY_LINKS.patreon && (
+            <>
+              <span>•</span>
+              <a href={COMMUNITY_LINKS.patreon} target="_blank" rel="noopener noreferrer">
+                ☕ Support on Patreon
+              </a>
+            </>
+          )}
         </div>
       </footer>
     </div>

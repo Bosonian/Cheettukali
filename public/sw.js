@@ -1,4 +1,4 @@
-const CACHE_NAME = 'cheettukali-pwa-v5';
+const CACHE_NAME = 'cheettukali-pwa-v6';
 const APP_SHELL = [
   '/',
   '/index.html',
@@ -31,11 +31,10 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
 
-  // Never cache live API, WebSocket, ads.txt, or standalone legal HTML pages
+  // Never cache live API, WebSocket, or standalone legal HTML pages
   if (
     url.pathname.startsWith('/api/') ||
     url.pathname.startsWith('/ws') ||
-    url.pathname === '/ads.txt' ||
     url.pathname === '/privacy.html' ||
     url.pathname === '/about.html'
   ) {

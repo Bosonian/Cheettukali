@@ -1,94 +1,93 @@
-# Cheettukali — Multiplayer Card Game PWA
+# Cheettukali (ചീട്ടുകളി) 🪔♠️
 
-A Progressive Web App (PWA) for playing classic card games with friends on your phones—starting with **28 (Twenty-Eight)** and built on a modular card game engine (`shared/engine.ts`) so more games (56, Spades, 13-Card Rummy, etc.) plug right into the same lobby and multiplayer transport.
+> **Ad-free, open-source Kerala veranda card game PWA** for playing **28 (ഇരുപത്തിയെട്ട്)** and classic card games with cousins and friends—zero downloads, zero sign-ups, private hands on every phone.
 
-Works in **two ways**:
-1. **Cloudflare Workers + Durable Objects (Recommended)**: Free automatic HTTPS so every phone can install Cheettukali as a PWA, scan a QR code, and play with strictly private hands—no laptop/server needed.
-2. **Local Wi-Fi Node Server**: Run locally on a laptop for 100% offline LAN play (plus offline Solo vs AI and 1-device Pass & Play built right into the PWA).
+**Live Table:** [cheettukali.bosdeepak.workers.dev](https://cheettukali.bosdeepak.workers.dev) • **License:** [MIT](LICENSE) • **Contributions Welcome:** [Contributing Guide](CONTRIBUTING.md)
 
 ---
 
-## Features
+## Why Cheettukali?
 
-- **Real-Time Multi-Device Rooms**:
-  - 4-letter room codes, instant QR code invite links, and live table discovery (`/api/rooms`).
-  - Interactive 4-seat lobby so partners sit across from each other (South+North vs East+West).
-  - Auto-reconnect on refresh or phone screen lock; AI bots fill any empty seats.
-- **Authentic 28 (Twenty-Eight) Rules**:
-  - 32-card deck (`J=3, 9=2, A=1, 10=1, K/Q/8/7=0` = 28 points), counter-clockwise turn order.
-  - Two-stage deal (4 cards → bidding 14–28 → hidden face-down trump → 4 more cards), automatic redeal on 4 passes.
-  - Void-suit **Discard** vs **Reveal Trump** with mandatory trump play, exact reveal-timing trick precedence, and strict server-side hand redaction.
-  - Tiered match stakes (`14–19 = 1 pt`, `20–23 = 2 pts`, `24–28 = 3 pts`) and Last Trick viewer.
-- **Installable PWA**:
-  - `manifest.webmanifest`, PNG/SVG icons, and `sw.js` service worker.
+Most mobile card games force every cousin to install a 100 MB app, create accounts, and sit through loud casino popups. **Cheettukali** is built for real family gatherings:
+
+- **5-Second Join on Any Phone**: Share a **WhatsApp invite** or scan the **QR code**—works across iPhone & Android over **Wi-Fi or 4G/5G**, or **100% offline** (Solo vs AI & 1-Device Pass-and-Play).
+- **Strictly Private Hands**: Authoritative server-side redaction ensures no device ever receives another player's hand or the hidden trump card (`തുറുപ്പ്`).
+- **Kerala Tharavadu Veranda Craft**:
+  - Banana-leaf emerald *kora paaya* mat, teakwood rails, and Kasavu cream-and-gold borders.
+  - Switchable **Veranda Atmospheres**: 🪔 *Nilavilakku* Lamp Glow, 🌧️ *Monsoon Rain* (with optional soft synthesized rain hush), or 🌿 Classic.
+  - **Kanakku (`കണക്ക്`) Score Ledger**: Round-by-round veranda notebook with real partner names (e.g., *Achu & Meenu*).
+  - **Cousin Whispers (`💬`)**: Toss classic reactions (`Poli! 🔥`, `Kidu! 👏`, `Sookshicho 👀`, `Chaya break ☕`, `Ente ponno 😅`).
+  - **Mobile-First Touch Safety**: Curved card-fan arc, tap-to-select confirmation, synthesized zero-asset Web Audio card snaps, haptic taps, and automatic screen wake lock.
 
 ---
 
-## Deploying to Cloudflare (Free Tier, ~2 Minutes)
+## Authentic 28 (Twenty-Eight) Rules Included
 
-This repository is pre-configured with [`wrangler.jsonc`](wrangler.jsonc) using **Cloudflare Workers Static Assets + Free-Tier SQLite Durable Objects (`GameHub`)**.
+- **32-card deck** (`J=3, 9=2, A=1, 10=1, K/Q/8/7=0` = 28 points), counter-clockwise play, 2 partnerships (South+North vs East+West).
+- **Two-stage deal**: 4 cards → bidding (14–28, automatic redeal on 4 passes) → hidden face-down trump (`തുറുപ്പ്`) → 4 more cards.
+- **Hidden Trump & Reveal Timing**: Void players choose between silent discard or revealing trump (returning the face-down card to the bidder, enforcing mandatory trump play, and counting only post-reveal trumps).
+- **Big-Moment Callouts**: `"Cut the Jack! 👑"`, Exact Bid Made, Clean Sweep (All 8 Tricks), and Perfect 28/28.
+- **Smart AI Bots**: Automatically fill empty seats when playing with 1–3 humans.
 
-### Option A: Connect Directly from Cloudflare Dashboard (Easiest — Auto-Deploys on Every Push)
+---
 
-1. Push this repository to GitHub (`https://github.com/Bosonian/Cheettukali.git`).
-2. Sign in to the [Cloudflare Dashboard](https://dash.cloudflare.com/) (free account).
-3. In the left sidebar, go to **Compute (Workers) → Workers & Pages** → click **Create**.
-4. Choose **Import a repository** (Connect to Git) → authorize GitHub → select **`Bosonian/Cheettukali`**.
-5. Configure the build settings:
-   - **Project name**: `cheettukali`
-   - **Production branch**: `main`
-   - **Build command**: `npm run build:worker`
-   - **Deploy command**: `npx wrangler deploy`
-6. Click **Save and Deploy**.
-7. In ~1 minute, Cloudflare gives you a live HTTPS URL like `https://cheettukali.<your-subdomain>.workers.dev`!
-   - Open it on your phones → tap **Add to Home Screen** (installs as a full-screen PWA!) → Host a 28 table → friends scan the QR code and play.
+## Architecture (Extensible Multi-Game Engine)
 
-> **Free Tier Note**: `wrangler.jsonc` uses `new_sqlite_classes: ["GameHub"]`, which is supported on Cloudflare's **Workers Free plan** (no credit card required).
-
-### Option B: Deploy from Your Terminal with Wrangler CLI
-
-```bash
-npm install
-npm run build:worker
-npx wrangler login
-npx wrangler deploy
+```
+shared/
+  cards.ts            # Universal deck, shuffle & sort primitives
+  engine.ts           # CardGameDefinition plugin interface
+  protocol.ts         # Typed WebSocket room & reaction protocol
+  games/
+    twentyEight.ts    # Pure-TS 28 rules engine + AI bot
+    index.ts          # Game registry & roadmap (56, Spades, Rummy...)
+worker/
+  index.ts            # Cloudflare Workers + Free-tier SQLite Durable Object (GameHub)
+server/
+  index.ts            # Self-hostable local Wi-Fi Node + WebSocket server
+src/                  # Mobile-first React + Vite PWA frontend
 ```
 
+Want to add **56**, **Kazhutha (Donkey)**, **29**, or **13-Card Rummy**? Read [`docs/ADDING_A_GAME.md`](docs/ADDING_A_GAME.md)!
+
 ---
 
-## Local Wi-Fi Development / Offline LAN Mode
+## Quick Start
 
+### Local Development
+```bash
+npm install
+npm run dev
+```
+
+### Run Local Wi-Fi Server (Zero Internet Needed)
 ```bash
 npm install
 npm run build
 npm start
 ```
 
-Starts the local Express + WebSocket server on port `3000` and prints your local Wi-Fi URL (`http://192.168.x.x:3000`). For hot-reload development:
-
+### Deploy Your Own Instance on Cloudflare Workers (Free Tier)
 ```bash
-npm run dev
+npm install
+npm run build:worker
+npx wrangler@latest login
+npx wrangler@latest deploy
 ```
 
+Or connect your fork directly in **Cloudflare Dashboard → Workers & Pages → Import a repository** with:
+- **Build command**: `npm run build:worker`
+- **Deploy command**: `npx wrangler@latest deploy`
+
+### Enable Your Patreon Link
+Set the build environment variable in Cloudflare (or `.env`):
+```
+VITE_PATREON_URL=https://www.patreon.com/yourhandle
+```
+And uncomment your handle in [`.github/FUNDING.yml`](.github/FUNDING.yml) to display the GitHub **Sponsor** button.
+
 ---
 
-## Adding More Card Games
+## Support & Community
 
-1. Implement `CardGameDefinition` in `shared/games/<yourGame>.ts`.
-2. Register it in `GAME_REGISTRY` and `GAME_CATALOG` in `shared/games/index.ts`.
-3. Add a table renderer component in `src/components/` for that `gameId`.
-
----
-
-## Monetization (Google AdSense on Your Custom Domain)
-
-Cheettukali includes graceful, non-gameplay `<AdSlot />` placements (Home footer, Lobby footer, and Round Summary) plus crawlable [`/about.html`](public/about.html), [`/privacy.html`](public/privacy.html), and [`/ads.txt`](public/ads.txt). Ads stay completely hidden until configured:
-
-1. Attach your custom domain (e.g. `cheettukali.in` / `cheettukali.com`) to your Cloudflare Worker under **Workers & Pages → cheettukali → Settings → Domains & Routes**.
-2. Submit your domain in [Google AdSense](https://www.google.com/adsense/).
-3. Once approved, uncomment and update your Publisher ID in `public/ads.txt`, then add these build environment variables in **Cloudflare Dashboard → cheettukali → Settings → Build → Variables and secrets**:
-   - `VITE_ADSENSE_CLIENT=ca-pub-xxxxxxxxxxxxxxxx`
-   - `VITE_ADSENSE_SLOT_HOME=<display-slot-id>`
-   - `VITE_ADSENSE_SLOT_LOBBY=<display-slot-id>`
-   - `VITE_ADSENSE_SLOT_ROUND=<horizontal-slot-id>`
-4. Trigger a redeploy—ads automatically appear only in the non-intrusive slots and stay hidden while offline.
+Cheettukali is **100% free, open-source (MIT), and ad-free**. If you and your cousins enjoyed a rainy afternoon of 28 on the veranda, consider starring the repo, contributing a new card game, or supporting hosting via Patreon! ☕
