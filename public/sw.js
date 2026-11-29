@@ -1,9 +1,10 @@
-const CACHE_NAME = 'turup-pwa-v15';
+const CACHE_NAME = 'turup-pwa-v16';
 const APP_SHELL = [
   '/',
   '/index.html',
   '/manifest.webmanifest',
-  '/icons/icon.svg',
+  '/icons/favicon-64.png',
+  '/icons/apple-touch-icon.png',
   '/icons/icon-192.png',
   '/icons/icon-512.png',
 ];

@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { getGameDefinition } from '../../shared/games/index.js';
 import { RoomSeatSlot, RoomSnapshot } from '../../shared/protocol.js';
 import { RegionProfile } from '../../shared/regions.js';
+import { trackEvent } from '../utils/analytics.js';
 import { buildRoomInviteText, nativeOrCopyShare, openWhatsAppShare } from '../utils/share.js';
 import { AdSlot } from './AdSlot.js';
 import { QrCodeBox } from './QrCodeBox.js';
@@ -13,6 +14,8 @@ interface LobbyScreenProps {
   mySeat: number | null;
   joinUrl: string;
   qrSvg: string;
+  isFullscreen?: boolean;
+  onToggleFullscreen?: () => void;
   onClaimSeat: (seat: number) => void;
   onSwapSeats: (seatA: number, seatB: number) => void;
   onShuffleTeams: () => void;
@@ -38,6 +41,8 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
   mySeat,
   joinUrl,
   qrSvg,
+  isFullscreen = false,
+  onToggleFullscreen,
   onClaimSeat,
   onSwapSeats,
   onShuffleTeams,
@@ -162,22 +167,37 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
     <div className="lobby-container">
       <header className="brand-header">
         <div className="brand-title-wrap">
-          <div className="brand-logo">{isDonkey ? '🫏' : '🪔'}</div>
+          <div className="brand-logo brand-logo-img-wrap">
+            <img src="/icons/icon-192.png" alt="Turup" className="brand-logo-img" width={50} height={50} />
+          </div>
           <div>
             <h1 className="brand-title">
-              {shortLabel} Veranda <span className="room-code-badge" style={{ marginLeft: 8 }}>{room.roomCode}</span>
+              {shortLabel} Table <span className="room-code-badge" style={{ marginLeft: 8 }}>{room.roomCode}</span>
             </h1>
             <p className="brand-subtitle">
               {isDonkey
-                ? 'Free-for-all Kazhutha • Invite 3–6 cousins or fill open spots with bots'
-                : room.gameId === 'fifty-six'
-                  ? '3v3 Alternating Partnerships (Seats 1,3,5 vs 2,4,6) • Tap any open seat'
-                  : 'Opposite cousins are partners • Tap any open spot on the mat to team up'}
+                ? `Free-for-all ${shortLabel} • Invite 3–6 friends or fill open spots with AI bots`
+                : room.gameId === 'callbreak'
+                  ? '4-Player Free-for-All Spades Trump • Invite friends or fill with AI bots'
+                  : room.gameId === 'fifty-six'
+                    ? '3v3 Alternating Partnerships (Seats 1,3,5 vs 2,4,6) • Tap any open seat'
+                    : 'Opposite players are partners • Tap any open spot on the mat to team up'}
             </p>
           </div>
         </div>
 
         <div className="header-actions">
+          {onToggleFullscreen && (
+            <button
+              type="button"
+              className="btn btn-secondary btn-sm icon-btn"
+              onClick={onToggleFullscreen}
+              title={isFullscreen ? 'Exit Full Screen' : 'Enter Full Screen'}
+              aria-label={isFullscreen ? 'Exit Full Screen' : 'Enter Full Screen'}
+            >
+              {isFullscreen ? '⤡' : '⛶'}
+            </button>
+          )}
           <button type="button" className="btn btn-secondary btn-sm" onClick={onShowRules}>
             ? Rules
           </button>
@@ -314,6 +334,7 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
                 className="btn btn-whatsapp"
                 style={{ width: '100%' }}
                 onClick={() => {
+                  trackEvent('turup_invite_shared', { game_id: room.gameId, method: 'whatsapp' });
                   const hostName = room.seats.find((s) => s.isHost)?.name;
                   openWhatsAppShare(
                     buildRoomInviteText(room.roomCode, joinUrl, hostName).replace(
@@ -331,9 +352,10 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
                   className="btn btn-secondary btn-sm"
                   style={{ flex: 1 }}
                   onClick={async () => {
+                    trackEvent('turup_invite_shared', { game_id: room.gameId, method: 'native' });
                     const hostName = room.seats.find((s) => s.isHost)?.name;
                     const res = await nativeOrCopyShare(
-                      `Join Cheettukali ${shortLabel} Table`,
+                      `Join Turup ${shortLabel} Table`,
                       buildRoomInviteText(room.roomCode, joinUrl, hostName),
                       joinUrl
                     );

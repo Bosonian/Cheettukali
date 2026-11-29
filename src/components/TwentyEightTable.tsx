@@ -27,6 +27,8 @@ interface TwentyEightTableProps {
   roomCode?: string;
   joinUrl?: string;
   isHost?: boolean;
+  isFullscreen?: boolean;
+  onToggleFullscreen?: () => void;
   emotesBySeat?: Record<number, EmoteEvent>;
   onAction: (action: TwentyEightAction) => void;
   onSendEmote?: (emote: string) => void;
@@ -79,6 +81,8 @@ export const TwentyEightTable: React.FC<TwentyEightTableProps> = ({
   roomCode,
   joinUrl,
   isHost = false,
+  isFullscreen = false,
+  onToggleFullscreen,
   emotesBySeat = {},
   onAction,
   onSendEmote,
@@ -575,6 +579,17 @@ export const TwentyEightTable: React.FC<TwentyEightTableProps> = ({
               onClick={() => setShowLastTrick(true)}
             >
               Last
+            </button>
+          )}
+          {onToggleFullscreen && (
+            <button
+              type="button"
+              className="btn btn-secondary btn-sm icon-btn"
+              onClick={onToggleFullscreen}
+              title={isFullscreen ? 'Exit Full Screen' : 'Enter Full Screen'}
+              aria-label={isFullscreen ? 'Exit Full Screen' : 'Enter Full Screen'}
+            >
+              {isFullscreen ? '⤡' : '⛶'}
             </button>
           )}
           <button

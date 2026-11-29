@@ -2251,3 +2251,1129 @@ button:disabled {
   opacity: 0.7;
   margin-bottom: 4px;
 }
+
+/* ============================================================================
+   FULL-SCREEN, MOBILE SAFE-AREA & ANDROID / IPHONE APP INSTALL UX
+   ============================================================================ */
+
+button,
+.pcard {
+  touch-action: manipulation;
+}
+
+.app-shell.app-shell-table {
+  height: 100dvh;
+  max-height: 100dvh;
+  overflow: hidden;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);
+}
+
+.app-shell.app-shell-table .table-screen {
+  flex: 1 1 auto;
+  min-height: 0;
+  height: auto;
+  max-height: none;
+}
+
+.app-shell.app-shell-table .hand-dock {
+  padding-bottom: max(10px, env(safe-area-inset-bottom));
+}
+
+.app-shell.is-fullscreen .kasavu-ribbon {
+  height: 4px;
+}
+
+.brand-logo-img-wrap {
+  padding: 0;
+  overflow: hidden;
+  background: #07271c;
+  flex-shrink: 0;
+}
+
+.brand-logo-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+/* Ergonomic Game Selector Chip Rail */
+.game-chip-rail {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+@media (max-width: 560px) {
+  .game-chip-rail {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding-bottom: 4px;
+    margin-inline: -2px;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+  .game-chip-rail::-webkit-scrollbar {
+    display: none;
+  }
+  .game-chip-btn {
+    flex: 0 0 auto;
+    white-space: nowrap;
+  }
+}
+
+/* Smart Android / iPhone Install Banner */
+.install-smart-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 11px 14px;
+  border-radius: 16px;
+  background: linear-gradient(135deg, rgba(14, 68, 48, 0.92), rgba(24, 16, 11, 0.92));
+  border: 1.5px solid rgba(232, 190, 87, 0.48);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.38);
+}
+
+.install-smart-left {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-width: 0;
+  flex: 1 1 210px;
+}
+
+.install-banner-icon {
+  width: 42px;
+  height: 42px;
+  border-radius: 11px;
+  border: 1.5px solid var(--kasavu-gold);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+  flex-shrink: 0;
+  object-fit: cover;
+}
+
+.install-smart-copy {
+  min-width: 0;
+}
+
+.install-smart-title {
+  font-size: 0.9rem;
+  font-weight: 800;
+  color: var(--kasavu-gold-bright);
+  line-height: 1.25;
+}
+
+.install-smart-sub {
+  font-size: 0.76rem;
+  color: var(--text-muted);
+  margin-top: 2px;
+  line-height: 1.3;
+}
+
+.install-smart-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.install-dismiss-btn {
+  padding: 6px 9px !important;
+  opacity: 0.78;
+}
+
+/* Home Mobile App Strip (Android + iPhone + Full Screen) */
+.mobile-app-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  background: linear-gradient(135deg, rgba(16, 62, 44, 0.78), rgba(24, 16, 11, 0.88));
+}
+
+.mobile-app-strip-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: 1 1 240px;
+}
+
+.mobile-app-strip-btns {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+/* Install App Guide Modal (Android & iPhone/iPad) */
+.install-modal-card {
+  max-width: 460px;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.install-modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.install-app-identity {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.install-app-icon-img {
+  width: 56px;
+  height: 56px;
+  border-radius: 14px;
+  border: 2px solid var(--kasavu-gold);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.5);
+  object-fit: cover;
+  flex-shrink: 0;
+}
+
+.install-platform-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  padding: 4px;
+  border-radius: 12px;
+  background: rgba(10, 8, 6, 0.55);
+  border: 1px solid rgba(232, 190, 87, 0.22);
+}
+
+.install-platform-tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 9px 10px;
+  border-radius: 9px;
+  font-size: 0.86rem;
+  font-weight: 800;
+  color: var(--text-muted);
+  transition: background 0.18s ease, color 0.18s ease;
+}
+
+.install-platform-tab.active {
+  background: linear-gradient(135deg, #d7a533, #f3ce6f);
+  color: #1e140a;
+  box-shadow: 0 4px 12px rgba(232, 190, 87, 0.35);
+}
+
+.install-quick-cta {
+  padding: 12px;
+  border-radius: 12px;
+  background: rgba(16, 84, 58, 0.45);
+  border: 1px solid rgba(56, 217, 192, 0.35);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.install-browser-tip {
+  padding: 10px 12px;
+  border-radius: 11px;
+  background: rgba(232, 190, 87, 0.12);
+  border: 1px solid rgba(232, 190, 87, 0.34);
+  font-size: 0.8rem;
+  color: var(--kasavu-cream);
+  line-height: 1.45;
+}
+
+.install-steps-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.install-step-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(251, 243, 223, 0.05);
+  border: 1px solid rgba(232, 190, 87, 0.18);
+}
+
+.install-step-badge {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--kasavu-gold), #b9821a);
+  color: #1e140a;
+  font-weight: 900;
+  font-size: 0.82rem;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+.install-step-body {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.install-step-title {
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--kasavu-cream);
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+  line-height: 1.35;
+}
+
+.install-inline-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 7px;
+  background: rgba(251, 243, 223, 0.14);
+  border: 1px solid rgba(251, 243, 223, 0.25);
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: #fff;
+}
+
+.install-inline-chip.ios-blue {
+  background: rgba(10, 132, 255, 0.24);
+  border-color: rgba(10, 132, 255, 0.65);
+  color: #60a5fa;
+  padding: 2px 6px;
+}
+
+.install-perks-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: rgba(10, 26, 19, 0.5);
+  border: 1px solid rgba(56, 217, 192, 0.2);
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: #a7f3d0;
+}
+
+/* Mobile Compact Polish for iPhone & Android Screens */
+@media (max-width: 540px) {
+  .home-container,
+  .lobby-container {
+    padding: 14px 12px 32px;
+    gap: 13px;
+  }
+
+  .brand-logo {
+    width: 44px;
+    height: 44px;
+    border-radius: 13px;
+  }
+
+  .brand-title {
+    font-size: 1.32rem;
+  }
+
+  .brand-subtitle {
+    font-size: 0.76rem;
+  }
+
+  .table-topbar {
+    padding: 6px 8px;
+    gap: 6px;
+  }
+
+  .team-pill,
+  .contract-pill {
+    padding: 4px 8px;
+    font-size: 0.72rem;
+  }
+
+  .install-modal-backdrop {
+    align-items: flex-end;
+    padding: 0;
+  }
+
+  .install-modal-card {
+    border-bottom-left-radius: 0;
+    border-bottom-right-radius: 0;
+    padding-bottom: max(20px, env(safe-area-inset-bottom));
+    max-width: 100%;
+  }
+}
+
+/* ============================================================================
+   ROYAL KINETIC MOTION SYSTEM — 3D CARD STAGE, FILIGREE, MARQUEE & FOIL UI
+   ============================================================================ */
+
+.home-container,
+.lobby-container {
+  position: relative;
+  z-index: 2;
+}
+
+.royal-ambient-layer {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  overflow: hidden;
+}
+
+.royal-corner-filigree {
+  position: absolute;
+  top: 12px;
+  width: clamp(72px, 12vw, 136px);
+  height: clamp(72px, 12vw, 136px);
+  color: var(--kasavu-gold);
+  opacity: 0.22;
+}
+
+.royal-corner-filigree.corner-tl {
+  left: 10px;
+}
+
+.royal-corner-filigree.corner-tr {
+  right: 10px;
+  transform: scaleX(-1);
+}
+
+.royal-ambient-orb {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(70px);
+  opacity: 0.16;
+  will-change: transform;
+}
+
+.royal-ambient-orb.orb-a {
+  width: 340px;
+  height: 340px;
+  top: -80px;
+  left: -60px;
+  background: radial-gradient(circle, #f8da82 0%, transparent 70%);
+  animation: royalOrbDrift 14s ease-in-out infinite alternate;
+}
+
+.royal-ambient-orb.orb-b {
+  width: 380px;
+  height: 380px;
+  bottom: -110px;
+  right: -80px;
+  background: radial-gradient(circle, #38d9c0 0%, transparent 70%);
+  animation: royalOrbDrift 18s ease-in-out infinite alternate-reverse;
+}
+
+@keyframes royalOrbDrift {
+  from { transform: translate3d(0, 0, 0) scale(1); }
+  to { transform: translate3d(28px, 22px, 0) scale(1.12); }
+}
+
+.royal-float-sigil {
+  position: absolute;
+  left: var(--sx, 50%);
+  bottom: -48px;
+  font-size: var(--ssize, 1.5rem);
+  opacity: var(--sopa, 0.14);
+  will-change: transform, opacity;
+  animation: royalSigilRise var(--sdur, 18s) linear var(--sdelay, 0s) infinite;
+  text-shadow: 0 0 18px currentColor;
+}
+
+.royal-float-sigil.sigil-gold { color: #f8da82; }
+.royal-float-sigil.sigil-crimson { color: #f43f5e; }
+.royal-float-sigil.sigil-teal { color: #38d9c0; }
+
+@keyframes royalSigilRise {
+  0% {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+    opacity: 0;
+  }
+  12% {
+    opacity: var(--sopa, 0.14);
+  }
+  50% {
+    transform: translate3d(18px, -55vh, 0) rotate(12deg);
+  }
+  88% {
+    opacity: var(--sopa, 0.14);
+  }
+  100% {
+    transform: translate3d(-14px, -112vh, 0) rotate(-14deg);
+    opacity: 0;
+  }
+}
+
+/* Top Interactive Game Switcher Rail */
+.royal-switcher-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 4px 2px 6px;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.royal-switcher-bar::-webkit-scrollbar {
+  display: none;
+}
+
+.royal-switch-pill {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 9px 15px;
+  border-radius: 999px;
+  background: rgba(20, 14, 10, 0.74);
+  border: 1px solid rgba(232, 190, 87, 0.28);
+  color: var(--kasavu-cream);
+  font-size: 0.85rem;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+  backdrop-filter: blur(8px);
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.22s ease, box-shadow 0.22s ease, background 0.22s ease;
+}
+
+.royal-switch-pill:hover {
+  transform: translateY(-2px);
+  border-color: rgba(248, 218, 130, 0.65);
+}
+
+.royal-switch-pill.active {
+  background: linear-gradient(135deg, #c99223 0%, #f8da82 52%, #d49d2a 100%);
+  color: #1c1208;
+  border-color: #fff2c6;
+  box-shadow: 0 8px 22px rgba(232, 190, 87, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.55);
+}
+
+.royal-switch-suit {
+  font-size: 0.95rem;
+  line-height: 1;
+}
+
+/* Interactive 3D Royal Card Stage Hero */
+.royal-hero-stage {
+  --stage-rx: 0deg;
+  --stage-ry: 0deg;
+  --glare-x: 50%;
+  --glare-y: 35%;
+  position: relative;
+  border-radius: 24px;
+  padding: 24px 22px;
+  background:
+    radial-gradient(circle at 75% 45%, rgba(22, 104, 72, 0.52) 0%, transparent 56%),
+    radial-gradient(circle at 20% 20%, rgba(122, 31, 45, 0.42) 0%, transparent 52%),
+    linear-gradient(145deg, rgba(16, 36, 27, 0.92) 0%, rgba(16, 11, 8, 0.95) 100%);
+  border: 1.5px solid rgba(232, 190, 87, 0.44);
+  box-shadow:
+    0 24px 56px rgba(0, 0, 0, 0.56),
+    inset 0 1px 0 rgba(255, 244, 206, 0.24),
+    0 0 40px rgba(232, 190, 87, 0.08);
+  overflow: hidden;
+  backdrop-filter: blur(14px);
+}
+
+.royal-stage-glare {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(
+    circle 360px at var(--glare-x) var(--glare-y),
+    rgba(248, 218, 130, 0.14),
+    transparent 65%
+  );
+  transition: opacity 0.25s ease;
+}
+
+.royal-mandala-halo {
+  position: absolute;
+  right: -36px;
+  top: 50%;
+  width: 340px;
+  height: 340px;
+  margin-top: -170px;
+  opacity: 0.45;
+  pointer-events: none;
+  animation: royalMandalaSpin 56s linear infinite;
+}
+
+@keyframes royalMandalaSpin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+.royal-hero-grid {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: 1.08fr 0.92fr;
+  align-items: center;
+  gap: 20px;
+}
+
+.royal-hero-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+}
+
+.royal-hero-eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.royal-crown-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 11px;
+  border-radius: 999px;
+  background: rgba(232, 190, 87, 0.15);
+  border: 1px solid rgba(232, 190, 87, 0.45);
+  color: var(--kasavu-gold-bright);
+  font-size: 0.74rem;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+}
+
+.royal-geo-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(56, 217, 192, 0.14);
+  border: 1px solid rgba(56, 217, 192, 0.4);
+  color: #99f6e4;
+  font-size: 0.72rem;
+  font-weight: 800;
+}
+
+.royal-hero-headline {
+  margin: 0;
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: clamp(1.55rem, 3.6vw, 2.25rem);
+  line-height: 1.12;
+  letter-spacing: -0.015em;
+}
+
+.royal-gold-gradient {
+  background: linear-gradient(110deg, #fff6d6 0%, #f8da82 36%, #e1a832 62%, #fff6d6 100%);
+  background-size: 220% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: royalGoldShimmer 6s linear infinite;
+}
+
+@keyframes royalGoldShimmer {
+  0% { background-position: 0% center; }
+  100% { background-position: 220% center; }
+}
+
+.royal-hero-tagline {
+  margin: 0;
+  font-size: 0.92rem;
+  color: #e6dcc8;
+  line-height: 1.5;
+  max-width: 44ch;
+}
+
+.royal-rule-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  width: fit-content;
+  padding: 6px 12px;
+  border-radius: 10px;
+  background: rgba(10, 18, 14, 0.56);
+  border: 1px solid rgba(232, 190, 87, 0.24);
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: var(--kasavu-gold-bright);
+}
+
+.royal-hero-ctas {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 4px;
+}
+
+.btn-royal-cta {
+  position: relative;
+  overflow: hidden;
+  padding: 12px 20px !important;
+  font-size: 0.94rem !important;
+  box-shadow: 0 10px 26px rgba(232, 190, 87, 0.36);
+}
+
+.btn-royal-cta::after {
+  content: '';
+  position: absolute;
+  top: -30%;
+  left: -75%;
+  width: 48%;
+  height: 160%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.5), transparent);
+  transform: skewX(-22deg);
+  animation: royalButtonSheen 4.4s ease-in-out infinite;
+  pointer-events: none;
+}
+
+@keyframes royalButtonSheen {
+  0%, 62% { left: -75%; }
+  100% { left: 135%; }
+}
+
+.btn-royal-solo {
+  padding: 12px 18px !important;
+  font-size: 0.92rem !important;
+  border-color: rgba(56, 217, 192, 0.45) !important;
+  background: rgba(16, 74, 54, 0.45) !important;
+}
+
+/* Interactive 3D Fanned Card Deck */
+.royal-fan-deck-wrap {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 220px;
+  perspective: 1100px;
+}
+
+.royal-card-fan-3d {
+  position: relative;
+  width: 240px;
+  height: 170px;
+  transform-style: preserve-3d;
+  transform: rotateX(var(--stage-rx)) rotateY(var(--stage-ry));
+  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+  animation: royalDeckFloat 5.2s ease-in-out infinite;
+}
+
+@keyframes royalDeckFloat {
+  0%, 100% { translate: 0 0; }
+  50% { translate: 0 -7px; }
+}
+
+.royal-stage-card {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 82px;
+  height: 118px;
+  margin-left: -41px;
+  margin-top: -59px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  transform-style: preserve-3d;
+  transform: translate3d(var(--fan-x, 0px), var(--fan-y, 0px), var(--fan-z, 0px)) rotate(var(--fan-rot, 0deg));
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), filter 0.25s ease;
+  animation: royalCardDealIn 0.48s cubic-bezier(0.22, 1, 0.36, 1) var(--entry-delay, 0ms) both;
+}
+
+@keyframes royalCardDealIn {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 34px, -40px) rotate(0deg) scale(0.84);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(var(--fan-x, 0px), var(--fan-y, 0px), var(--fan-z, 0px)) rotate(var(--fan-rot, 0deg)) scale(1);
+  }
+}
+
+.royal-stage-card.is-lifted {
+  transform: translate3d(var(--fan-x, 0px), calc(var(--fan-y, 0px) - 20px), 58px) rotate(calc(var(--fan-rot, 0deg) * 0.6)) scale(1.09);
+  z-index: 12;
+}
+
+.royal-stage-card.is-center-turup {
+  z-index: 8;
+}
+
+.royal-stage-card.is-center-turup:hover {
+  transform: translate3d(0px, -18px, 60px) scale(1.08);
+}
+
+.royal-card-inner-3d {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transition: transform 0.68s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.royal-stage-card.is-flipped .royal-card-inner-3d {
+  transform: rotateY(180deg);
+}
+
+.royal-card-face {
+  position: absolute;
+  inset: 0;
+  border-radius: 12px;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  box-shadow: 0 14px 28px rgba(0, 0, 0, 0.52);
+  overflow: hidden;
+}
+
+.royal-card-front-face {
+  background: linear-gradient(155deg, #fffdf6 0%, #f6ebd1 100%);
+  border: 1.5px solid #d9b86c;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 6px 7px;
+  color: var(--card-black);
+}
+
+.royal-stage-card.suit-red .royal-card-front-face,
+.royal-card-front-face.suit-red {
+  color: var(--card-red);
+}
+
+.royal-card-front-face.revealed-foil {
+  transform: rotateY(180deg);
+  border: 2px solid #f8da82;
+  background:
+    linear-gradient(125deg, rgba(248, 218, 130, 0.25) 0%, transparent 45%, rgba(248, 218, 130, 0.32) 100%),
+    linear-gradient(160deg, #fffdf5 0%, #f5e5ba 100%);
+  box-shadow: 0 0 28px rgba(248, 218, 130, 0.62), 0 16px 32px rgba(0, 0, 0, 0.55);
+}
+
+.royal-card-back-face {
+  background:
+    repeating-linear-gradient(45deg, rgba(248, 218, 130, 0.14) 0px, rgba(248, 218, 130, 0.14) 2px, transparent 2px, transparent 8px),
+    repeating-linear-gradient(-45deg, rgba(248, 218, 130, 0.14) 0px, rgba(248, 218, 130, 0.14) 2px, transparent 2px, transparent 8px),
+    radial-gradient(circle at 50% 42%, #8e2332 0%, #440e17 100%);
+  border: 2px solid #f8da82;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 0 24px rgba(232, 190, 87, 0.4), 0 14px 30px rgba(0, 0, 0, 0.58);
+}
+
+.royal-back-ornament {
+  width: calc(100% - 12px);
+  height: calc(100% - 12px);
+  border-radius: 7px;
+  border: 1px solid rgba(248, 218, 130, 0.62);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  color: var(--kasavu-gold-bright);
+}
+
+.royal-back-crown {
+  font-size: 1.05rem;
+  animation: royalCrownBob 2.4s ease-in-out infinite;
+}
+
+@keyframes royalCrownBob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-3px); }
+}
+
+.royal-back-spade {
+  font-size: 1.8rem;
+  line-height: 1;
+  text-shadow: 0 0 14px rgba(248, 218, 130, 0.65);
+}
+
+.royal-back-label {
+  font-size: 0.52rem;
+  font-weight: 900;
+  letter-spacing: 0.12em;
+  color: #fff3ca;
+}
+
+.royal-card-corner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 0.95;
+  font-size: 0.88rem;
+  font-weight: 900;
+  width: fit-content;
+}
+
+.royal-card-corner.bottom {
+  align-self: flex-end;
+  transform: rotate(180deg);
+}
+
+.royal-card-emblem {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font-size: 2.15rem;
+  pointer-events: none;
+}
+
+.royal-card-crown-mini {
+  font-size: 0.85rem;
+  margin-bottom: -6px;
+}
+
+.royal-card-pts {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  font-size: 0.58rem;
+  font-weight: 900;
+  padding: 1px 5px;
+  border-radius: 999px;
+  background: rgba(111, 29, 40, 0.16);
+  color: #6f1d28;
+}
+
+.royal-flip-shockwave {
+  position: absolute;
+  top: 46%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  z-index: 20;
+}
+
+.royal-flip-shockwave::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 40px;
+  height: 40px;
+  margin-left: -20px;
+  margin-top: -20px;
+  border-radius: 50%;
+  border: 3px solid var(--kasavu-gold-bright);
+  animation: royalShockRing 0.72s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes royalShockRing {
+  0% { transform: scale(0.4); opacity: 1; }
+  100% { transform: scale(4.8); opacity: 0; }
+}
+
+.royal-flip-toast {
+  display: inline-block;
+  padding: 5px 13px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #b88016, #f8da82);
+  color: #1f1307;
+  font-size: 0.72rem;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  white-space: nowrap;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+  animation: royalToastPop 1.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes royalToastPop {
+  0% { transform: translateY(10px) scale(0.7); opacity: 0; }
+  20% { transform: translateY(-48px) scale(1.06); opacity: 1; }
+  80% { transform: translateY(-58px) scale(1); opacity: 1; }
+  100% { transform: translateY(-74px) scale(0.95); opacity: 0; }
+}
+
+.royal-flip-hint-btn {
+  margin-top: 8px;
+  padding: 5px 13px;
+  border-radius: 999px;
+  background: rgba(248, 218, 130, 0.12);
+  border: 1px solid rgba(248, 218, 130, 0.34);
+  color: var(--kasavu-gold-bright);
+  font-size: 0.74rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  transition: background 0.2s ease, transform 0.2s ease;
+}
+
+.royal-flip-hint-btn:hover {
+  background: rgba(248, 218, 130, 0.22);
+  transform: translateY(-1px);
+}
+
+/* Pan-India Royal Marquee Ribbon */
+.royal-marquee {
+  width: 100%;
+  overflow: hidden;
+  padding: 9px 0;
+  border-radius: 12px;
+  background: linear-gradient(90deg, rgba(20, 14, 10, 0.8), rgba(111, 29, 40, 0.38), rgba(20, 14, 10, 0.8));
+  border: 1px solid rgba(232, 190, 87, 0.24);
+  mask-image: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent);
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent);
+}
+
+.royal-marquee-track {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  width: max-content;
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: var(--kasavu-cream);
+  animation: royalMarqueeScroll 28s linear infinite;
+}
+
+.royal-marquee:hover .royal-marquee-track {
+  animation-play-state: paused;
+}
+
+.marquee-dot {
+  color: var(--kasavu-gold-bright);
+  opacity: 0.85;
+}
+
+@keyframes royalMarqueeScroll {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+
+/* Foil-Edge Royal Showcase Cards in Game Library */
+.royal-showcase-card {
+  position: relative;
+  overflow: hidden;
+  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.24s ease, box-shadow 0.24s ease;
+}
+
+.royal-showcase-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(120deg, transparent 20%, rgba(248, 218, 130, 0.14) 50%, transparent 80%);
+  transform: translateX(-110%);
+  transition: transform 0.6s ease;
+  pointer-events: none;
+}
+
+.royal-showcase-card:hover::before,
+.royal-showcase-card.selected::before {
+  transform: translateX(110%);
+}
+
+.royal-showcase-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 14px 28px rgba(0, 0, 0, 0.42), 0 0 0 1px rgba(248, 218, 130, 0.45);
+}
+
+.game-card-watermark {
+  position: absolute;
+  right: -6px;
+  bottom: -14px;
+  font-size: 4.6rem;
+  line-height: 1;
+  color: var(--kasavu-gold);
+  opacity: 0.09;
+  transform: rotate(-14deg);
+  pointer-events: none;
+  transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.3s ease;
+}
+
+.royal-showcase-card:hover .game-card-watermark,
+.royal-showcase-card.selected .game-card-watermark {
+  transform: rotate(-4deg) scale(1.12);
+  opacity: 0.2;
+}
+
+.game-card-play-pill {
+  transition: transform 0.2s ease;
+}
+
+.royal-showcase-card:hover .game-card-play-pill {
+  transform: translateX(3px);
+}
+
+@media (max-width: 780px) {
+  .royal-hero-stage {
+    padding: 18px 15px;
+    border-radius: 20px;
+  }
+
+  .royal-hero-grid {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+
+  .royal-fan-deck-wrap {
+    order: -1;
+    min-height: 175px;
+  }
+
+  .royal-card-fan-3d {
+    width: 210px;
+    height: 145px;
+  }
+
+  .royal-stage-card {
+    width: 70px;
+    height: 102px;
+    margin-left: -35px;
+    margin-top: -51px;
+  }
+
+  .royal-hero-ctas {
+    width: 100%;
+  }
+
+  .royal-hero-ctas > button {
+    flex: 1 1 140px;
+  }
+
+  .royal-mandala-halo {
+    right: 50%;
+    margin-right: -130px;
+    top: 105px;
+    margin-top: -130px;
+    width: 260px;
+    height: 260px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .royal-float-sigil,
+  .royal-ambient-orb,
+  .royal-mandala-halo,
+  .royal-card-fan-3d,
+  .royal-marquee-track,
+  .royal-gold-gradient,
+  .btn-royal-cta::after,
+  .royal-back-crown {
+    animation: none !important;
+  }
+}

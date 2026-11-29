@@ -11,19 +11,44 @@
     <meta property="og:title" content="Play Bhabhi / Thulla / Kazhutha (Donkey) Card Game Online Free — Turup" />
     <meta property="og:description" content="Play India’s favorite getaway card game—Bhabhi (Thulla), Kazhutha, Gadha, Kazhudhai, Gadidha & Donkey—online free for 3–6 players with friends or AI bots!" />
     <meta property="og:url" content="https://turup.app/games/bhabhi-donkey.html" />
-    <meta property="og:image" content="https://turup.app/icons/icon-512.png" />
+    <meta property="og:image" content="https://turup.app/icons/og-turup.jpg" />
     <title>Play Bhabhi / Thulla / Kazhutha (Donkey) Card Game Online Free — Turup</title>
     <script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "How many players can play Bhabhi / Donkey on Turup?", "acceptedAnswer": {"@type": "Answer", "text": "3 to 6 players! The host can pick 3P, 4P, 5P, or 6P right in the lobby, and bots fill any empty spots."}}, {"@type": "Question", "name": "Are Bhabhi, Thulla, Kazhutha, and Donkey the same game?", "acceptedAnswer": {"@type": "Answer", "text": "Yes! Across India this beloved getaway card game goes by regional names\u2014Turup automatically adapts the game name and table dialogues to your state language."}}]}</script>
+    <link rel="icon" type="image/png" sizes="64x64" href="/icons/favicon-64.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png" />
     <style>
-      body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: radial-gradient(circle at 50% 20%, #144d37 0%, #15100c 100%); color: #fbf6ea; line-height: 1.65; min-height: 100vh; }
-      .ribbon { height: 7px; background: linear-gradient(180deg, #d6a335, #fbf3df 50%, #b8821d); }
-      main { max-width: 820px; margin: 0 auto; padding: 28px 18px 60px; }
-      .card { background: rgba(24, 16, 11, 0.9); border: 1px solid rgba(232, 190, 87, 0.32); border-radius: 18px; padding: 26px; }
-      h1, h2, h3 { font-family: Georgia, serif; color: #f8da82; }
-      .cta { display: inline-block; margin: 12px 0 20px; padding: 13px 22px; border-radius: 12px; background: linear-gradient(135deg, #f9e08d, #d89f2c); color: #22160c; font-weight: 800; text-decoration: none; box-shadow: 0 6px 20px rgba(232, 190, 87, 0.35); }
-      .meta-row { display: flex; gap: 10px; flex-wrap: wrap; margin: 10px 0 14px; font-size: 0.86rem; color: #c9bfa9; }
-      .pill { padding: 4px 10px; border-radius: 999px; background: rgba(232, 190, 87, 0.14); border: 1px solid rgba(232, 190, 87, 0.32); color: #fbf6ea; }
-      nav { margin-top: 26px; padding-top: 16px; border-top: 1px solid rgba(232, 190, 87, 0.2); display: flex; gap: 12px; flex-wrap: wrap; font-size: 0.88rem; }
+      * { box-sizing: border-box; }
+      body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: radial-gradient(circle at 50% 18%, #16593f 0%, #0e3d2b 45%, #15100c 100%); color: #fbf6ea; line-height: 1.65; min-height: 100vh; overflow-x: hidden; }
+      .ribbon { height: 6px; background: linear-gradient(180deg, #d6a335, #fbf3df 50%, #b8821d); box-shadow: 0 2px 12px rgba(232,190,87,0.35); }
+      .bg-suits { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 0; opacity: 0.14; font-size: 2rem; color: #f8da82; }
+      .bg-suits span { position: absolute; bottom: -40px; animation: rise 18s linear infinite; }
+      .bg-suits span:nth-child(1) { left: 10%; animation-delay: -2s; }
+      .bg-suits span:nth-child(2) { left: 32%; animation-delay: -8s; color: #f43f5e; }
+      .bg-suits span:nth-child(3) { left: 68%; animation-delay: -5s; color: #38d9c0; }
+      .bg-suits span:nth-child(4) { left: 88%; animation-delay: -12s; }
+      @keyframes rise { from { transform: translateY(0) rotate(0deg); opacity: 0; } 15% { opacity: 1; } 85% { opacity: 1; } to { transform: translateY(-110vh) rotate(18deg); opacity: 0; } }
+      main { position: relative; z-index: 2; max-width: 860px; margin: 0 auto; padding: 22px 16px 60px; }
+      .top-brand { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; flex-wrap: wrap; }
+      .top-brand-left { display: flex; align-items: center; gap: 10px; text-decoration: none; color: #fbf6ea; font-family: Georgia, serif; font-weight: 800; font-size: 1.2rem; }
+      .top-brand-left img { width: 42px; height: 42px; border-radius: 12px; border: 1.5px solid #e8be57; box-shadow: 0 6px 16px rgba(0,0,0,0.45); }
+      .card { background: linear-gradient(155deg, rgba(20, 32, 26, 0.92), rgba(20, 14, 10, 0.95)); border: 1.5px solid rgba(232, 190, 87, 0.36); border-radius: 22px; padding: 26px; box-shadow: 0 24px 54px rgba(0,0,0,0.52); backdrop-filter: blur(12px); }
+      .hero-row { display: grid; grid-template-columns: 1.25fr 0.75fr; gap: 20px; align-items: center; margin-bottom: 18px; }
+      @media (max-width: 680px) { .hero-row { grid-template-columns: 1fr; } .seo-fan { order: -1; margin-bottom: 6px; } }
+      .seo-fan { position: relative; height: 132px; display: grid; place-items: center; }
+      .mini-c { position: absolute; width: 66px; height: 96px; border-radius: 10px; background: linear-gradient(155deg, #fffdf6, #f5e8cb); border: 1.5px solid #d9b86c; box-shadow: 0 12px 24px rgba(0,0,0,0.48); display: flex; flex-direction: column; justify-content: space-between; padding: 5px 6px; font-weight: 900; color: #1e1916; animation: floatCard 4.6s ease-in-out infinite; }
+      .mini-c.red { color: #c82534; }
+      .mini-c.c0 { transform: translateX(-34px) rotate(-14deg); }
+      .mini-c.c1 { transform: translateY(-8px) scale(1.06); z-index: 3; border-color: #f8da82; box-shadow: 0 0 22px rgba(248,218,130,0.42), 0 14px 28px rgba(0,0,0,0.5); }
+      .mini-c.c2 { transform: translateX(34px) rotate(14deg); }
+      .mini-c-mid { position: absolute; inset: 0; display: grid; place-items: center; font-size: 1.85rem; }
+      @keyframes floatCard { 0%, 100% { margin-top: 0; } 50% { margin-top: -6px; } }
+      h1 { margin: 0 0 10px; font-family: Georgia, serif; font-size: clamp(1.45rem, 3.6vw, 2rem); line-height: 1.18; background: linear-gradient(110deg, #fff6d6, #f8da82, #d89f2c, #fff6d6); -webkit-background-clip: text; background-clip: text; color: transparent; }
+      h2, h3 { font-family: Georgia, serif; color: #f8da82; }
+      .cta { display: inline-flex; align-items: center; gap: 8px; margin: 12px 0 18px; padding: 13px 22px; border-radius: 13px; background: linear-gradient(135deg, #f9e08d, #d89f2c); color: #1e1307; font-weight: 900; text-decoration: none; box-shadow: 0 10px 26px rgba(232, 190, 87, 0.38); transition: transform 0.2s ease; }
+      .cta:hover { transform: translateY(-2px); }
+      .meta-row { display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0 14px; font-size: 0.84rem; }
+      .pill { padding: 5px 11px; border-radius: 999px; background: rgba(232, 190, 87, 0.14); border: 1px solid rgba(232, 190, 87, 0.34); color: #fbf6ea; font-weight: 700; }
+      nav { margin-top: 26px; padding-top: 16px; border-top: 1px solid rgba(232, 190, 87, 0.22); display: flex; gap: 12px; flex-wrap: wrap; font-size: 0.88rem; }
       a { color: #38d9c0; }
     </style>
   </head>

@@ -26,6 +26,8 @@ interface FiftySixTableProps {
   roomCode?: string;
   joinUrl?: string;
   isHost?: boolean;
+  isFullscreen?: boolean;
+  onToggleFullscreen?: () => void;
   emotesBySeat?: Record<number, EmoteEvent>;
   onAction: (action: FiftySixAction) => void;
   onSendEmote?: (emote: string) => void;
@@ -73,6 +75,8 @@ export const FiftySixTable: React.FC<FiftySixTableProps> = ({
   roomCode,
   joinUrl,
   isHost = false,
+  isFullscreen = false,
+  onToggleFullscreen,
   emotesBySeat = {},
   onAction,
   onSendEmote,
@@ -374,6 +378,17 @@ export const FiftySixTable: React.FC<FiftySixTableProps> = ({
         </div>
 
         <div className="header-actions" style={{ gap: 6 }}>
+          {onToggleFullscreen && (
+            <button
+              type="button"
+              className="btn btn-secondary btn-sm icon-btn"
+              onClick={onToggleFullscreen}
+              title={isFullscreen ? 'Exit Full Screen' : 'Enter Full Screen'}
+              aria-label={isFullscreen ? 'Exit Full Screen' : 'Enter Full Screen'}
+            >
+              {isFullscreen ? '⤡' : '⛶'}
+            </button>
+          )}
           <button
             type="button"
             className="btn btn-secondary btn-sm icon-btn"

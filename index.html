@@ -3,10 +3,14 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-    <meta name="theme-color" content="#0e3d2b" />
+    <meta name="theme-color" content="#0b3d2e" />
+    <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="Turup" />
+    <meta name="format-detection" content="telephone=no" />
+    <!-- Optional: set GA4 Measurement ID here if not passing VITE_GA_MEASUREMENT_ID at build time -->
+    <meta name="turup-ga-id" content="" />
     <meta
       name="description"
       content="Play 28 (Twenty-Eight), 29 (Twenty-Nine), Bhabhi / Thulla / Kazhutha (Donkey), Callbreak (Lakdi), and 56 online free on Turup. Private hands on every phone via WhatsApp & QR, or play solo vs AI offline!"
@@ -23,16 +27,19 @@
     <meta property="og:site_name" content="Turup" />
     <meta property="og:title" content="Turup (तुरुप • തുറുപ്പ്) — Play 28, 29, Bhabhi, Callbreak & 56 Free" />
     <meta property="og:description" content="India's instant card room PWA! Play 28, 29, Bhabhi (Kazhutha/Donkey), Callbreak & 56 with friends on Wi-Fi/4G or solo vs AI — zero download." />
-    <meta property="og:image" content="https://turup.app/icons/icon-512.png" />
+    <meta property="og:image" content="https://turup.app/icons/og-turup.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
 
-    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="Turup — Play 28, 29, Bhabhi, Callbreak & 56 Online Free" />
     <meta name="twitter:description" content="Instant private rooms via WhatsApp & QR, regional Indian languages, and offline AI play." />
-    <meta name="twitter:image" content="https://turup.app/icons/icon-512.png" />
+    <meta name="twitter:image" content="https://turup.app/icons/og-turup.jpg" />
 
     <link rel="manifest" href="/manifest.webmanifest" />
-    <link rel="icon" type="image/svg+xml" href="/icons/icon.svg" />
-    <link rel="apple-touch-icon" href="/icons/icon-192.png" />
+    <link rel="icon" type="image/png" sizes="64x64" href="/icons/favicon-64.png" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png" />
     <title>Turup — Play 28, 29, Bhabhi (Donkey), Callbreak &amp; 56 Online Free</title>
 
     <script type="application/ld+json">
@@ -42,6 +49,7 @@
         "name": "Turup",
         "alternateName": ["Turup App", "Cheettukali", "तुरुप", "തുറുപ്പ്"],
         "url": "https://turup.app/",
+        "image": "https://turup.app/icons/og-turup.jpg",
         "applicationCategory": "GameApplication",
         "operatingSystem": "Web, Android, iOS",
         "offers": {

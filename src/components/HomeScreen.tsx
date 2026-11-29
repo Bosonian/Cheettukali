@@ -3,10 +3,14 @@ import { GAME_CATALOG } from '../../shared/games/index.js';
 import { NetworkInfoResponse } from '../../shared/protocol.js';
 import { REGION_PROFILES, RegionLocale, RegionProfile } from '../../shared/regions.js';
 import { COMMUNITY_LINKS } from '../config/community.js';
+import { MobilePlatform } from '../hooks/usePwaInstall.js';
 import { OpenRoomItem } from '../hooks/useWifiClient.js';
+import { trackEvent } from '../utils/analytics.js';
 import { openWhatsAppShare } from '../utils/share.js';
 import { AdSlot } from './AdSlot.js';
+import { InstallAppBanner } from './InstallAppBanner.js';
 import { QrCodeBox } from './QrCodeBox.js';
+import { RoyalCardStage } from './RoyalCardStage.js';
 
 interface HomeScreenProps {
   wsConnected: boolean;
@@ -18,9 +22,16 @@ interface HomeScreenProps {
   rejoinRoomCode: string | null;
   regionProfile: RegionProfile;
   detectedRegion: string | null;
-  canInstallPwa: boolean;
+  isFullscreen: boolean;
+  mobilePlatform: MobilePlatform;
+  isStandalone: boolean;
+  hasNativeInstallPrompt: boolean;
+  shouldShowInstallBanner: boolean;
+  onToggleFullscreen: () => void;
   onChangeLocale: (locale: RegionLocale) => void;
   onInstallPwa: () => void;
+  onOpenInstallGuide: (tab?: 'android' | 'ios') => void;
+  onDismissInstallBanner: () => void;
   onChangePlayerName: (name: string) => void;
   onCreateWifiRoom: (gameId: string) => void;
   onJoinWifiRoom: (roomCode: string) => void;
@@ -43,9 +54,16 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   rejoinRoomCode,
   regionProfile,
   detectedRegion,
-  canInstallPwa,
+  isFullscreen,
+  mobilePlatform,
+  isStandalone,
+  hasNativeInstallPrompt,
+  shouldShowInstallBanner,
+  onToggleFullscreen,
   onChangeLocale,
   onInstallPwa,
+  onOpenInstallGuide,
+  onDismissInstallBanner,
   onChangePlayerName,
   onCreateWifiRoom,
   onJoinWifiRoom,
@@ -100,19 +118,30 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
     onJoinWifiRoom(joinCode.trim().toUpperCase());
   };
 
+  const handleSelectGame = (gameId: string) => {
+    setSelectedGameId(gameId);
+    trackEvent('turup_game_selected', { game_id: gameId, locale: regionProfile.locale });
+  };
+
   return (
     <div className="home-container">
       <header className="brand-header">
         <div className="brand-title-wrap">
-          <div className="brand-logo" aria-hidden="true">
-            ♠
+          <div className="brand-logo brand-logo-img-wrap">
+            <img
+              src="/icons/icon-192.png"
+              alt="Turup Royal Crowned Spade Emblem"
+              className="brand-logo-img"
+              width={52}
+              height={52}
+            />
           </div>
           <div>
             <h1 className="brand-title">
               Turup <span className="malayalam-tag">{regionProfile.brandNative}</span>
             </h1>
             <p className="brand-subtitle">
-              India&apos;s Card Room PWA • 28, 29, Bhabhi/Donkey, Callbreak &amp; 56
+              India&apos;s Card Room • 28, 29, Bhabhi/Donkey, Callbreak &amp; 56
             </p>
           </div>
         </div>
@@ -139,17 +168,125 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             {wsConnected ? 'Live' : 'Offline'}
           </span>
 
+          <button
+            type="button"
+            className="btn btn-secondary btn-sm icon-btn"
+            onClick={onToggleFullscreen}
+            title={isFullscreen ? 'Exit Full Screen' : 'Enter Full Screen'}
+            aria-label={isFullscreen ? 'Exit Full Screen' : 'Enter Full Screen'}
+          >
+            {isFullscreen ? '⤡' : '⛶'}
+          </button>
+
           <button type="button" className="btn btn-secondary btn-sm" onClick={() => onShowRules(selectedGameId)}>
             ? Rules
           </button>
 
-          {canInstallPwa && (
-            <button type="button" className="btn btn-primary btn-sm" onClick={onInstallPwa}>
-              + Install App
+          {!isStandalone && (
+            <button
+              type="button"
+              className="btn btn-primary btn-sm"
+              onClick={mobilePlatform === 'ios' ? () => onOpenInstallGuide('ios') : onInstallPwa}
+            >
+              {mobilePlatform === 'ios'
+                ? '🍎 iPhone App'
+                : hasNativeInstallPrompt
+                  ? '📲 Install App'
+                  : '📲 Get App'}
             </button>
           )}
         </div>
       </header>
+
+      {shouldShowInstallBanner && (
+        <InstallAppBanner
+          platform={mobilePlatform}
+          hasNativePrompt={hasNativeInstallPrompt}
+          onInstall={onInstallPwa}
+          onOpenPlatformGuide={(tab) => onOpenInstallGuide(tab)}
+          onDismiss={onDismissInstallBanner}
+        />
+      )}
+
+      {/* Top Interactive Game Selector Rail + Live 3D Royal Card Stage */}
+      <div className="royal-switcher-bar" role="tablist" aria-label="Switch featured Indian card game">
+        {orderedGames.map((g) => {
+          const loc = regionProfile.gameLabels[g.id];
+          const suitIcon =
+            g.id === 'twenty-eight'
+              ? '♠'
+              : g.id === 'twenty-nine'
+                ? '♥'
+                : g.id === 'donkey'
+                  ? '♣'
+                  : g.id === 'callbreak'
+                    ? '♠'
+                    : '♦';
+          return (
+            <button
+              key={g.id}
+              type="button"
+              role="tab"
+              aria-selected={selectedGameId === g.id}
+              className={`royal-switch-pill ${selectedGameId === g.id ? 'active' : ''}`}
+              onClick={() => handleSelectGame(g.id)}
+            >
+              <span className="royal-switch-suit" aria-hidden="true">{suitIcon}</span>
+              <span>{loc?.shortName ?? g.shortName}</span>
+            </button>
+          );
+        })}
+      </div>
+
+      <RoyalCardStage
+        selectedGameId={selectedGameId}
+        selectedGameName={selectedLabel.name}
+        selectedGameShort={selectedLabel.shortName}
+        selectedTagline={selectedLabel.tagline}
+        regionProfile={regionProfile}
+        detectedRegion={detectedRegion}
+        wsConnected={wsConnected}
+        onHostGame={() => onCreateWifiRoom(selectedGameId)}
+        onStartSolo={() => onStartSolo(selectedGameId)}
+      />
+
+      {/* Kinetic Pan-India Royal Ticker Marquee */}
+      <div className="royal-marquee" aria-hidden="true">
+        <div className="royal-marquee-track">
+          <span>♠ TURUP</span>
+          <span className="marquee-dot">❖</span>
+          <span>തുറുപ്പ് 28</span>
+          <span className="marquee-dot">❖</span>
+          <span>तुरुप भाभी</span>
+          <span className="marquee-dot">❖</span>
+          <span>তুরুপ ২৯</span>
+          <span className="marquee-dot">❖</span>
+          <span>துருப்பு</span>
+          <span className="marquee-dot">❖</span>
+          <span>తురుపు</span>
+          <span className="marquee-dot">❖</span>
+          <span>ತುರುಪು</span>
+          <span className="marquee-dot">❖</span>
+          <span>👑 CALLBREAK • 56 • ZERO DOWNLOAD • PRIVATE HANDS</span>
+          <span className="marquee-dot">❖</span>
+          <span>♠ TURUP</span>
+          <span className="marquee-dot">❖</span>
+          <span>തുറുപ്പ് 28</span>
+          <span className="marquee-dot">❖</span>
+          <span>तुरुप भाभी</span>
+          <span className="marquee-dot">❖</span>
+          <span>তুরুপ ২৯</span>
+          <span className="marquee-dot">❖</span>
+          <span>துருப்பு</span>
+          <span className="marquee-dot">❖</span>
+          <span>తురుపు</span>
+          <span className="marquee-dot">❖</span>
+          <span>ತುರುಪು</span>
+          <span className="marquee-dot">❖</span>
+          <span>👑 CALLBREAK • 56 • ZERO DOWNLOAD • PRIVATE HANDS</span>
+          <span className="marquee-dot">❖</span>
+        </div>
+      </div>
 
       <div className="veranda-banner">
         <div className="veranda-banner-text">
@@ -240,15 +377,17 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           </h2>
 
           {/* Regional-ordered 1-tap game selector chips */}
-          <div className="row-inline" style={{ flexWrap: 'wrap', gap: 6 }}>
+          <div className="game-chip-rail" role="tablist" aria-label="Select card game">
             {orderedGames.map((g) => {
               const loc = regionProfile.gameLabels[g.id];
               return (
                 <button
                   key={g.id}
                   type="button"
-                  className={`btn btn-sm ${selectedGameId === g.id ? 'btn-primary' : 'btn-secondary'}`}
-                  onClick={() => setSelectedGameId(g.id)}
+                  role="tab"
+                  aria-selected={selectedGameId === g.id}
+                  className={`btn btn-sm game-chip-btn ${selectedGameId === g.id ? 'btn-primary' : 'btn-secondary'}`}
+                  onClick={() => handleSelectGame(g.id)}
                 >
                   {g.id === 'donkey' ? '🫏 ' : g.id === 'callbreak' ? '♠ ' : '🃏 '}
                   {loc?.shortName ?? g.shortName}
@@ -392,11 +531,12 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                 type="button"
                 className="btn btn-whatsapp btn-sm"
                 style={{ width: '100%' }}
-                onClick={() =>
+                onClick={() => {
+                  trackEvent('turup_invite_shared', { game_id: selectedGameId, method: 'whatsapp' });
                   openWhatsAppShare(
                     `🃏 Come play ${selectedLabel.name} on Turup!\nWorks on Wi-Fi, 4G/5G or offline — zero download:\n${networkInfo.primaryUrl}`
-                  )
-                }
+                  );
+                }}
               >
                 Share Turup on WhatsApp
               </button>
@@ -465,21 +605,32 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         <div className="game-catalog-grid">
           {orderedGames.map((game) => {
             const loc = regionProfile.gameLabels[game.id];
+            const watermark =
+              game.id === 'twenty-eight'
+                ? '♠'
+                : game.id === 'twenty-nine'
+                  ? '♥'
+                  : game.id === 'donkey'
+                    ? '♣'
+                    : game.id === 'callbreak'
+                      ? '👑'
+                      : '♦';
             return (
               <button
                 key={game.id}
                 type="button"
-                className={`game-card ${selectedGameId === game.id ? 'selected' : ''}`}
-                onClick={() => setSelectedGameId(game.id)}
+                className={`game-card royal-showcase-card ${selectedGameId === game.id ? 'selected' : ''}`}
+                onClick={() => handleSelectGame(game.id)}
               >
+                <span className="game-card-watermark" aria-hidden="true">{watermark}</span>
                 <div className="game-card-top">
-                  <strong style={{ fontSize: '1rem' }}>{loc?.name ?? game.name}</strong>
-                  <span className="badge live">Play</span>
+                  <strong style={{ fontSize: '1.02rem' }}>{loc?.name ?? game.name}</strong>
+                  <span className="badge live game-card-play-pill">Play →</span>
                 </div>
-                <span className="muted" style={{ fontSize: '0.8rem' }}>
+                <span className="muted" style={{ fontSize: '0.8rem', position: 'relative', zIndex: 1 }}>
                   {loc?.tagline ?? game.tagline}
                 </span>
-                <span className="muted" style={{ fontSize: '0.74rem', marginTop: 'auto' }}>
+                <span className="muted" style={{ fontSize: '0.74rem', marginTop: 'auto', position: 'relative', zIndex: 1 }}>
                   {game.exactPlayers
                     ? `${game.exactPlayers} Players`
                     : `${game.minPlayers}–${game.maxPlayers} Players`}
@@ -490,6 +641,51 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           })}
         </div>
       </section>
+
+      {!isStandalone && (
+        <section className="panel mobile-app-strip" aria-label="Install Turup on Android or iPhone">
+          <div className="mobile-app-strip-head">
+            <img
+              src="/icons/icon-192.png"
+              alt="Turup App Icon"
+              className="install-banner-icon"
+              width={44}
+              height={44}
+            />
+            <div>
+              <strong style={{ color: 'var(--kasavu-gold-bright)', fontSize: '0.96rem' }}>
+                Play Full-Screen on Android &amp; iPhone
+              </strong>
+              <div className="muted" style={{ fontSize: '0.78rem', marginTop: 2 }}>
+                Add Turup to your Home Screen in 5 seconds — edge-to-edge table, zero browser bar &amp; works offline.
+              </div>
+            </div>
+          </div>
+          <div className="mobile-app-strip-btns">
+            <button
+              type="button"
+              className="btn btn-secondary btn-sm"
+              onClick={() => (mobilePlatform === 'android' && hasNativeInstallPrompt ? onInstallPwa() : onOpenInstallGuide('android'))}
+            >
+              🤖 Android Install
+            </button>
+            <button
+              type="button"
+              className="btn btn-secondary btn-sm"
+              onClick={() => onOpenInstallGuide('ios')}
+            >
+              🍎 iPhone / iPad Guide
+            </button>
+            <button
+              type="button"
+              className="btn btn-primary btn-sm"
+              onClick={onToggleFullscreen}
+            >
+              {isFullscreen ? '⤡ Exit Full Screen' : '⛶ Full Screen'}
+            </button>
+          </div>
+        </section>
+      )}
 
       <AdSlot placement="home" />
 

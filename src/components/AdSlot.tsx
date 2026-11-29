@@ -5,6 +5,7 @@ import {
   ensureAdSenseScript,
   isAdSenseEnabled,
 } from '../config/ads.js';
+import { trackEvent } from '../utils/analytics.js';
 
 interface AdSlotProps {
   placement: AdPlacement;
@@ -24,10 +25,11 @@ export const AdSlot: React.FC<AdSlotProps> = ({ placement, compact = false }) =>
       window.adsbygoogle = window.adsbygoogle || [];
       window.adsbygoogle.push({});
       pushedRef.current = true;
+      trackEvent('turup_ad_impression', { placement });
     } catch {
       // Ad blocker or pending script — fail silently
     }
-  }, [shouldRender]);
+  }, [shouldRender, placement]);
 
   if (!shouldRender) return null;
 

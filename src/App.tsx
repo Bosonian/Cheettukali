@@ -1,20 +1,26 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { AnyGameAction, AnyPlayerView } from '../shared/games/index.js';
+import { RegionLocale } from '../shared/regions.js';
 import { CallbreakTable } from './components/CallbreakTable.js';
 import { DonkeyTable } from './components/DonkeyTable.js';
 import { FiftySixTable } from './components/FiftySixTable.js';
 import { HomeScreen } from './components/HomeScreen.js';
+import { InstallAppModal } from './components/InstallAppModal.js';
 import { LobbyScreen } from './components/LobbyScreen.js';
+import { RoyalAmbientLayer } from './components/RoyalAmbientLayer.js';
 import { RulesModal } from './components/RulesModal.js';
 import { TwentyEightTable } from './components/TwentyEightTable.js';
+import { useFullscreen } from './hooks/useFullscreen.js';
 import { useOfflineMatch } from './hooks/useOfflineMatch.js';
+import { usePwaInstall } from './hooks/usePwaInstall.js';
 import { useRegionLocale } from './hooks/useRegionLocale.js';
 import { EmoteEvent, useWifiClient } from './hooks/useWifiClient.js';
-
-interface BeforeInstallPromptEvent extends Event {
-  prompt(): Promise<void>;
-  userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
-}
+import {
+  initAnalytics,
+  setAnalyticsUserContext,
+  trackEvent,
+  trackScreenView,
+} from './utils/analytics.js';
 
 const NAME_STORAGE_KEY = 'cardtable_player_name';
 
@@ -52,14 +58,35 @@ export const App: React.FC = () => {
   });
   const [rulesGameId, setRulesGameId] = useState<string | null>(null);
   const [toast, setToast] = useState<{ msg: string; isError: boolean } | null>(null);
-  const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
   const [initialParams] = useState(getInitialParamsFromUrl);
 
   const region = useRegionLocale();
+  const fullscreen = useFullscreen();
+  const pwa = usePwaInstall();
 
   const showToast = useCallback((msg: string, isError = false) => {
     setToast({ msg, isError });
   }, []);
+
+  useEffect(() => {
+    initAnalytics();
+  }, []);
+
+  // Sync regional context to GA4 user properties
+  const trackedGeoRef = useRef<string | null>(null);
+  useEffect(() => {
+    setAnalyticsUserContext({
+      locale: region.profile.locale,
+      region: region.detectedRegion,
+    });
+    if (region.detectedRegion && trackedGeoRef.current !== region.detectedRegion) {
+      trackedGeoRef.current = region.detectedRegion;
+      trackEvent('turup_geo_detected', {
+        region: region.detectedRegion,
+        locale: region.profile.locale,
+      });
+    }
+  }, [region.profile.locale, region.detectedRegion]);
 
   useEffect(() => {
     if (!toast) return;
@@ -67,21 +94,21 @@ export const App: React.FC = () => {
     return () => window.clearTimeout(t);
   }, [toast]);
 
-  useEffect(() => {
-    const handler = (e: Event) => {
-      e.preventDefault();
-      setInstallPrompt(e as BeforeInstallPromptEvent);
-    };
-    window.addEventListener('beforeinstallprompt', handler);
-    return () => window.removeEventListener('beforeinstallprompt', handler);
-  }, []);
+  const handleToggleFullscreen = useCallback(() => {
+    void fullscreen.toggleFullscreen(() => {
+      // On iPhone Safari, true edge-to-edge full screen is enabled via Add to Home Screen
+      pwa.openInstallGuide(pwa.platform === 'ios' ? 'ios' : 'android');
+      showToast('Add Turup to your Home Screen for edge-to-edge Full Screen!');
+    });
+  }, [fullscreen, pwa, showToast]);
 
-  const handleInstallPwa = async () => {
-    if (!installPrompt) return;
-    await installPrompt.prompt();
-    await installPrompt.userChoice;
-    setInstallPrompt(null);
-  };
+  const handleLocaleChange = useCallback(
+    (next: RegionLocale) => {
+      region.setLocale(next);
+      trackEvent('turup_locale_changed', { locale: next });
+    },
+    [region]
+  );
 
   const handleNameChange = (next: string) => {
     setPlayerName(next);
@@ -95,7 +122,76 @@ export const App: React.FC = () => {
   const wifi = useWifiClient(showToast);
   const offline = useOfflineMatch(showToast);
 
+  // Track SPA screen views cleanly for GA4 funnel & retention reports
+  const activeScreen: 'home' | 'lobby' | 'table' =
+    offline.active && offline.view
+      ? 'table'
+      : wifi.room && wifi.room.status === 'playing' && wifi.gameView
+        ? 'table'
+        : wifi.room
+          ? 'lobby'
+          : 'home';
+
+  const activeGameId =
+    offline.active && offline.view
+      ? offline.view.gameId
+      : wifi.gameView
+        ? wifi.gameView.gameId
+        : wifi.room?.gameId;
+
+  const activeMode =
+    offline.active && offline.mode
+      ? offline.mode
+      : wifi.room
+        ? 'multiplayer'
+        : undefined;
+
+  useEffect(() => {
+    trackScreenView(activeScreen, {
+      gameId: activeGameId,
+      mode: activeMode,
+      locale: region.profile.locale,
+    });
+  }, [activeScreen, activeGameId, activeMode, region.profile.locale]);
+
+  // Track round_over & match_over completion milestones across all 5 games
+  const activeView: AnyPlayerView | null =
+    offline.active && offline.view
+      ? offline.view
+      : wifi.room && wifi.room.status === 'playing' && wifi.gameView
+        ? wifi.gameView
+        : null;
+
+  const prevPhaseRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (!activeView) {
+      prevPhaseRef.current = null;
+      return;
+    }
+    const phase = activeView.phase;
+    if (phase !== prevPhaseRef.current) {
+      if (phase === 'round_over') {
+        trackEvent('turup_round_completed', {
+          game_id: activeView.gameId,
+          round_number: activeView.roundNumber,
+          play_mode: activeMode ?? 'multiplayer',
+        });
+      } else if (phase === 'match_over') {
+        trackEvent('turup_match_completed', {
+          game_id: activeView.gameId,
+          rounds_played: activeView.roundNumber,
+          play_mode: activeMode ?? 'multiplayer',
+        });
+      }
+      prevPhaseRef.current = phase;
+    }
+  }, [activeView, activeMode]);
+
   const handleCopyLink = async (url: string) => {
+    trackEvent('turup_invite_shared', {
+      game_id: wifi.room?.gameId ?? 'unknown',
+      method: 'copy',
+    });
     try {
       await navigator.clipboard.writeText(url);
       showToast('Join link copied!');
@@ -111,6 +207,12 @@ export const App: React.FC = () => {
   }, [wifi.room]);
 
   const effectiveName = playerName.trim() || 'Player';
+
+  const openRules = useCallback((gameId?: string) => {
+    const id = gameId ?? 'twenty-eight';
+    setRulesGameId(id);
+    trackEvent('turup_rules_opened', { game_id: id });
+  }, []);
 
   const renderActiveGameTable = (
     view: AnyPlayerView,
@@ -133,12 +235,14 @@ export const App: React.FC = () => {
           roomCode={props.roomCode}
           joinUrl={props.joinUrl}
           isHost={props.isHost}
+          isFullscreen={fullscreen.isFullscreen}
+          onToggleFullscreen={handleToggleFullscreen}
           emotesBySeat={props.emotesBySeat}
           onAction={props.onAction}
           onSendEmote={props.onSendEmote}
           onReturnToLobby={props.onReturnToLobby}
           onLeave={props.onLeave}
-          onShowRules={() => setRulesGameId('donkey')}
+          onShowRules={() => openRules('donkey')}
         />
       );
     }
@@ -150,12 +254,14 @@ export const App: React.FC = () => {
           roomCode={props.roomCode}
           joinUrl={props.joinUrl}
           isHost={props.isHost}
+          isFullscreen={fullscreen.isFullscreen}
+          onToggleFullscreen={handleToggleFullscreen}
           emotesBySeat={props.emotesBySeat}
           onAction={props.onAction}
           onSendEmote={props.onSendEmote}
           onReturnToLobby={props.onReturnToLobby}
           onLeave={props.onLeave}
-          onShowRules={() => setRulesGameId('fifty-six')}
+          onShowRules={() => openRules('fifty-six')}
         />
       );
     }
@@ -167,12 +273,14 @@ export const App: React.FC = () => {
           roomCode={props.roomCode}
           joinUrl={props.joinUrl}
           isHost={props.isHost}
+          isFullscreen={fullscreen.isFullscreen}
+          onToggleFullscreen={handleToggleFullscreen}
           emotesBySeat={props.emotesBySeat}
           onAction={props.onAction}
           onSendEmote={props.onSendEmote}
           onReturnToLobby={props.onReturnToLobby}
           onLeave={props.onLeave}
-          onShowRules={() => setRulesGameId('callbreak')}
+          onShowRules={() => openRules('callbreak')}
         />
       );
     }
@@ -183,19 +291,24 @@ export const App: React.FC = () => {
         roomCode={props.roomCode}
         joinUrl={props.joinUrl}
         isHost={props.isHost}
+        isFullscreen={fullscreen.isFullscreen}
+        onToggleFullscreen={handleToggleFullscreen}
         emotesBySeat={props.emotesBySeat}
         onAction={props.onAction}
         onSendEmote={props.onSendEmote}
         onReturnToLobby={props.onReturnToLobby}
         onLeave={props.onLeave}
-        onShowRules={() => setRulesGameId(view.gameId)}
+        onShowRules={() => openRules(view.gameId)}
       />
     );
   };
 
+  const isInTable = activeScreen === 'table';
+
   return (
-    <div className="app-shell">
+    <div className={`app-shell ${isInTable ? 'app-shell-table' : ''} ${fullscreen.isFullscreen ? 'is-fullscreen' : ''}`}>
       <div className="kasavu-ribbon" aria-hidden="true" />
+      {!isInTable && <RoyalAmbientLayer />}
       {wifi.room && !wifi.wsConnected && (
         <div className="reconnect-strip" role="status">
           Reconnecting to Room <strong>{wifi.room.roomCode}</strong>… (If your tab reloads, rejoin with code{' '}
@@ -247,14 +360,24 @@ export const App: React.FC = () => {
           mySeat={wifi.mySeat}
           joinUrl={wifi.joinUrl}
           qrSvg={wifi.qrSvg}
+          isFullscreen={fullscreen.isFullscreen}
+          onToggleFullscreen={handleToggleFullscreen}
           onClaimSeat={wifi.claimSeat}
           onSwapSeats={wifi.swapSeats}
           onShuffleTeams={wifi.shuffleTeams}
           onToggleBot={wifi.toggleBot}
           onUpdateSettings={wifi.updateSettings}
-          onStartGame={wifi.startGame}
+          onStartGame={() => {
+            trackEvent('turup_match_started', {
+              game_id: wifi.room?.gameId ?? 'unknown',
+              play_mode: 'multiplayer',
+              seat_count: wifi.room?.seats.length ?? 4,
+              human_count: wifi.room?.seats.filter((s) => s.occupantType === 'human').length ?? 1,
+            });
+            wifi.startGame();
+          }}
           onLeaveRoom={wifi.leaveRoom}
-          onShowRules={() => setRulesGameId(wifi.room?.gameId ?? 'twenty-eight')}
+          onShowRules={() => openRules(wifi.room?.gameId ?? 'twenty-eight')}
           onCopyLink={handleCopyLink}
         />
       ) : (
@@ -268,24 +391,56 @@ export const App: React.FC = () => {
           rejoinRoomCode={wifi.rejoinRoomCode}
           regionProfile={region.profile}
           detectedRegion={region.detectedRegion}
-          canInstallPwa={installPrompt !== null}
-          onChangeLocale={region.setLocale}
-          onInstallPwa={handleInstallPwa}
+          isFullscreen={fullscreen.isFullscreen}
+          mobilePlatform={pwa.platform}
+          isStandalone={pwa.isStandalone}
+          hasNativeInstallPrompt={pwa.hasNativePrompt}
+          shouldShowInstallBanner={pwa.shouldShowBanner}
+          onToggleFullscreen={handleToggleFullscreen}
+          onChangeLocale={handleLocaleChange}
+          onInstallPwa={() => void pwa.triggerInstall()}
+          onOpenInstallGuide={pwa.openInstallGuide}
+          onDismissInstallBanner={pwa.dismissBanner}
           onChangePlayerName={handleNameChange}
-          onCreateWifiRoom={(gameId) => wifi.createRoom(effectiveName, gameId)}
-          onJoinWifiRoom={(code) => wifi.joinRoom(code, effectiveName)}
+          onCreateWifiRoom={(gameId) => {
+            trackEvent('turup_room_created', { game_id: gameId, locale: region.profile.locale });
+            wifi.createRoom(effectiveName, gameId);
+          }}
+          onJoinWifiRoom={(code) => {
+            trackEvent('turup_room_joined', { locale: region.profile.locale });
+            wifi.joinRoom(code, effectiveName);
+          }}
           onDismissRejoin={wifi.dismissRejoinRoom}
-          onStartSolo={(gameId) => offline.startOfflineGame(gameId, 'solo', [effectiveName])}
-          onStartPassAndPlay={(gameId, names) =>
-            offline.startOfflineGame(gameId, 'pass_and_play', names)
-          }
-          onShowRules={(gameId) => setRulesGameId(gameId ?? 'twenty-eight')}
+          onStartSolo={(gameId) => {
+            trackEvent('turup_solo_started', { game_id: gameId, locale: region.profile.locale });
+            offline.startOfflineGame(gameId, 'solo', [effectiveName]);
+          }}
+          onStartPassAndPlay={(gameId, names) => {
+            trackEvent('turup_pass_play_started', {
+              game_id: gameId,
+              seat_count: names.length,
+              locale: region.profile.locale,
+            });
+            offline.startOfflineGame(gameId, 'pass_and_play', names);
+          }}
+          onShowRules={(gameId) => openRules(gameId)}
           onRefreshRooms={wifi.refreshDiscovery}
         />
       )}
 
       {rulesGameId && (
         <RulesModal initialGameId={rulesGameId} onClose={() => setRulesGameId(null)} />
+      )}
+
+      {pwa.showGuideModal && (
+        <InstallAppModal
+          initialTab={pwa.guideInitialTab}
+          detectedPlatform={pwa.platform}
+          detectedBrowser={pwa.browser}
+          hasNativePrompt={pwa.hasNativePrompt}
+          onTriggerNativeInstall={() => void pwa.triggerInstall()}
+          onClose={pwa.closeInstallGuide}
+        />
       )}
 
       {toast && (

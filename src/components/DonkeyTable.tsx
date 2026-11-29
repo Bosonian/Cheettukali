@@ -21,6 +21,8 @@ interface DonkeyTableProps {
   roomCode?: string;
   joinUrl?: string;
   isHost?: boolean;
+  isFullscreen?: boolean;
+  onToggleFullscreen?: () => void;
   emotesBySeat?: Record<number, EmoteEvent>;
   onAction: (action: DonkeyAction) => void;
   onSendEmote?: (emote: string) => void;
@@ -58,6 +60,8 @@ export const DonkeyTable: React.FC<DonkeyTableProps> = ({
   roomCode,
   joinUrl,
   isHost = false,
+  isFullscreen = false,
+  onToggleFullscreen,
   emotesBySeat = {},
   onAction,
   onSendEmote,
@@ -260,7 +264,7 @@ export const DonkeyTable: React.FC<DonkeyTableProps> = ({
       <header className="table-topbar">
         <div className="score-strip">
           <span className="contract-pill">
-            🫏 Kazhutha • R{view.roundNumber} • T{view.trickNumber}
+            🫏 {regionProfile.gameLabels.donkey?.shortName ?? 'Bhabhi'} • R{view.roundNumber} • T{view.trickNumber}
           </span>
           <span className="status-pill" style={{ padding: '4px 9px' }}>
             Thrown: {view.discardedCount}/52
@@ -278,6 +282,17 @@ export const DonkeyTable: React.FC<DonkeyTableProps> = ({
         </div>
 
         <div className="header-actions" style={{ gap: 6 }}>
+          {onToggleFullscreen && (
+            <button
+              type="button"
+              className="btn btn-secondary btn-sm icon-btn"
+              onClick={onToggleFullscreen}
+              title={isFullscreen ? 'Exit Full Screen' : 'Enter Full Screen'}
+              aria-label={isFullscreen ? 'Exit Full Screen' : 'Enter Full Screen'}
+            >
+              {isFullscreen ? '⤡' : '⛶'}
+            </button>
+          )}
           <button
             type="button"
             className="btn btn-secondary btn-sm icon-btn"
