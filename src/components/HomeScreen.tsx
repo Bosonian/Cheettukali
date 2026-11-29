@@ -229,11 +229,27 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           {!isStandalone && (
             <button
               type="button"
-              className="btn btn-secondary btn-sm clean-app-btn"
+              className="clean-app-btn"
               onClick={mobilePlatform === 'ios' ? () => onOpenInstallGuide('ios') : onInstallPwa}
-              title="Install Turup App"
+              title="Install Turup App for full-screen & offline play"
             >
-              {mobilePlatform === 'ios' ? 'Get App' : hasNativeInstallPrompt ? 'Install' : 'Get App'}
+              <svg
+                className="install-arrow-svg"
+                width="14"
+                height="14"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.6"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M12 3v12" />
+                <path d="m7 11 5 5 5-5" />
+                <path d="M5 20h14" />
+              </svg>
+              <span>{mobilePlatform === 'ios' ? 'Get App' : hasNativeInstallPrompt ? 'Install App' : 'Get App'}</span>
             </button>
           )}
         </div>
@@ -487,6 +503,52 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           </div>
         )}
       </section>
+
+      {/* Sleek 1-Row App Install Strip (hidden once installed) */}
+      {!isStandalone && (
+        <button
+          type="button"
+          className="clean-install-strip"
+          onClick={mobilePlatform === 'ios' ? () => onOpenInstallGuide('ios') : onInstallPwa}
+        >
+          <span className="clean-install-strip-left">
+            <img
+              src="/icons/icon-192.png"
+              alt=""
+              className="clean-install-mini-icon"
+              width={36}
+              height={36}
+            />
+            <span className="clean-install-strip-copy">
+              <strong>
+                {mobilePlatform === 'ios'
+                  ? 'Add Turup to iPhone Home Screen'
+                  : 'Install Turup App'}
+              </strong>
+              <span>True full-screen table &amp; offline play • 0 MB store bloat</span>
+            </span>
+          </span>
+          <span className="clean-install-strip-cta">
+            <svg
+              className="install-arrow-svg"
+              width="13"
+              height="13"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.7"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M12 3v12" />
+              <path d="m7 11 5 5 5-5" />
+              <path d="M5 20h14" />
+            </svg>
+            <span>{mobilePlatform === 'ios' ? 'Add' : 'Install'}</span>
+          </span>
+        </button>
+      )}
 
       {/* Active Open Rooms (only shown if at least 1 live room exists) */}
       {openRooms.length > 0 && (
