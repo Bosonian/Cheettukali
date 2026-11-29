@@ -522,10 +522,10 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             <span className="clean-install-strip-copy">
               <strong>
                 {mobilePlatform === 'ios'
-                  ? 'Add Turup to iPhone Home Screen'
-                  : 'Install Turup App'}
+                  ? 'Add Turup Web App to iPhone'
+                  : 'Install Turup Web App'}
               </strong>
-              <span>True full-screen table &amp; offline play • 0 MB store bloat</span>
+              <span>No Play Store or App Store • Bridges iPhone &amp; Android friends</span>
             </span>
           </span>
           <span className="clean-install-strip-cta">

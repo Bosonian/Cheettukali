@@ -87,6 +87,18 @@ export const InstallAppModal: React.FC<InstallAppModalProps> = ({
           </button>
         </div>
 
+        <div className="install-webapp-explainer">
+          <div className="install-webapp-explainer-title">
+            What is a Web App? <span className="install-safe-badge">No Store Needed</span>
+          </div>
+          <p className="install-webapp-explainer-text">
+            Turup is a lightweight <strong>Web App</strong> that installs directly from your
+            browser—<strong>no Play Store, no Apple App Store, and no APK file</strong>. It places
+            the Turup icon on your home screen, runs in full screen, and{' '}
+            <strong>bridges iPhone &amp; Android friends at the exact same card table</strong>.
+          </p>
+        </div>
+
         <div className="install-platform-tabs" role="tablist" aria-label="Choose phone type">
           <button
             type="button"
