@@ -2478,6 +2478,104 @@ button,
   line-height: 1.48;
 }
 
+.install-modal-compact {
+  max-width: 400px;
+  gap: 12px;
+}
+
+.install-compact-title {
+  margin: 0;
+  font-family: Georgia, serif;
+  font-size: 1.12rem;
+  color: var(--kasavu-gold-bright);
+  line-height: 1.2;
+}
+
+.install-short-blurb {
+  margin: 0;
+  font-size: 0.84rem;
+  color: #ece2cf;
+  line-height: 1.48;
+}
+
+.install-hero-btn {
+  width: 100%;
+  min-height: 50px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border-radius: 13px;
+  background: linear-gradient(135deg, #dc2626 0%, #b91c1c 55%, #991b1b 100%);
+  border: 1.5px solid rgba(254, 202, 202, 0.65);
+  color: #fff7ed;
+  font-size: 0.98rem;
+  font-weight: 900;
+  box-shadow: 0 10px 26px rgba(220, 38, 38, 0.42);
+  transition: transform 0.16s ease, box-shadow 0.16s ease;
+}
+
+.install-hero-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 14px 32px rgba(220, 38, 38, 0.56);
+}
+
+.install-mini-guide {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 11px 12px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.045);
+  border: 1px solid rgba(232, 190, 87, 0.22);
+}
+
+.install-mini-guide-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: var(--kasavu-gold-bright);
+}
+
+.install-two-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.install-two-step-row {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 0.82rem;
+  color: var(--kasavu-cream);
+  line-height: 1.35;
+}
+
+.install-step-num {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--kasavu-gold);
+  color: #1c1208;
+  font-weight: 900;
+  font-size: 0.74rem;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.install-tiny-note {
+  font-size: 0.74rem;
+  color: #fde68a;
+  padding: 6px 9px;
+  border-radius: 8px;
+  background: rgba(232, 190, 87, 0.12);
+}
+
 .install-platform-tabs {
   display: grid;
   grid-template-columns: 1fr 1fr;

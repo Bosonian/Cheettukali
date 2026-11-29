@@ -12,12 +12,12 @@ interface InstallAppModalProps {
 
 const IosShareIcon: React.FC = () => (
   <svg
-    width="20"
-    height="20"
+    width="15"
+    height="15"
     viewBox="0 0 24 24"
     fill="none"
     stroke="currentColor"
-    strokeWidth="2.1"
+    strokeWidth="2.3"
     strokeLinecap="round"
     strokeLinejoin="round"
     aria-hidden="true"
@@ -25,14 +25,6 @@ const IosShareIcon: React.FC = () => (
     <path d="M12 3v12" />
     <path d="m7 8 5-5 5 5" />
     <path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6" />
-  </svg>
-);
-
-const AndroidMenuIcon: React.FC = () => (
-  <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-    <circle cx="12" cy="5" r="2.2" />
-    <circle cx="12" cy="12" r="2.2" />
-    <circle cx="12" cy="19" r="2.2" />
   </svg>
 );
 
@@ -45,10 +37,15 @@ export const InstallAppModal: React.FC<InstallAppModalProps> = ({
   onClose,
 }) => {
   const [tab, setTab] = useState<'android' | 'ios'>(initialTab);
+  const [showManualSteps, setShowManualSteps] = useState(!hasNativePrompt);
 
   useEffect(() => {
     setTab(initialTab);
   }, [initialTab]);
+
+  useEffect(() => {
+    if (!hasNativePrompt) setShowManualSteps(true);
+  }, [hasNativePrompt]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -62,179 +59,133 @@ export const InstallAppModal: React.FC<InstallAppModalProps> = ({
   const isIosNonSafari = detectedPlatform === 'ios' && detectedBrowser !== 'safari';
 
   return (
-    <div className="modal-backdrop install-modal-backdrop" role="dialog" aria-modal="true" aria-label="Install Turup App" onClick={onClose}>
-      <div className="modal-card install-modal-card" onClick={(e) => e.stopPropagation()}>
+    <div
+      className="modal-backdrop install-modal-backdrop"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Install Turup Web App"
+      onClick={onClose}
+    >
+      <div className="modal-card install-modal-card install-modal-compact" onClick={(e) => e.stopPropagation()}>
         <div className="install-modal-header">
           <div className="install-app-identity">
             <img
               src="/icons/icon-192.png"
-              alt="Turup App Icon"
+              alt="Turup"
               className="install-app-icon-img"
-              width={56}
-              height={56}
+              width={48}
+              height={48}
             />
             <div>
-              <h2 style={{ margin: 0, fontFamily: 'Georgia, serif', fontSize: '1.22rem', color: 'var(--kasavu-gold-bright)' }}>
-                Install Turup App
-              </h2>
-              <div className="muted" style={{ fontSize: '0.78rem', marginTop: 2 }}>
-                True Full-Screen • Offline AI • 0 MB App Store Bloat
+              <h2 className="install-compact-title">Install Turup Web App</h2>
+              <div className="muted" style={{ fontSize: '0.75rem' }}>
+                No Play Store • No App Store • No APK
               </div>
             </div>
           </div>
-          <button type="button" className="btn btn-secondary btn-sm" onClick={onClose} aria-label="Close install guide">
+          <button type="button" className="btn btn-secondary btn-sm" onClick={onClose} aria-label="Close">
             ✕
           </button>
         </div>
 
-        <div className="install-webapp-explainer">
-          <div className="install-webapp-explainer-title">
-            What is a Web App? <span className="install-safe-badge">No Store Needed</span>
-          </div>
-          <p className="install-webapp-explainer-text">
-            Turup is a lightweight <strong>Web App</strong> that installs directly from your
-            browser—<strong>no Play Store, no Apple App Store, and no APK file</strong>. It places
-            the Turup icon on your home screen, runs in full screen, and{' '}
-            <strong>bridges iPhone &amp; Android friends at the exact same card table</strong>.
-          </p>
-          {hasNativePrompt && (
-            <button
-              type="button"
-              className="btn btn-primary"
-              style={{ width: '100%', marginTop: 6 }}
-              onClick={onTriggerNativeInstall}
+        <p className="install-short-blurb">
+          Installs straight from your browser in seconds. Runs <strong>full-screen</strong>, works{' '}
+          <strong>offline</strong>, and <strong>connects iPhone &amp; Android friends</strong> at the
+          same card table.
+        </p>
+
+        {/* Conspicuous 1-Click Install CTA when supported by browser */}
+        {hasNativePrompt && (
+          <button
+            type="button"
+            className="btn install-hero-btn"
+            onClick={onTriggerNativeInstall}
+          >
+            <svg
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.6"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
             >
-              Install Turup Web App Now (1 Tap)
-            </button>
-          )}
-        </div>
-
-        <div className="install-platform-tabs" role="tablist" aria-label="Choose phone type">
-          <button
-            type="button"
-            role="tab"
-            aria-selected={tab === 'android'}
-            className={`install-platform-tab ${tab === 'android' ? 'active' : ''}`}
-            onClick={() => setTab('android')}
-          >
-            <span>🤖</span>
-            <span>Android</span>
+              <path d="M12 3v12" />
+              <path d="m7 11 5 5 5-5" />
+              <path d="M5 20h14" />
+            </svg>
+            <span>Install Turup Now (1 Click)</span>
           </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={tab === 'ios'}
-            className={`install-platform-tab ${tab === 'ios' ? 'active' : ''}`}
-            onClick={() => setTab('ios')}
-          >
-            <span>🍎</span>
-            <span>iPhone / iPad</span>
-          </button>
-        </div>
-
-        {tab === 'android' ? (
-          <div className="stack" style={{ gap: 12 }}>
-            {isInApp && (
-              <div className="install-browser-tip">
-                <strong>Opened inside WhatsApp / Instagram?</strong> Tap the top-right menu (⋮) and pick{' '}
-                <strong>Open in Chrome</strong> first for 1-tap install.
-              </div>
-            )}
-
-            <ol className="install-steps-list">
-              <li className="install-step-item">
-                <span className="install-step-badge">1</span>
-                <div className="install-step-body">
-                  <div className="install-step-title">
-                    Tap the browser menu <span className="install-inline-chip"><AndroidMenuIcon /></span>
-                  </div>
-                  <div className="muted" style={{ fontSize: '0.78rem' }}>
-                    Top-right corner of Chrome, Edge, Samsung Internet, or Brave.
-                  </div>
-                </div>
-              </li>
-              <li className="install-step-item">
-                <span className="install-step-badge">2</span>
-                <div className="install-step-body">
-                  <div className="install-step-title">
-                    Tap <strong>&ldquo;Add to Home screen&rdquo;</strong> or <strong>&ldquo;Install app&rdquo;</strong>
-                  </div>
-                  <div className="muted" style={{ fontSize: '0.78rem' }}>
-                    Choose <strong>Install</strong> in the confirmation popup.
-                  </div>
-                </div>
-              </li>
-              <li className="install-step-item">
-                <span className="install-step-badge">3</span>
-                <div className="install-step-body">
-                  <div className="install-step-title">
-                    Launch <strong>Turup</strong> from your Home Screen
-                  </div>
-                  <div className="muted" style={{ fontSize: '0.78rem' }}>
-                    Opens edge-to-edge in true full screen—even offline on trains &amp; flights!
-                  </div>
-                </div>
-              </li>
-            </ol>
-          </div>
-        ) : (
-          <div className="stack" style={{ gap: 12 }}>
-            {(isIosNonSafari || isInApp) && (
-              <div className="install-browser-tip">
-                <strong>Tip for iPhone:</strong> Apple enables full-screen Home Screen apps best in{' '}
-                <strong>Safari</strong>. Tap Share → <strong>Open in Safari</strong> if you&apos;re in WhatsApp or Chrome.
-              </div>
-            )}
-
-            <ol className="install-steps-list">
-              <li className="install-step-item">
-                <span className="install-step-badge">1</span>
-                <div className="install-step-body">
-                  <div className="install-step-title">
-                    Tap Safari&apos;s <strong>Share</strong> button{' '}
-                    <span className="install-inline-chip ios-blue">
-                      <IosShareIcon />
-                    </span>
-                  </div>
-                  <div className="muted" style={{ fontSize: '0.78rem' }}>
-                    Centered at the bottom bar of your iPhone (or top-right on iPad).
-                  </div>
-                </div>
-              </li>
-              <li className="install-step-item">
-                <span className="install-step-badge">2</span>
-                <div className="install-step-body">
-                  <div className="install-step-title">
-                    Scroll down &amp; tap <span className="install-inline-chip">＋ Add to Home Screen</span>
-                  </div>
-                  <div className="muted" style={{ fontSize: '0.78rem' }}>
-                    You&apos;ll see the royal gold &amp; emerald Turup icon ready to add.
-                  </div>
-                </div>
-              </li>
-              <li className="install-step-item">
-                <span className="install-step-badge">3</span>
-                <div className="install-step-body">
-                  <div className="install-step-title">
-                    Tap <strong>Add</strong> (top-right) for <strong>True Full Screen</strong>
-                  </div>
-                  <div className="muted" style={{ fontSize: '0.78rem' }}>
-                    Opening Turup from your iPhone Home Screen hides Safari&apos;s URL bar completely!
-                  </div>
-                </div>
-              </li>
-            </ol>
-          </div>
         )}
 
-        <div className="install-perks-row">
-          <span>⚡ Instant Launch</span>
-          <span>⛶ Edge-to-Edge Table</span>
-          <span>✈ Offline Bots</span>
-        </div>
+        {/* Compact 2-Step Fallback for iPhone Safari or Browsers without 1-Click Prompt */}
+        {showManualSteps ? (
+          <div className="install-mini-guide">
+            <div className="install-mini-guide-head">
+              <span>{tab === 'ios' ? '🍎 iPhone / iPad (2 Taps)' : '🤖 Android (2 Taps)'}</span>
+              <button
+                type="button"
+                className="clean-text-link"
+                style={{ margin: 0, fontSize: '0.74rem' }}
+                onClick={() => setTab((t) => (t === 'ios' ? 'android' : 'ios'))}
+              >
+                Switch to {tab === 'ios' ? 'Android' : 'iPhone'}
+              </button>
+            </div>
 
-        <button type="button" className="btn btn-secondary" style={{ width: '100%' }} onClick={onClose}>
-          Got It — Back to Table
+            {tab === 'ios' ? (
+              <div className="install-two-steps">
+                {(isInApp || isIosNonSafari) && (
+                  <div className="install-tiny-note">Open in <strong>Safari</strong> first if inside WhatsApp/Chrome.</div>
+                )}
+                <div className="install-two-step-row">
+                  <span className="install-step-num">1</span>
+                  <span>
+                    Tap <strong>Share</strong>{' '}
+                    <span className="install-inline-chip ios-blue"><IosShareIcon /></span> at the bottom bar
+                  </span>
+                </div>
+                <div className="install-two-step-row">
+                  <span className="install-step-num">2</span>
+                  <span>
+                    Tap <strong>＋ Add to Home Screen</strong> → <strong>Add</strong>
+                  </span>
+                </div>
+              </div>
+            ) : (
+              <div className="install-two-steps">
+                {isInApp && (
+                  <div className="install-tiny-note">Tap <strong>⋮ → Open in Chrome</strong> first if inside WhatsApp.</div>
+                )}
+                <div className="install-two-step-row">
+                  <span className="install-step-num">1</span>
+                  <span>
+                    Tap the browser menu <strong>⋮</strong> (top-right)
+                  </span>
+                </div>
+                <div className="install-two-step-row">
+                  <span className="install-step-num">2</span>
+                  <span>
+                    Tap <strong>Install app</strong> or <strong>Add to Home screen</strong>
+                  </span>
+                </div>
+              </div>
+            )}
+          </div>
+        ) : (
+          <button
+            type="button"
+            className="clean-pass-toggle"
+            onClick={() => setShowManualSteps(true)}
+          >
+            Installing on iPhone or another browser? View 2-tap steps ▾
+          </button>
+        )}
+
+        <button type="button" className="btn btn-secondary btn-sm" style={{ width: '100%' }} onClick={onClose}>
+          {hasNativePrompt ? 'Maybe Later' : 'Got It — Back to Turup'}
         </button>
       </div>
     </div>
