@@ -202,6 +202,8 @@ export const App: React.FC = () => {
           joinUrl={wifi.joinUrl}
           qrSvg={wifi.qrSvg}
           onClaimSeat={wifi.claimSeat}
+          onSwapSeats={wifi.swapSeats}
+          onShuffleTeams={wifi.shuffleTeams}
           onToggleBot={wifi.toggleBot}
           onUpdateSettings={wifi.updateSettings}
           onStartGame={wifi.startGame}

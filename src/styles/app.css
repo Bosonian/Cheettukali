@@ -2019,3 +2019,8 @@ button:disabled {
   position: relative;
   z-index: 2;
 }
+
+.seat-card.is-swap-source {
+  box-shadow: 0 0 0 2.5px var(--kasavu-gold-bright), 0 0 22px rgba(248, 218, 130, 0.45);
+  background: rgba(111, 29, 40, 0.72);
+}

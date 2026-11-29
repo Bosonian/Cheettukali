@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { getGameDefinition } from '../../shared/games/index.js';
 import { RoomSeatSlot, RoomSnapshot } from '../../shared/protocol.js';
 import { buildRoomInviteText, nativeOrCopyShare, openWhatsAppShare } from '../utils/share.js';
@@ -11,6 +11,8 @@ interface LobbyScreenProps {
   joinUrl: string;
   qrSvg: string;
   onClaimSeat: (seat: number) => void;
+  onSwapSeats: (seatA: number, seatB: number) => void;
+  onShuffleTeams: () => void;
   onToggleBot: (seat: number) => void;
   onUpdateSettings: (settings: { targetScore?: number; seatCount?: number }) => void;
   onStartGame: () => void;
@@ -33,6 +35,8 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
   joinUrl,
   qrSvg,
   onClaimSeat,
+  onSwapSeats,
+  onShuffleTeams,
   onToggleBot,
   onUpdateSettings,
   onStartGame,
@@ -40,6 +44,7 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
   onShowRules,
   onCopyLink,
 }) => {
+  const [swapSourceSeat, setSwapSourceSeat] = useState<number | null>(null);
   const game = getGameDefinition(room.gameId);
   const meta = game?.meta;
   const isHost = playerId !== null && room.hostPlayerId === playerId;
@@ -64,10 +69,14 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
         ? `Spot ${slot.seat + 1}`
         : `Seat ${slot.seat + 1} • ${slot.team === 0 ? 'Team A' : 'Team B'}`;
 
+    const isSwapSource = swapSourceSeat === slot.seat;
+
     return (
       <div
         key={slot.seat}
-        className={`seat-card ${!isDonkey ? `team-${slot.team}` : ''} ${posClass} ${isMe ? 'is-me' : ''}`}
+        className={`seat-card ${!isDonkey ? `team-${slot.team}` : ''} ${posClass} ${isMe ? 'is-me' : ''} ${
+          isSwapSource ? 'is-swap-source' : ''
+        }`}
       >
         <div style={{ fontSize: '0.7rem', fontWeight: 700, color: teamColor }}>{seatHeader}</div>
 
@@ -77,28 +86,66 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
         </div>
 
         <div className="muted" style={{ fontSize: '0.72rem' }}>
-          {slot.occupantType === 'human'
-            ? isMe
-              ? 'You'
-              : slot.connected
-                ? 'Connected'
-                : 'Reconnecting...'
-            : slot.occupantType === 'bot'
-              ? 'AI Bot'
-              : 'Tap to sit here'}
+          {isSwapSource
+            ? 'Now tap another seat to swap!'
+            : slot.occupantType === 'human'
+              ? isMe
+                ? 'You'
+                : slot.connected
+                  ? 'Connected'
+                  : 'Reconnecting...'
+              : slot.occupantType === 'bot'
+                ? 'AI Bot'
+                : 'Tap to sit here'}
         </div>
 
         <div className="row-inline" style={{ justifyContent: 'center', marginTop: 2, flexWrap: 'wrap' }}>
-          {!isMe && slot.occupantType !== 'human' && (
-            <button type="button" className="btn btn-secondary btn-sm" onClick={() => onClaimSeat(slot.seat)}>
-              Sit Here
-            </button>
-          )}
+          {isHost && swapSourceSeat !== null ? (
+            isSwapSource ? (
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                onClick={() => setSwapSourceSeat(null)}
+              >
+                Cancel
+              </button>
+            ) : (
+              <button
+                type="button"
+                className="btn btn-primary btn-sm"
+                onClick={() => {
+                  onSwapSeats(swapSourceSeat, slot.seat);
+                  setSwapSourceSeat(null);
+                }}
+              >
+                ⇄ Swap Here
+              </button>
+            )
+          ) : (
+            <>
+              {!isMe && slot.occupantType !== 'human' && (
+                <button type="button" className="btn btn-secondary btn-sm" onClick={() => onClaimSeat(slot.seat)}>
+                  Sit Here
+                </button>
+              )}
 
-          {isHost && slot.occupantType !== 'human' && (
-            <button type="button" className="btn btn-secondary btn-sm" onClick={() => onToggleBot(slot.seat)}>
-              {slot.occupantType === 'bot' ? 'Remove Bot' : '+ Bot'}
-            </button>
+              {isHost && slot.occupantType !== 'empty' && (
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm"
+                  onClick={() => setSwapSourceSeat(slot.seat)}
+                  title="Swap this seat with another player to change teammates"
+                >
+                  ⇄ Swap
+                </button>
+              )}
+
+              {isHost && slot.occupantType !== 'human' && (
+                <button type="button" className="btn btn-secondary btn-sm" onClick={() => onToggleBot(slot.seat)}>
+                  {slot.occupantType === 'bot' ? 'Remove Bot' : '+ Bot'}
+                </button>
+              )}
+            </>
           )}
         </div>
       </div>
@@ -140,7 +187,22 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
             <span>
               {gameLabel} ({humanCount}/{room.seats.length} Humans)
             </span>
-            <span className="badge live">Counter-Clockwise</span>
+            <div className="row-inline" style={{ gap: 6 }}>
+              {isHost && (
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm"
+                  onClick={() => {
+                    setSwapSourceSeat(null);
+                    onShuffleTeams();
+                  }}
+                  title="Randomly mix teammates around the mat"
+                >
+                  🔀 {isDonkey ? 'Shuffle Seats' : 'Shuffle Teams'}
+                </button>
+              )}
+              <span className="badge live">Counter-Clockwise</span>
+            </div>
           </h2>
 
           {isFourSeat28 ? (

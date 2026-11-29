@@ -146,6 +146,12 @@ export class GameHub implements DurableObject {
         case 'claim_seat':
           this.handleClaimSeat(ws, raw.seat);
           break;
+        case 'swap_seats':
+          this.handleSwapSeats(ws, raw.seatA, raw.seatB);
+          break;
+        case 'shuffle_teams':
+          this.handleShuffleTeams(ws);
+          break;
         case 'toggle_bot':
           this.handleToggleBot(ws, raw.seat);
           break;
@@ -545,6 +551,101 @@ export class GameHub implements DurableObject {
         };
 
     player.seat = targetSeat;
+    room.lastActivityAt = Date.now();
+    this.broadcastRoomUpdate(room);
+  }
+
+  private handleSwapSeats(ws: WebSocket, seatA: number, seatB: number): void {
+    const resolved = this.resolveRoomAndPlayer(ws);
+    if (!resolved) return;
+    const { room, player } = resolved;
+
+    if (room.hostPlayerId !== player.playerId) {
+      this.send(ws, { type: 'error', message: 'Only the table host can swap teammates.' });
+      return;
+    }
+    if (room.status !== 'lobby') {
+      this.send(ws, { type: 'error', message: 'Teammates can only be changed in the lobby.' });
+      return;
+    }
+    if (
+      seatA === seatB ||
+      seatA < 0 ||
+      seatB < 0 ||
+      seatA >= room.seats.length ||
+      seatB >= room.seats.length
+    ) {
+      return;
+    }
+
+    const game = getGameDefinition(room.gameId);
+    const teamBased = game?.meta.teamBased ?? true;
+    const slotA = { ...room.seats[seatA] };
+    const slotB = { ...room.seats[seatB] };
+
+    room.seats[seatA] = {
+      ...slotB,
+      seat: seatA,
+      team: teamBased ? getTeamForSeat(seatA) : seatA,
+      name: slotB.occupantType === 'empty' ? `Seat ${seatA + 1}` : slotB.name,
+    };
+    room.seats[seatB] = {
+      ...slotA,
+      seat: seatB,
+      team: teamBased ? getTeamForSeat(seatB) : seatB,
+      name: slotA.occupantType === 'empty' ? `Seat ${seatB + 1}` : slotA.name,
+    };
+
+    for (const p of room.playersByToken.values()) {
+      if (p.playerId === slotA.playerId) p.seat = seatB;
+      else if (p.playerId === slotB.playerId) p.seat = seatA;
+    }
+
+    room.lastActivityAt = Date.now();
+    this.broadcastRoomUpdate(room);
+  }
+
+  private handleShuffleTeams(ws: WebSocket): void {
+    const resolved = this.resolveRoomAndPlayer(ws);
+    if (!resolved) return;
+    const { room, player } = resolved;
+
+    if (room.hostPlayerId !== player.playerId) {
+      this.send(ws, { type: 'error', message: 'Only the table host can shuffle teammates.' });
+      return;
+    }
+    if (room.status !== 'lobby') return;
+
+    const game = getGameDefinition(room.gameId);
+    const teamBased = game?.meta.teamBased ?? true;
+    const beforeOrder = room.seats.map((s) => s.playerId ?? `e-${s.seat}`).join(',');
+
+    // Fisher-Yates shuffle (retry up to 5 times so order actually changes when >= 2 players exist)
+    let shuffled = [...room.seats];
+    for (let attempt = 0; attempt < 5; attempt++) {
+      shuffled = [...room.seats];
+      for (let i = shuffled.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        const tmp = shuffled[i];
+        shuffled[i] = shuffled[j];
+        shuffled[j] = tmp;
+      }
+      const afterOrder = shuffled.map((s) => s.playerId ?? `e-${s.seat}`).join(',');
+      if (afterOrder !== beforeOrder) break;
+    }
+
+    room.seats = shuffled.map((slot, newSeat) => ({
+      ...slot,
+      seat: newSeat,
+      team: teamBased ? getTeamForSeat(newSeat) : newSeat,
+      name: slot.occupantType === 'empty' ? `Seat ${newSeat + 1}` : slot.name,
+    }));
+
+    for (const p of room.playersByToken.values()) {
+      const updated = room.seats.find((s) => s.playerId === p.playerId);
+      if (updated) p.seat = updated.seat;
+    }
+
     room.lastActivityAt = Date.now();
     this.broadcastRoomUpdate(room);
   }

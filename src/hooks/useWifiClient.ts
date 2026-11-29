@@ -323,6 +323,16 @@ export function useWifiClient(onToast: (msg: string, isError?: boolean) => void)
     [sendMessage]
   );
 
+  const swapSeats = useCallback(
+    (seatA: number, seatB: number) => sendMessage({ type: 'swap_seats', seatA, seatB }),
+    [sendMessage]
+  );
+
+  const shuffleTeams = useCallback(
+    () => sendMessage({ type: 'shuffle_teams' }),
+    [sendMessage]
+  );
+
   const toggleBot = useCallback(
     (seat: number) => sendMessage({ type: 'toggle_bot', seat }),
     [sendMessage]
@@ -392,6 +402,8 @@ export function useWifiClient(onToast: (msg: string, isError?: boolean) => void)
     createRoom,
     joinRoom,
     claimSeat,
+    swapSeats,
+    shuffleTeams,
     toggleBot,
     updateSettings,
     startGame,

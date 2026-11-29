@@ -73,6 +73,14 @@ export type ClientMessage =
       seat: number;
     }
   | {
+      type: 'swap_seats';
+      seatA: number;
+      seatB: number;
+    }
+  | {
+      type: 'shuffle_teams';
+    }
+  | {
       type: 'toggle_bot';
       seat: number;
     }

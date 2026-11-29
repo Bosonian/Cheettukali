@@ -1309,7 +1309,7 @@ export const TwentyEightTable: React.FC<TwentyEightTableProps> = ({
 
               {isHost && onReturnToLobby && (
                 <button type="button" className="btn btn-secondary" onClick={onReturnToLobby}>
-                  Lobby
+                  {view.phase === 'match_over' ? '🔀 Change Teammates' : 'Lobby'}
                 </button>
               )}
             </div>

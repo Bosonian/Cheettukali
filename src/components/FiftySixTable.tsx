@@ -897,7 +897,9 @@ export const FiftySixTable: React.FC<FiftySixTableProps> = ({
               )}
               <button type="button" className="btn btn-secondary" onClick={() => setShowKanakku(true)}>📒 Kanakku</button>
               {isHost && onReturnToLobby && (
-                <button type="button" className="btn btn-secondary" onClick={onReturnToLobby}>Lobby</button>
+                <button type="button" className="btn btn-secondary" onClick={onReturnToLobby}>
+                  {view.phase === 'match_over' ? '🔀 Change Teammates' : 'Lobby'}
+                </button>
               )}
             </div>
             {COMMUNITY_LINKS.patreon && view.phase === 'match_over' && (
