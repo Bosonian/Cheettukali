@@ -1999,26 +1999,6 @@ button:disabled {
   }
 }
 
-/* Illustrated Kerala Royal Court Card Faces */
-.pcard-art-wrap {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  padding: 5px;
-  pointer-events: none;
-}
-
-.pcard-face-svg {
-  width: 100%;
-  height: 100%;
-  display: block;
-}
-
-.pcard-corner {
-  position: relative;
-  z-index: 2;
-}
 
 .seat-card.is-swap-source {
   box-shadow: 0 0 0 2.5px var(--kasavu-gold-bright), 0 0 22px rgba(248, 218, 130, 0.45);

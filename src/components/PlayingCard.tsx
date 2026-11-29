@@ -1,7 +1,6 @@
 import React from 'react';
 import { Card, SUIT_COLOR, SUIT_SYMBOL } from '../../shared/cards.js';
 import { getCardPoints } from '../../shared/games/twentyEight.js';
-import { CardFaceArt } from './CardFaceArt.js';
 
 interface PlayingCardProps {
   card?: Card | null;
@@ -65,9 +64,6 @@ export const PlayingCard: React.FC<PlayingCardProps> = ({
 
   const Element = playable && onClick ? 'button' : 'div';
 
-  const hasFaceArt =
-    size !== 'xs' && (card.rank === 'J' || card.rank === 'Q' || card.rank === 'K' || card.rank === 'A');
-
   return (
     <Element
       type={Element === 'button' ? 'button' : undefined}
@@ -86,13 +82,7 @@ export const PlayingCard: React.FC<PlayingCardProps> = ({
         <span className="pcard-pts-tag">{pts}p</span>
       )}
 
-      {hasFaceArt ? (
-        <div className="pcard-art-wrap">
-          <CardFaceArt rank={card.rank} suit={card.suit} />
-        </div>
-      ) : (
-        <div className="pcard-center">{symbol}</div>
-      )}
+      <div className="pcard-center">{symbol}</div>
 
       {size === 'md' && (
         <div className="pcard-corner pcard-corner-br" aria-hidden="true">
