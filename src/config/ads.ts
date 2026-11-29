@@ -5,7 +5,7 @@
  */
 
 export const ADSENSE_CONFIG = {
-  client: (import.meta.env.VITE_ADSENSE_CLIENT ?? '').trim(),
+  client: (import.meta.env.VITE_ADSENSE_CLIENT ?? 'ca-pub-5991349975228396').trim(),
   slots: {
     home: (import.meta.env.VITE_ADSENSE_SLOT_HOME ?? '').trim(),
     lobby: (import.meta.env.VITE_ADSENSE_SLOT_LOBBY ?? '').trim(),

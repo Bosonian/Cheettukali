@@ -1,3 +1,1 @@
-# Google AdSense ads.txt verification file for turup.app
-# Once approved in AdSense, uncomment and replace with your Publisher ID:
-# google.com, pub-0000000000000000, DIRECT, f08c47fec0942fa0
+google.com, pub-5991349975228396, DIRECT, f08c47fec0942fa0
