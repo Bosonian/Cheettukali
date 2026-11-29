@@ -2,6 +2,7 @@ import { SeatMeta } from '../shared/engine.js';
 import { AnyGameState, getGameDefinition } from '../shared/games/index.js';
 import { DEFAULT_TARGET_SCORE, getTeamForSeat } from '../shared/games/twentyEight.js';
 import {
+  ALLOWED_TABLE_REACTIONS,
   ClientMessage,
   NetworkInfoResponse,
   RoomSeatSlot,
@@ -16,7 +17,6 @@ export interface Env {
 
 const ROOM_CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const BOT_NAMES = ['Achu (Bot)', 'Meenu (Bot)', 'Unni (Bot)', 'Devu (Bot)'];
-const ALLOWED_EMOTES = new Set(['☕', '👏', '🔥', '😮', '😂', '💪', '🃏', '👍', '😅']);
 
 interface ConnectedPlayer {
   playerId: string;
@@ -656,7 +656,7 @@ export class GameHub implements DurableObject {
     if (!resolved) return;
     const { room, player } = resolved;
 
-    if (!ALLOWED_EMOTES.has(emote)) return;
+    if (!ALLOWED_TABLE_REACTIONS.has(emote)) return;
 
     const payload: ServerMessage = {
       type: 'emote',

@@ -1,5 +1,6 @@
 import React from 'react';
 import { RoomSeatSlot, RoomSnapshot } from '../../shared/protocol.js';
+import { buildRoomInviteText, nativeOrCopyShare, openWhatsAppShare } from '../utils/share.js';
 import { QrCodeBox } from './QrCodeBox.js';
 
 interface LobbyScreenProps {
@@ -137,9 +138,17 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
                 28 • ഇരുപത്തിയെട്ട്
               </div>
               <div className="muted" style={{ fontSize: '0.72rem', marginTop: 4 }}>
-                Team A: South + North
+                <span style={{ color: 'var(--team-a)' }}>
+                  {room.seats[0].occupantType === 'empty' ? 'South' : room.seats[0].name} &amp;{' '}
+                  {room.seats[2].occupantType === 'empty' ? 'North' : room.seats[2].name}
+                </span>
                 <br />
-                Team B: East + West
+                vs
+                <br />
+                <span style={{ color: 'var(--team-b)' }}>
+                  {room.seats[1].occupantType === 'empty' ? 'East' : room.seats[1].name} &amp;{' '}
+                  {room.seats[3].occupantType === 'empty' ? 'West' : room.seats[3].name}
+                </span>
               </div>
             </div>
           </div>
@@ -203,17 +212,46 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
               </div>
               <button
                 type="button"
-                className="btn btn-secondary btn-sm"
+                className="btn btn-whatsapp"
                 style={{ width: '100%' }}
-                onClick={() => onCopyLink(joinUrl)}
+                onClick={() => {
+                  const hostName = room.seats.find((s) => s.isHost)?.name;
+                  openWhatsAppShare(buildRoomInviteText(room.roomCode, joinUrl, hostName));
+                }}
               >
-                Copy Join Link
+                Share Invite on WhatsApp
               </button>
+              <div className="row-inline" style={{ width: '100%' }}>
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm"
+                  style={{ flex: 1 }}
+                  onClick={async () => {
+                    const hostName = room.seats.find((s) => s.isHost)?.name;
+                    const res = await nativeOrCopyShare(
+                      'Join Cheettukali 28 Table',
+                      buildRoomInviteText(room.roomCode, joinUrl, hostName),
+                      joinUrl
+                    );
+                    if (res === 'copied') onCopyLink(joinUrl);
+                  }}
+                >
+                  Share Link
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm"
+                  style={{ flex: 1 }}
+                  onClick={() => onCopyLink(joinUrl)}
+                >
+                  Copy Link
+                </button>
+              </div>
             </>
           )}
 
           <p className="muted" style={{ fontSize: '0.78rem', margin: 0 }}>
-            Every player scans the QR code on their own phone on the same Wi-Fi. Cards stay strictly private to each device!
+            Works on Wi-Fi or 4G/5G mobile data! Cousins scan the QR or tap your WhatsApp link—cards stay private to each phone.
           </p>
         </section>
       </div>

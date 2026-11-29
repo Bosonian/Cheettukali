@@ -1,5 +1,23 @@
 import { AnyGameAction, AnyPlayerView } from './games/index.js';
 
+export const TABLE_EMOTES = ['☕', '🔥', '👏', '😂', '😮', '💪'] as const;
+
+export const TABLE_WHISPERS = [
+  'Poli! 🔥',
+  'Kidu! 👏',
+  'Sookshicho 👀',
+  'Chaya break ☕',
+  'Ente ponno 😅',
+] as const;
+
+export const ALLOWED_TABLE_REACTIONS = new Set<string>([
+  ...TABLE_EMOTES,
+  ...TABLE_WHISPERS,
+  '🃏',
+  '👍',
+  '😅',
+]);
+
 export interface RoomSeatSlot {
   seat: number;
   team: number;

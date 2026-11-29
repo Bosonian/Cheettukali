@@ -79,6 +79,7 @@ export interface CompletedTrick {
   plays: TrickPlay[];
   winnerSeat: number;
   points: number;
+  highlight?: 'jack_cut';
 }
 
 export interface RoundSummary {
@@ -136,6 +137,7 @@ export interface TwentyEightState {
   // Feedback & summaries
   statusMessage: string;
   lastRoundSummary: RoundSummary | null;
+  roundHistory: RoundSummary[];
   winnerTeam: 0 | 1 | null;
 }
 
@@ -198,13 +200,14 @@ export interface TwentyEightPlayerView {
 
   statusMessage: string;
   lastRoundSummary: RoundSummary | null;
+  roundHistory: RoundSummary[];
   winnerTeam: 0 | 1 | null;
 }
 
 function dealNewRound(
   base: Pick<
     TwentyEightState,
-    'players' | 'targetScore' | 'matchScores' | 'roundNumber' | 'dealerSeat' | 'redealCount'
+    'players' | 'targetScore' | 'matchScores' | 'roundNumber' | 'dealerSeat' | 'redealCount' | 'roundHistory'
   >,
   rng: () => number = Math.random,
   statusMessage?: string
@@ -257,6 +260,7 @@ function dealNewRound(
     statusMessage:
       statusMessage ?? `${base.players[firstSeat].name} starts bidding (minimum ${MIN_BID}).`,
     lastRoundSummary: null,
+    roundHistory: [...base.roundHistory],
     winnerTeam: null,
   };
 }
@@ -333,7 +337,11 @@ export function getLegalCardsForSeat(state: TwentyEightState, seat: number): Car
   return hand;
 }
 
-function resolveTrickWinner(plays: TrickPlay[]): { winnerSeat: number; points: number } {
+function resolveTrickWinner(plays: TrickPlay[]): {
+  winnerSeat: number;
+  points: number;
+  highlight?: 'jack_cut';
+} {
   const ledSuit = plays[0].card.suit;
   let winner = plays[0];
 
@@ -353,7 +361,22 @@ function resolveTrickWinner(plays: TrickPlay[]): { winnerSeat: number; points: n
   }
 
   const points = plays.reduce((sum, p) => sum + getCardPoints(p.card), 0);
-  return { winnerSeat: winner.seat, points };
+
+  // Detect graceful "Cut the Jack" moment: a trump card beat an opposing team's Jack!
+  const jackCut =
+    winner.playedAsTrump &&
+    plays.some(
+      (p) =>
+        p.seat !== winner.seat &&
+        getTeamForSeat(p.seat) !== getTeamForSeat(winner.seat) &&
+        p.card.rank === 'J'
+    );
+
+  return {
+    winnerSeat: winner.seat,
+    points,
+    highlight: jackCut ? 'jack_cut' : undefined,
+  };
 }
 
 function maybeAutoRevealForBidder(state: TwentyEightState): TwentyEightState {
@@ -446,6 +469,7 @@ function finalizeTrickSweep(state: TwentyEightState): TwentyEightState {
       teamTricksWon: nextTricks,
       matchScores: nextMatchScores,
       lastRoundSummary: summary,
+      roundHistory: [...state.roundHistory, summary],
       winnerTeam: matchWinner,
       statusMessage: msg,
     };
@@ -727,6 +751,7 @@ export const twentyEightGame: CardGameDefinition<
         roundNumber: 1,
         dealerSeat: 0,
         redealCount: 0,
+        roundHistory: [],
       },
       options?.rng
     );
@@ -803,6 +828,7 @@ export const twentyEightGame: CardGameDefinition<
 
       statusMessage: state.statusMessage,
       lastRoundSummary: state.lastRoundSummary,
+      roundHistory: state.roundHistory,
       winnerTeam: state.winnerTeam,
     };
   },
@@ -821,6 +847,7 @@ export const twentyEightGame: CardGameDefinition<
         roundNumber: state.roundNumber + 1,
         dealerSeat: nextDealer,
         redealCount: 0,
+        roundHistory: state.roundHistory,
       });
       return { ok: true, state: nextState };
     }
@@ -836,6 +863,7 @@ export const twentyEightGame: CardGameDefinition<
         roundNumber: 1,
         dealerSeat: (state.dealerSeat + 1) % 4,
         redealCount: 0,
+        roundHistory: [],
       });
       return { ok: true, state: nextState };
     }
@@ -912,6 +940,7 @@ export const twentyEightGame: CardGameDefinition<
               roundNumber: state.roundNumber,
               dealerSeat: nextDealer,
               redealCount: state.redealCount + 1,
+              roundHistory: state.roundHistory,
             },
             Math.random,
             `All players passed — redealing! ${state.players[(nextDealer + 1) % 4].name} bids first.`
@@ -1061,24 +1090,28 @@ export const twentyEightGame: CardGameDefinition<
 
         // Trick complete (4 cards played)
         if (nextTrick.length === 4) {
-          const { winnerSeat, points } = resolveTrickWinner(nextTrick);
+          const { winnerSeat, points, highlight } = resolveTrickWinner(nextTrick);
           const completed: CompletedTrick = {
             trickNumber: state.trickNumber,
             plays: nextTrick,
             winnerSeat,
             points,
+            highlight,
           };
 
           return {
             ok: true,
-            pauseMs: 1450,
+            pauseMs: 1550,
             state: {
               ...state,
               hands: nextHands,
               currentTrick: nextTrick,
               mustPlayTrumpSeat: null,
               pendingTrickResolution: completed,
-              statusMessage: `${state.players[winnerSeat].name} takes Trick ${state.trickNumber} (+${points} pts)!`,
+              statusMessage:
+                highlight === 'jack_cut'
+                  ? `${state.players[winnerSeat].name} cut the Jack and takes Trick ${state.trickNumber} (+${points} pts)!`
+                  : `${state.players[winnerSeat].name} takes Trick ${state.trickNumber} (+${points} pts)!`,
             },
           };
         }

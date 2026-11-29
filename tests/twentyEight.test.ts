@@ -126,6 +126,8 @@ describe('28 (Twenty-Eight) Card Game Engine', () => {
     // Seat 3's 9♥ beats Seat 2's pre-reveal J♥ and Seat 1's J♠!
     expect(s.pendingTrickResolution?.winnerSeat).toBe(3);
     expect(s.pendingTrickResolution?.points).toBe(3 + 3 + 2 + 0); // J♠ + J♥ + 9♥ + 8♠ = 8 pts
+    // Seat 3 (Team 1) cut Seat 2's (Team 0) Jack with trump -> jack_cut highlight!
+    expect(s.pendingTrickResolution?.highlight).toBe('jack_cut');
   });
 
   it('completes 50 full simulated bot rounds cleanly with 28 total card points every round', () => {
@@ -158,6 +160,7 @@ describe('28 (Twenty-Eight) Card Game Engine', () => {
       expect(state.teamTricksWon[0] + state.teamTricksWon[1]).toBe(8);
       expect(state.teamCardPoints[0] + state.teamCardPoints[1]).toBe(28);
       expect(state.lastRoundSummary).not.toBeNull();
+      expect(state.roundHistory).toHaveLength(1);
     }
   });
 });

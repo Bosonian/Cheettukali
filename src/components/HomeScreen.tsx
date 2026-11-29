@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { GAME_CATALOG } from '../../shared/games/index.js';
 import { NetworkInfoResponse } from '../../shared/protocol.js';
 import { OpenRoomItem } from '../hooks/useWifiClient.js';
+import { openWhatsAppShare } from '../utils/share.js';
 import { QrCodeBox } from './QrCodeBox.js';
 
 interface HomeScreenProps {
@@ -191,11 +192,11 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             </div>
           </form>
 
-          {/* Active rooms auto-discovered on the same Wi-Fi */}
+          {/* Active rooms auto-discovered */}
           <div className="stack" style={{ marginTop: 4 }}>
             <div className="row-inline" style={{ justifyContent: 'space-between' }}>
               <span className="field-label" style={{ margin: 0 }}>
-                Active Tables on Your Wi-Fi
+                Open Veranda Tables (Wi-Fi &amp; 4G/5G)
               </span>
               <button type="button" className="btn btn-secondary btn-sm" onClick={onRefreshRooms}>
                 Refresh
@@ -251,8 +252,20 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
               <div className="wifi-url-pill" style={{ width: '100%' }}>
                 {networkInfo.primaryUrl}
               </div>
+              <button
+                type="button"
+                className="btn btn-whatsapp btn-sm"
+                style={{ width: '100%' }}
+                onClick={() =>
+                  openWhatsAppShare(
+                    `🃏 Come play 28 (ഇരുപത്തിയെട്ട്) on Cheettukali!\nWorks on Wi-Fi or 4G/5G — install as an app on your phone:\n${networkInfo.primaryUrl}`
+                  )
+                }
+              >
+                Share Cheettukali on WhatsApp
+              </button>
               <div className="muted" style={{ fontSize: '0.78rem' }}>
-                Friends can scan this QR code or open the link in their phone browser to join your table.
+                Play live over Wi-Fi or 4G/5G anywhere—or play Solo &amp; Pass-and-Play completely offline!
               </div>
             </section>
           )}

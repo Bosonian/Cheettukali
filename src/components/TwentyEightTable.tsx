@@ -7,8 +7,10 @@ import {
   TwentyEightPlayerView,
   getTeamForSeat,
 } from '../../shared/games/twentyEight.js';
+import { TABLE_EMOTES, TABLE_WHISPERS } from '../../shared/protocol.js';
 import { useWakeLock } from '../hooks/useWakeLock.js';
 import { EmoteEvent } from '../hooks/useWifiClient.js';
+import { buildMatchResultShareText, openWhatsAppShare } from '../utils/share.js';
 import { soundEngine } from '../utils/sound.js';
 import { PlayingCard } from './PlayingCard.js';
 import { QrCodeBox } from './QrCodeBox.js';
@@ -27,10 +29,25 @@ interface TwentyEightTableProps {
 }
 
 type RelativePos = 'bottom' | 'right' | 'top' | 'left';
+type AtmosphereMode = 'lamps' | 'monsoon' | 'classic';
 
 const REL_POS_MAP: RelativePos[] = ['bottom', 'right', 'top', 'left'];
-const QUICK_EMOTES = ['☕', '🔥', '👏', '😂', '😮', '💪'];
 const CONFETTI_PIECES = Array.from({ length: 22 }, (_, i) => i);
+const RAIN_DROPS = Array.from({ length: 18 }, (_, i) => i);
+const ATMOSPHERE_KEY = 'cheettukali_atmosphere';
+
+function cleanSeatName(name: string): string {
+  return name.replace(/\s*\((Bot|Partner)\)\s*$/i, '').trim() || name;
+}
+
+function getTeamDisplayName(seats: PublicSeatInfo[], team: 0 | 1): string {
+  const members = seats.filter((s) => s.team === team).map((s) => cleanSeatName(s.name));
+  return members.length === 2 ? `${members[0]} & ${members[1]}` : team === 0 ? 'Team A' : 'Team B';
+}
+
+function isPhraseReaction(text: string): boolean {
+  return text.length > 3;
+}
 
 export const TwentyEightTable: React.FC<TwentyEightTableProps> = ({
   view,
@@ -47,8 +64,20 @@ export const TwentyEightTable: React.FC<TwentyEightTableProps> = ({
   const [bidValue, setBidValue] = useState<number>(view.minAllowedBid);
   const [selectedCardId, setSelectedCardId] = useState<string | null>(null);
   const [showLastTrick, setShowLastTrick] = useState(false);
+  const [showKanakku, setShowKanakku] = useState(false);
   const [showTableMenu, setShowTableMenu] = useState(false);
+  const [showWhispers, setShowWhispers] = useState(false);
   const [muted, setMuted] = useState<boolean>(() => soundEngine.isMuted());
+  const [rainAudio, setRainAudio] = useState<boolean>(() => soundEngine.isRainAudioEnabled());
+  const [atmosphere, setAtmosphere] = useState<AtmosphereMode>(() => {
+    try {
+      const saved = localStorage.getItem(ATMOSPHERE_KEY);
+      if (saved === 'monsoon' || saved === 'lamps' || saved === 'classic') return saved;
+    } catch {
+      // ignore
+    }
+    return 'lamps';
+  });
   const [sweepingTo, setSweepingTo] = useState<RelativePos | null>(null);
   const [trumpAnnouncement, setTrumpAnnouncement] = useState<{
     revealerName: string;
@@ -59,6 +88,33 @@ export const TwentyEightTable: React.FC<TwentyEightTableProps> = ({
   // Keep phone screen awake during live gameplay
   useWakeLock(view.phase !== 'match_over');
 
+  // Manage soft ambient monsoon rain loop cleanly
+  useEffect(() => {
+    if (atmosphere === 'monsoon' && rainAudio && !muted) {
+      soundEngine.startRainLoop();
+    } else {
+      soundEngine.stopRainLoop();
+    }
+    return () => {
+      soundEngine.stopRainLoop();
+    };
+  }, [atmosphere, rainAudio, muted]);
+
+  const handleSetAtmosphere = (next: AtmosphereMode) => {
+    setAtmosphere(next);
+    try {
+      localStorage.setItem(ATMOSPHERE_KEY, next);
+    } catch {
+      // ignore
+    }
+  };
+
+  const handleToggleRainAudio = () => {
+    const next = !rainAudio;
+    setRainAudio(next);
+    soundEngine.setRainAudio(next);
+  };
+
   const getRelPos = (seat: number): RelativePos => {
     const offset = (seat - view.viewerSeat + 4) % 4;
     return REL_POS_MAP[offset];
@@ -66,6 +122,8 @@ export const TwentyEightTable: React.FC<TwentyEightTableProps> = ({
 
   const myTeam = getTeamForSeat(view.viewerSeat);
   const oppTeam = (1 - myTeam) as 0 | 1;
+  const myTeamName = useMemo(() => getTeamDisplayName(view.seats, myTeam), [view.seats, myTeam]);
+  const oppTeamName = useMemo(() => getTeamDisplayName(view.seats, oppTeam), [view.seats, oppTeam]);
   const isMyTurn = view.currentSeat === view.viewerSeat && !view.pendingTrickResolution;
   const legalSet = useMemo(() => new Set(view.legalCardIds), [view.legalCardIds]);
 
@@ -93,7 +151,6 @@ export const TwentyEightTable: React.FC<TwentyEightTableProps> = ({
   const prevPhaseRef = useRef(view.phase);
 
   useEffect(() => {
-    // Card played sound
     if (view.currentTrick.length > prevTrickLenRef.current) {
       soundEngine.playCardSnap();
     }
@@ -101,7 +158,6 @@ export const TwentyEightTable: React.FC<TwentyEightTableProps> = ({
   }, [view.currentTrick.length]);
 
   useEffect(() => {
-    // Deal / second-deal flutter sound
     if (view.myHand.length > prevHandCountRef.current && view.myHand.length >= 4) {
       soundEngine.playDealFlutter();
     }
@@ -109,7 +165,6 @@ export const TwentyEightTable: React.FC<TwentyEightTableProps> = ({
   }, [view.myHand.length, view.roundNumber]);
 
   useEffect(() => {
-    // Warm chime when it becomes your turn
     const activeActionTurn =
       isMyTurn && (view.phase === 'bidding' || view.phase === 'select_trump' || view.phase === 'playing');
     if (activeActionTurn && !prevMyTurnRef.current) {
@@ -119,7 +174,6 @@ export const TwentyEightTable: React.FC<TwentyEightTableProps> = ({
   }, [isMyTurn, view.phase]);
 
   useEffect(() => {
-    // Dramatic Trump Reveal banner + chord
     if (view.trumpRevealed && !prevTrumpRevealedRef.current && view.trumpSuit && view.revealedTrumpCard) {
       soundEngine.playTrumpReveal();
       const revealerName =
@@ -137,19 +191,20 @@ export const TwentyEightTable: React.FC<TwentyEightTableProps> = ({
   }, [view.trumpRevealed, view.trumpSuit, view.revealedTrumpCard, view.trumpRevealedBy, view.seats]);
 
   useEffect(() => {
-    // Trick sweep animation & chime right before trick clears
     if (!view.pendingTrickResolution) {
       setSweepingTo(null);
       return;
     }
     const winnerSeat = view.pendingTrickResolution.winnerSeat;
-    if (getTeamForSeat(winnerSeat) === myTeam) {
+    if (view.pendingTrickResolution.highlight === 'jack_cut') {
+      soundEngine.playJackCutAccent();
+    } else if (getTeamForSeat(winnerSeat) === myTeam) {
       soundEngine.playTrickWin();
     }
     const targetRel = getRelPos(winnerSeat);
     const timer = window.setTimeout(() => {
       setSweepingTo(targetRel);
-    }, 920);
+    }, 1020);
     return () => window.clearTimeout(timer);
   }, [view.pendingTrickResolution, myTeam]);
 
@@ -171,6 +226,11 @@ export const TwentyEightTable: React.FC<TwentyEightTableProps> = ({
   const handleToggleSound = () => {
     const nextMuted = soundEngine.toggleMute();
     setMuted(nextMuted);
+  };
+
+  const handleReaction = (reaction: string) => {
+    onSendEmote?.(reaction);
+    setShowWhispers(false);
   };
 
   const confirmCardPlay = (card: Card) => {
@@ -218,7 +278,11 @@ export const TwentyEightTable: React.FC<TwentyEightTableProps> = ({
     return (
       <div className={`table-seat rel-${rel}`}>
         <div className={`seat-badge team-${info.team} ${isActive ? 'active-turn' : ''}`}>
-          {emote && <div className="emote-bubble">{emote.emote}</div>}
+          {emote && (
+            <div className={`emote-bubble ${isPhraseReaction(emote.emote) ? 'whisper-pill' : ''}`}>
+              {emote.emote}
+            </div>
+          )}
 
           {view.phase === 'bidding' && info.lastBid !== null && (
             <div className={`bid-bubble ${info.lastBid === 'pass' ? 'pass' : ''}`}>
@@ -263,7 +327,6 @@ export const TwentyEightTable: React.FC<TwentyEightTableProps> = ({
   const winningPlaySeat = view.pendingTrickResolution?.winnerSeat ?? null;
   const ledSuit = view.currentTrick.length > 0 ? view.currentTrick[0].card.suit : null;
 
-  // Bid progress bar calculation
   const biddingTeam = view.bidderSeat !== null ? getTeamForSeat(view.bidderSeat) : null;
   const biddingTeamPts = biddingTeam !== null ? view.teamCardPoints[biddingTeam] : 0;
   const bidProgressPct =
@@ -271,17 +334,75 @@ export const TwentyEightTable: React.FC<TwentyEightTableProps> = ({
       ? Math.min(100, Math.round((biddingTeamPts / view.highestBid) * 100))
       : 0;
 
+  // Compute graceful "Big Moment" laurel badges for Round Summary
+  const roundMomentBadge = useMemo(() => {
+    const s = view.lastRoundSummary;
+    if (!s) return null;
+    if (s.teamCardPoints[0] === 28 || s.teamCardPoints[1] === 28) {
+      return '✦ Perfect 28/28 — Total Domination ✦';
+    }
+    if (s.teamTricksWon[0] === 8 || s.teamTricksWon[1] === 8) {
+      return '✦ Clean Sweep — All 8 Tricks! ✦';
+    }
+    if (s.bidMade && s.teamCardPoints[s.biddingTeam] === s.bid) {
+      return '✦ Right on the Dot — Exact Bid Made! ✦';
+    }
+    return null;
+  }, [view.lastRoundSummary]);
+
+  const activeTurnGlow =
+    isMyTurn && (view.phase === 'bidding' || view.phase === 'select_trump' || view.phase === 'playing');
+
   return (
-    <div className="table-screen">
+    <div className={`table-screen atmosphere-${atmosphere}`}>
+      {/* Subtle Ambient Veranda Atmosphere Layers (non-interactive, edge-only) */}
+      {atmosphere === 'lamps' && (
+        <div className="lamp-glow-layer" aria-hidden="true">
+          <div className="lamp-glow-orb orb-left" />
+          <div className="lamp-glow-orb orb-right" />
+        </div>
+      )}
+
+      {atmosphere === 'monsoon' && (
+        <div className="monsoon-rain-layer" aria-hidden="true">
+          {RAIN_DROPS.map((idx) => {
+            // Keep raindrops gracefully along the outer veranda edges (left 0–13% or right 87–100%)
+            const onLeft = idx % 2 === 0;
+            const edgePos = onLeft ? (idx * 3.1) % 13 : 87 + ((idx * 3.7) % 13);
+            return (
+              <span
+                key={idx}
+                className="rain-streak"
+                style={
+                  {
+                    '--rx': `${edgePos}%`,
+                    '--rdelay': `${(idx % 9) * 0.32}s`,
+                    '--rdur': `${1.15 + (idx % 4) * 0.24}s`,
+                  } as React.CSSProperties
+                }
+              />
+            );
+          })}
+        </div>
+      )}
+
       {/* Compact 1-Row Mobile-Friendly Top Bar */}
       <header className="table-topbar">
         <div className="score-strip">
-          <span className={`team-pill team-${myTeam}`}>
-            Us {view.matchScores[myTeam]}
-            <span className="score-sep">–</span>
-            {view.matchScores[oppTeam]} Them
-            <span className="score-target">/{view.targetScore}</span>
-          </span>
+          <button
+            type="button"
+            className={`team-pill team-${myTeam} score-pill-btn`}
+            onClick={() => setShowKanakku(true)}
+            title={`${myTeamName} vs ${oppTeamName} — Tap to open Kanakku score ledger`}
+          >
+            <span>
+              Us {view.matchScores[myTeam]}
+              <span className="score-sep">–</span>
+              {view.matchScores[oppTeam]} Them
+              <span className="score-target">/{view.targetScore}</span>
+            </span>
+            <span className="ledger-mini-icon" aria-hidden="true">📒</span>
+          </button>
 
           <span className="contract-pill">
             R{view.roundNumber}
@@ -405,9 +526,14 @@ export const TwentyEightTable: React.FC<TwentyEightTableProps> = ({
             )}
 
             {view.pendingTrickResolution && (
-              <div className="trick-pts-pop">
-                +{view.pendingTrickResolution.points} pt
-                {view.pendingTrickResolution.points === 1 ? '' : 's'}
+              <div className="trick-pts-stack">
+                <div className="trick-pts-pop">
+                  +{view.pendingTrickResolution.points} pt
+                  {view.pendingTrickResolution.points === 1 ? '' : 's'}
+                </div>
+                {view.pendingTrickResolution.highlight === 'jack_cut' && (
+                  <div className="moment-chip">Cut the Jack! 👑</div>
+                )}
               </div>
             )}
 
@@ -438,7 +564,7 @@ export const TwentyEightTable: React.FC<TwentyEightTableProps> = ({
           {view.statusMessage}
         </div>
 
-        {/* Confirm Play / Hide Trump Bar (prevents accidental mobile mis-taps!) */}
+        {/* Confirm Play / Hide Trump Bar */}
         {selectedCard && isMyTurn && (view.phase === 'playing' || view.phase === 'select_trump') && (
           <div className="confirm-play-bar">
             <button
@@ -552,13 +678,32 @@ export const TwentyEightTable: React.FC<TwentyEightTableProps> = ({
         )}
       </section>
 
-      {/* Player Hand Dock with Curved Fan Arc */}
-      <footer className="hand-dock">
+      {/* Player Hand Dock with Curved Fan Arc & Soft Turn Rail Glow */}
+      <footer className={`hand-dock ${activeTurnGlow ? 'my-turn-glow' : ''}`}>
+        {showWhispers && onSendEmote && (
+          <div className="whisper-tray" role="group" aria-label="Cousin table whispers">
+            {TABLE_WHISPERS.map((phrase) => (
+              <button
+                key={phrase}
+                type="button"
+                className="whisper-tray-btn"
+                onClick={() => handleReaction(phrase)}
+              >
+                {phrase}
+              </button>
+            ))}
+          </div>
+        )}
+
         <div className="hand-header-row">
           <div className="row-inline" style={{ gap: 6, flexWrap: 'wrap' }}>
             <strong style={{ color: 'var(--kasavu-cream)' }}>{mySeatInfo.name}</strong>
             {view.dealerSeat === view.viewerSeat && <span className="dealer-chip">D</span>}
-            {myEmote && <span>{myEmote.emote}</span>}
+            {myEmote && (
+              <span className={isPhraseReaction(myEmote.emote) ? 'self-whisper-tag' : ''}>
+                {myEmote.emote}
+              </span>
+            )}
             {view.myHiddenTrumpCard && !view.trumpRevealed && (
               <span
                 className="badge"
@@ -576,17 +721,26 @@ export const TwentyEightTable: React.FC<TwentyEightTableProps> = ({
 
           {onSendEmote && (
             <div className="emote-bar" aria-label="Quick reactions">
-              {QUICK_EMOTES.map((emoji) => (
+              {TABLE_EMOTES.map((emoji) => (
                 <button
                   key={emoji}
                   type="button"
                   className="emote-btn"
-                  onClick={() => onSendEmote(emoji)}
+                  onClick={() => handleReaction(emoji)}
                   title={`Send ${emoji}`}
                 >
                   {emoji}
                 </button>
               ))}
+              <button
+                type="button"
+                className={`emote-btn whisper-toggle-btn ${showWhispers ? 'active' : ''}`}
+                onClick={() => setShowWhispers((v) => !v)}
+                title="Table whispers"
+                aria-label="Open cousin whispers"
+              >
+                💬
+              </button>
             </div>
           )}
         </div>
@@ -633,12 +787,98 @@ export const TwentyEightTable: React.FC<TwentyEightTableProps> = ({
         </div>
       </footer>
 
+      {/* Kanakku (കണക്ക്) Score Ledger Modal */}
+      {showKanakku && (
+        <div className="modal-backdrop" onClick={() => setShowKanakku(false)}>
+          <div className="modal-card kanakku-card" onClick={(e) => e.stopPropagation()}>
+            <div className="modal-header">
+              <h2>
+                Kanakku Ledger <span className="malayalam-tag" style={{ fontSize: '0.88rem' }}>കണക്ക്</span>
+              </h2>
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                onClick={() => setShowKanakku(false)}
+              >
+                Close
+              </button>
+            </div>
+
+            <div className="kanakku-score-head">
+              <div className={`kanakku-team team-${myTeam}`}>
+                <div className="kanakku-team-name">{myTeamName}</div>
+                <div className="kanakku-team-score">
+                  {view.matchScores[myTeam]} <span className="muted">/ {view.targetScore}</span>
+                </div>
+              </div>
+              <div className="kanakku-vs">vs</div>
+              <div className={`kanakku-team team-${oppTeam}`}>
+                <div className="kanakku-team-name">{oppTeamName}</div>
+                <div className="kanakku-team-score">
+                  {view.matchScores[oppTeam]} <span className="muted">/ {view.targetScore}</span>
+                </div>
+              </div>
+            </div>
+
+            {view.roundHistory.length === 0 ? (
+              <p className="muted" style={{ textAlign: 'center', margin: '16px 0 6px' }}>
+                Round 1 is underway — each finished hand will be noted here like the veranda notebook.
+              </p>
+            ) : (
+              <table className="rules-table kanakku-table">
+                <thead>
+                  <tr>
+                    <th>R#</th>
+                    <th>Bidder</th>
+                    <th>Bid</th>
+                    <th>തുറുപ്പ്</th>
+                    <th>Pts</th>
+                    <th>Stake</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {view.roundHistory.map((r) => {
+                    const winnerIsUs = r.roundWinnerTeam === myTeam;
+                    return (
+                      <tr key={r.roundNumber}>
+                        <td>{r.roundNumber}</td>
+                        <td>{cleanSeatName(view.seats[r.bidderSeat]?.name ?? `S${r.bidderSeat}`)}</td>
+                        <td>{r.bid}</td>
+                        <td className={SUIT_COLOR[r.trumpSuit] === 'red' ? 'suit-red-text' : ''}>
+                          {SUIT_SYMBOL[r.trumpSuit]}
+                        </td>
+                        <td>
+                          {r.teamCardPoints[myTeam]}–{r.teamCardPoints[oppTeam]}
+                        </td>
+                        <td>
+                          <span
+                            className={`badge ${winnerIsUs ? 'live' : ''}`}
+                            style={{
+                              color: winnerIsUs ? '#6ee7b7' : '#fdba74',
+                              background: winnerIsUs
+                                ? 'rgba(52, 211, 153, 0.16)'
+                                : 'rgba(251, 146, 60, 0.16)',
+                            }}
+                          >
+                            {winnerIsUs ? `Us +${r.stake}` : `Them +${r.stake}`}
+                          </span>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            )}
+          </div>
+        </div>
+      )}
+
       {/* Table Menu Drawer Modal */}
       {showTableMenu && (
         <div className="modal-backdrop" onClick={() => setShowTableMenu(false)}>
-          <div className="modal-card stack" onClick={(e) => e.stopPropagation()} style={{ maxWidth: 380 }}>
+          <div className="modal-card stack" onClick={(e) => e.stopPropagation()} style={{ maxWidth: 400 }}>
             <div className="modal-header" style={{ marginBottom: 4 }}>
-              <h2>Table Menu</h2>
+              <h2>Veranda Menu</h2>
               <button
                 type="button"
                 className="btn btn-secondary btn-sm"
@@ -648,19 +888,60 @@ export const TwentyEightTable: React.FC<TwentyEightTableProps> = ({
               </button>
             </div>
 
+            {/* Atmosphere Mode Picker */}
+            <div className="stack" style={{ gap: 6 }}>
+              <span className="field-label" style={{ margin: 0 }}>Veranda Atmosphere</span>
+              <div className="atmosphere-picker">
+                {(
+                  [
+                    { id: 'lamps', label: '🪔 Lamps' },
+                    { id: 'monsoon', label: '🌧️ Monsoon' },
+                    { id: 'classic', label: '🌿 Classic' },
+                  ] as const
+                ).map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    className={`btn btn-sm ${atmosphere === item.id ? 'btn-primary' : 'btn-secondary'}`}
+                    onClick={() => handleSetAtmosphere(item.id)}
+                  >
+                    {item.label}
+                  </button>
+                ))}
+              </div>
+              {atmosphere === 'monsoon' && (
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm"
+                  onClick={handleToggleRainAudio}
+                >
+                  {rainAudio ? '🌧️ Soft Rain Hush: ON' : '🌧️ Soft Rain Hush: OFF'}
+                </button>
+              )}
+            </div>
+
             {roomCode && (
-              <div className="stack" style={{ alignItems: 'center', textAlign: 'center', padding: '6px 0' }}>
+              <div className="stack" style={{ alignItems: 'center', textAlign: 'center', padding: '4px 0' }}>
                 <div className="row-inline" style={{ justifyContent: 'center' }}>
                   <span className="muted">Room Code:</span>
                   <span className="room-code-badge">{roomCode}</span>
                 </div>
-                {joinUrl && (
-                  <QrCodeBox value={joinUrl} label="Table Join QR" />
-                )}
+                {joinUrl && <QrCodeBox value={joinUrl} label="Table Join QR" />}
               </div>
             )}
 
             <div className="stack" style={{ gap: 8 }}>
+              <button
+                type="button"
+                className="btn btn-secondary"
+                onClick={() => {
+                  setShowTableMenu(false);
+                  setShowKanakku(true);
+                }}
+              >
+                📒 Kanakku Score Ledger ({view.roundHistory.length} rounds)
+              </button>
+
               {view.lastCompletedTrick && (
                 <button
                   type="button"
@@ -739,6 +1020,7 @@ export const TwentyEightTable: React.FC<TwentyEightTableProps> = ({
             </div>
             <div className="muted" style={{ marginBottom: 12 }}>
               Won by <strong>{view.seats[view.lastCompletedTrick.winnerSeat].name}</strong>
+              {view.lastCompletedTrick.highlight === 'jack_cut' ? ' • Cut the Jack! 👑' : ''}
             </div>
             <div style={{ display: 'flex', justifyContent: 'space-around', gap: 8, flexWrap: 'wrap' }}>
               {view.lastCompletedTrick.plays.map((p) => (
@@ -786,18 +1068,22 @@ export const TwentyEightTable: React.FC<TwentyEightTableProps> = ({
               {view.phase === 'match_over' ? 'MATCH COMPLETE' : `ROUND ${view.lastRoundSummary.roundNumber} COMPLETE`}
             </div>
 
-            <h2 style={{ margin: '8px 0 6px', fontSize: '1.4rem' }}>
+            <h2 style={{ margin: '8px 0 6px', fontSize: '1.36rem' }}>
               {view.phase === 'match_over'
                 ? view.winnerTeam === myTeam
-                  ? 'Poli! Your Team Won the Match! 🏆'
-                  : 'Cousins Took This Match!'
+                  ? `Poli! ${myTeamName} Won! 🏆`
+                  : `${oppTeamName} Took the Match!`
                 : view.lastRoundSummary.bidMade
                   ? `Bid of ${view.lastRoundSummary.bid} Made!`
                   : `Bid of ${view.lastRoundSummary.bid} Set!`}
             </h2>
 
-            <p className="muted" style={{ margin: 0 }}>
-              Bidder: <strong>{view.seats[view.lastRoundSummary.bidderSeat].name}</strong> • തുറുപ്പ്:{' '}
+            {roundMomentBadge && (
+              <div className="round-moment-laurel">{roundMomentBadge}</div>
+            )}
+
+            <p className="muted" style={{ margin: '6px 0 0' }}>
+              Bidder: <strong>{cleanSeatName(view.seats[view.lastRoundSummary.bidderSeat].name)}</strong> • തുറുപ്പ്:{' '}
               <strong>
                 {view.lastRoundSummary.trumpCard.rank}
                 {SUIT_SYMBOL[view.lastRoundSummary.trumpSuit]} ({SUIT_LABEL[view.lastRoundSummary.trumpSuit]})
@@ -808,9 +1094,9 @@ export const TwentyEightTable: React.FC<TwentyEightTableProps> = ({
             <div className="summary-stat-grid">
               <div className="summary-stat">
                 <div style={{ fontSize: '0.76rem', color: myTeam === 0 ? 'var(--team-a)' : 'var(--team-b)', fontWeight: 700 }}>
-                  Our Team Card Pts
+                  {myTeamName}
                 </div>
-                <div className="summary-stat-val">{view.lastRoundSummary.teamCardPoints[myTeam]}</div>
+                <div className="summary-stat-val">{view.lastRoundSummary.teamCardPoints[myTeam]} pts</div>
                 <div className="muted" style={{ fontSize: '0.74rem' }}>
                   Match: {view.matchScores[myTeam]} / {view.targetScore}
                 </div>
@@ -818,9 +1104,9 @@ export const TwentyEightTable: React.FC<TwentyEightTableProps> = ({
 
               <div className="summary-stat">
                 <div style={{ fontSize: '0.76rem', color: oppTeam === 0 ? 'var(--team-a)' : 'var(--team-b)', fontWeight: 700 }}>
-                  Opponents Card Pts
+                  {oppTeamName}
                 </div>
-                <div className="summary-stat-val">{view.lastRoundSummary.teamCardPoints[oppTeam]}</div>
+                <div className="summary-stat-val">{view.lastRoundSummary.teamCardPoints[oppTeam]} pts</div>
                 <div className="muted" style={{ fontSize: '0.74rem' }}>
                   Match: {view.matchScores[oppTeam]} / {view.targetScore}
                 </div>
@@ -846,9 +1132,43 @@ export const TwentyEightTable: React.FC<TwentyEightTableProps> = ({
                 </button>
               )}
 
+              {view.phase === 'match_over' && (
+                <button
+                  type="button"
+                  className="btn btn-whatsapp"
+                  onClick={() => {
+                    const winTeam = view.winnerTeam ?? myTeam;
+                    const loseTeam = (1 - winTeam) as 0 | 1;
+                    const winName = getTeamDisplayName(view.seats, winTeam);
+                    const loseName = getTeamDisplayName(view.seats, loseTeam);
+                    const appUrl =
+                      typeof window !== 'undefined' ? window.location.origin : 'https://cheettukali.bosdeepak.workers.dev';
+                    openWhatsAppShare(
+                      buildMatchResultShareText(
+                        winName,
+                        loseName,
+                        view.matchScores[winTeam],
+                        view.matchScores[loseTeam],
+                        appUrl
+                      )
+                    );
+                  }}
+                >
+                  Share Result on WhatsApp
+                </button>
+              )}
+
+              <button
+                type="button"
+                className="btn btn-secondary"
+                onClick={() => setShowKanakku(true)}
+              >
+                📒 Kanakku
+              </button>
+
               {isHost && onReturnToLobby && (
                 <button type="button" className="btn btn-secondary" onClick={onReturnToLobby}>
-                  Back to Lobby
+                  Lobby
                 </button>
               )}
             </div>

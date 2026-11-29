@@ -4,21 +4,31 @@
  */
 
 const MUTE_KEY = 'cheettukali_muted';
+const RAIN_AUDIO_KEY = 'cheettukali_rain_audio';
 
 class SoundEngine {
   private ctx: AudioContext | null = null;
   private muted: boolean;
+  private rainAudioEnabled: boolean;
+  private rainSource: AudioBufferSourceNode | null = null;
+  private rainGain: GainNode | null = null;
 
   constructor() {
     try {
       this.muted = localStorage.getItem(MUTE_KEY) === '1';
+      this.rainAudioEnabled = localStorage.getItem(RAIN_AUDIO_KEY) === '1';
     } catch {
       this.muted = false;
+      this.rainAudioEnabled = false;
     }
   }
 
   public isMuted(): boolean {
     return this.muted;
+  }
+
+  public isRainAudioEnabled(): boolean {
+    return this.rainAudioEnabled;
   }
 
   public setMuted(value: boolean): void {
@@ -28,6 +38,84 @@ class SoundEngine {
     } catch {
       // ignore storage errors
     }
+    if (value) {
+      this.stopRainLoop();
+    } else if (this.rainAudioEnabled) {
+      this.startRainLoop();
+    }
+  }
+
+  public setRainAudio(enabled: boolean): void {
+    this.rainAudioEnabled = enabled;
+    try {
+      localStorage.setItem(RAIN_AUDIO_KEY, enabled ? '1' : '0');
+    } catch {
+      // ignore
+    }
+    if (enabled && !this.muted) {
+      this.startRainLoop();
+    } else {
+      this.stopRainLoop();
+    }
+  }
+
+  public startRainLoop(): void {
+    if (this.muted || this.rainSource) return;
+    const ctx = this.getContext();
+    if (!ctx) return;
+
+    // 3-second seamless soft brown/pink noise loop -> warm veranda monsoon hush
+    const length = ctx.sampleRate * 3;
+    const buffer = ctx.createBuffer(1, length, ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    let lastOut = 0;
+    for (let i = 0; i < length; i++) {
+      const white = Math.random() * 2 - 1;
+      lastOut = (lastOut + 0.04 * white) / 1.04;
+      data[i] = lastOut * 2.8;
+    }
+
+    const source = ctx.createBufferSource();
+    source.buffer = buffer;
+    source.loop = true;
+
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(760, ctx.currentTime);
+
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.0001, ctx.currentTime);
+    gain.gain.linearRampToValueAtTime(0.032, ctx.currentTime + 0.5);
+
+    source.connect(filter);
+    filter.connect(gain);
+    gain.connect(ctx.destination);
+    source.start();
+
+    this.rainSource = source;
+    this.rainGain = gain;
+  }
+
+  public stopRainLoop(): void {
+    if (!this.rainSource) return;
+    try {
+      if (this.rainGain && this.ctx) {
+        this.rainGain.gain.linearRampToValueAtTime(0.0001, this.ctx.currentTime + 0.25);
+      }
+      const src = this.rainSource;
+      window.setTimeout(() => {
+        try {
+          src.stop();
+          src.disconnect();
+        } catch {
+          // ignore
+        }
+      }, 280);
+    } catch {
+      // ignore
+    }
+    this.rainSource = null;
+    this.rainGain = null;
   }
 
   public toggleMute(): boolean {
@@ -213,6 +301,27 @@ class SoundEngine {
       gain.connect(ctx.destination);
       osc.start(start);
       osc.stop(start + 0.24);
+    });
+  }
+
+  /** Refined brass shimmer when a Jack (3 pts) is cut by trump */
+  public playJackCutAccent(): void {
+    this.vibrate([18, 25, 22]);
+    const ctx = this.getContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    [659.25, 987.77, 1318.5].forEach((freq, idx) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'triangle';
+      const start = now + idx * 0.045;
+      osc.frequency.setValueAtTime(freq, start);
+      gain.gain.setValueAtTime(0.07, start);
+      gain.gain.exponentialRampToValueAtTime(0.001, start + 0.32);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(start);
+      osc.stop(start + 0.35);
     });
   }
 

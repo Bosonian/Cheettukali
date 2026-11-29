@@ -1511,3 +1511,261 @@ button:disabled {
   12% { opacity: 0.95; }
   100% { transform: translateY(105dvh) rotate(420deg); opacity: 0.2; }
 }
+
+/* ============================================================================
+   GRACEFUL ELEMENTS: ATMOSPHERE, WHISPERS, KANAKKU LEDGER, MOMENTS & TURN GLOW
+   ============================================================================ */
+
+/* Warm breathing Nilavilakku ambient lamps */
+.lamp-glow-layer {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+  overflow: hidden;
+}
+
+.lamp-glow-orb {
+  position: absolute;
+  width: 220px;
+  height: 220px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(248, 218, 130, 0.16) 0%, rgba(232, 160, 60, 0.05) 45%, transparent 72%);
+  animation: lampBreathe 4.6s ease-in-out infinite;
+}
+
+.lamp-glow-orb.orb-left { top: -70px; left: -65px; }
+.lamp-glow-orb.orb-right { top: -70px; right: -65px; animation-delay: 2.3s; }
+
+@keyframes lampBreathe {
+  0%, 100% { opacity: 0.55; transform: scale(0.95); }
+  50% { opacity: 1; transform: scale(1.08); }
+}
+
+/* Delicate edge-only Monsoon raindrops (never obscure cards) */
+.monsoon-rain-layer {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+  overflow: hidden;
+}
+
+.rain-streak {
+  position: absolute;
+  top: -32px;
+  left: var(--rx, 5%);
+  width: 1.5px;
+  height: 26px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, transparent, rgba(226, 242, 255, 0.36));
+  transform: rotate(10deg);
+  animation: monsoonFall var(--rdur, 1.4s) linear var(--rdelay, 0s) infinite;
+}
+
+@keyframes monsoonFall {
+  0% { transform: translate(0, -30px) rotate(10deg); opacity: 0; }
+  12% { opacity: 0.7; }
+  90% { opacity: 0.55; }
+  100% { transform: translate(-24px, 106dvh) rotate(10deg); opacity: 0; }
+}
+
+/* Score pill button with ledger indicator */
+.score-pill-btn {
+  cursor: pointer;
+  transition: background 0.15s ease, transform 0.12s ease;
+}
+
+.score-pill-btn:hover {
+  background: rgba(251, 243, 223, 0.14);
+}
+
+.ledger-mini-icon {
+  font-size: 0.72rem;
+  opacity: 0.85;
+}
+
+/* Gentle bottom-rail turn glow */
+.hand-dock.my-turn-glow {
+  border-top: 2px solid var(--kasavu-gold-bright);
+  box-shadow: 0 -8px 28px rgba(232, 190, 87, 0.24), inset 0 12px 24px -16px rgba(248, 218, 130, 0.35);
+  animation: railBreathe 2.2s ease-in-out infinite;
+}
+
+@keyframes railBreathe {
+  0%, 100% { box-shadow: 0 -6px 20px rgba(232, 190, 87, 0.16), inset 0 10px 20px -16px rgba(248, 218, 130, 0.22); }
+  50% { box-shadow: 0 -10px 30px rgba(248, 218, 130, 0.36), inset 0 14px 26px -14px rgba(248, 218, 130, 0.45); }
+}
+
+/* Graceful Cousin Whispers */
+.emote-bubble.whisper-pill {
+  font-size: 0.74rem;
+  font-weight: 700;
+  white-space: nowrap;
+  padding: 4px 10px;
+  color: var(--kasavu-cream);
+  border-color: var(--kasavu-gold);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5);
+}
+
+.whisper-tray {
+  width: 100%;
+  max-width: 720px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 6px 8px;
+  border-radius: 12px;
+  background: rgba(16, 11, 8, 0.9);
+  border: 1px solid rgba(232, 190, 87, 0.3);
+  animation: confirmSlide 0.16s ease both;
+}
+
+.whisper-tray-btn {
+  padding: 5px 10px;
+  border-radius: 999px;
+  font-size: 0.76rem;
+  font-weight: 700;
+  background: rgba(251, 243, 223, 0.08);
+  border: 1px solid rgba(232, 190, 87, 0.25);
+  color: var(--kasavu-cream);
+  transition: background 0.14s ease, transform 0.1s ease;
+}
+
+.whisper-tray-btn:hover {
+  background: rgba(232, 190, 87, 0.24);
+  border-color: var(--kasavu-gold);
+}
+
+.whisper-toggle-btn.active {
+  background: rgba(232, 190, 87, 0.28);
+  border-color: var(--kasavu-gold-bright);
+}
+
+.self-whisper-tag {
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(232, 190, 87, 0.18);
+  border: 1px solid rgba(232, 190, 87, 0.45);
+  color: var(--kasavu-gold-bright);
+}
+
+/* Big Moment Callouts (Cut the Jack + Round Summary Laurels) */
+.trick-pts-stack {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 25;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  pointer-events: none;
+}
+
+.trick-pts-stack .trick-pts-pop {
+  position: static;
+  transform: none;
+  animation: momentPop 0.4s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.moment-chip {
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  white-space: nowrap;
+  background: linear-gradient(135deg, rgba(111, 29, 40, 0.96), rgba(38, 16, 14, 0.96));
+  border: 1.5px solid var(--kasavu-gold-bright);
+  color: #fef08a;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5);
+  animation: momentPop 0.46s cubic-bezier(0.22, 1, 0.36, 1) 0.08s both;
+}
+
+@keyframes momentPop {
+  from { opacity: 0; transform: scale(0.75) translateY(6px); }
+  to { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+.round-moment-laurel {
+  display: inline-block;
+  margin: 4px auto 6px;
+  padding: 4px 14px;
+  border-radius: 999px;
+  font-size: 0.76rem;
+  font-weight: 800;
+  color: #fef08a;
+  background: linear-gradient(135deg, rgba(232, 190, 87, 0.2), rgba(111, 29, 40, 0.55));
+  border: 1px solid var(--kasavu-gold);
+}
+
+/* Atmosphere Picker & Kanakku Score Ledger */
+.atmosphere-picker {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+
+.kanakku-card {
+  background: linear-gradient(180deg, #211811 0%, #17100b 100%);
+}
+
+.kanakku-score-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px;
+  border-radius: 14px;
+  background: rgba(251, 243, 223, 0.05);
+  border: 1px solid rgba(232, 190, 87, 0.22);
+  margin-bottom: 12px;
+}
+
+.kanakku-team {
+  flex: 1;
+  text-align: center;
+}
+
+.kanakku-team-name {
+  font-size: 0.8rem;
+  font-weight: 700;
+  margin-bottom: 4px;
+}
+
+.kanakku-team.team-0 .kanakku-team-name { color: var(--team-a); }
+.kanakku-team.team-1 .kanakku-team-name { color: var(--team-b); }
+
+.kanakku-team-score {
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 1.45rem;
+  font-weight: 800;
+  color: var(--kasavu-cream);
+}
+
+.kanakku-vs {
+  font-size: 0.76rem;
+  font-weight: 800;
+  color: var(--text-muted);
+  text-transform: uppercase;
+}
+
+.kanakku-table td {
+  font-size: 0.8rem;
+}
+
+/* WhatsApp & Share Viral Buttons */
+.btn-whatsapp {
+  background: linear-gradient(135deg, #25d366, #16a34a);
+  color: #062111;
+  box-shadow: 0 6px 18px rgba(37, 211, 102, 0.28);
+}
+
+.btn-whatsapp:hover:not(:disabled) {
+  background: linear-gradient(135deg, #34e074, #1eb854);
+}
