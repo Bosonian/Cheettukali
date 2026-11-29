@@ -131,6 +131,9 @@ export class RoomManager {
         case 'leave_room':
           this.handleLeaveRoom(ws);
           break;
+        case 'ping':
+          this.send(ws, { type: 'pong', ts: Date.now() });
+          break;
       }
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Unexpected server error.';

@@ -108,6 +108,9 @@ export type ClientMessage =
     }
   | {
       type: 'leave_room';
+    }
+  | {
+      type: 'ping';
     };
 
 // Server -> Client WebSocket messages
@@ -142,4 +145,8 @@ export type ServerMessage =
     }
   | {
       type: 'left_room';
+    }
+  | {
+      type: 'pong';
+      ts: number;
     };

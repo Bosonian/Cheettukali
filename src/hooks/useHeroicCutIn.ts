@@ -7,7 +7,7 @@ import {
 } from '../components/HeroicCutIn.js';
 
 const COOLDOWN_MS = 7500;
-const DISPLAY_MS = 1450;
+const DISPLAY_MS = 2950;
 
 /**
  * Manages non-repetitive heroic anime cut-ins:

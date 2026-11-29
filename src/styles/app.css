@@ -2047,7 +2047,7 @@ button:disabled {
   display: grid;
   place-items: center;
   overflow: hidden;
-  animation: heroicLayerLife 1.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: heroicLayerLife 2.9s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .heroic-speedlines {
@@ -2163,8 +2163,8 @@ button:disabled {
 
 @keyframes heroicLayerLife {
   0% { opacity: 0; }
-  10% { opacity: 1; }
-  80% { opacity: 1; }
+  9% { opacity: 1; }
+  86% { opacity: 1; }
   100% { opacity: 0; }
 }
 

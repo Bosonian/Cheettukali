@@ -49,12 +49,132 @@ interface RoomInstance {
   pendingTimer: ReturnType<typeof setTimeout> | null;
 }
 
+interface SerializedPlayer {
+  playerId: string;
+  clientToken: string;
+  name: string;
+  seat: number;
+}
+
+interface SerializedRoom {
+  roomCode: string;
+  gameId: string;
+  status: 'lobby' | 'playing';
+  targetScore: number;
+  hostPlayerId: string;
+  createdAt: number;
+  lastActivityAt: number;
+  seats: RoomSeatSlot[];
+  players: SerializedPlayer[];
+  gameState: AnyGameState | null;
+}
+
+const ROOM_STORAGE_PREFIX = 'room:';
+const ROOM_IDLE_TTL_MS = 2 * 60 * 60 * 1000; // 2 hours
+
 export class GameHub implements DurableObject {
+  private state: DurableObjectState;
   private rooms = new Map<string, RoomInstance>();
   private socketContext = new Map<WebSocket, { roomCode: string; clientToken: string }>();
   private origin = '';
 
-  constructor(_state: DurableObjectState, _env: Env) {}
+  constructor(state: DurableObjectState, _env: Env) {
+    this.state = state;
+    this.state.blockConcurrencyWhile(async () => {
+      await this.restoreRoomsFromStorage();
+    });
+  }
+
+  private async restoreRoomsFromStorage(): Promise<void> {
+    try {
+      const stored = await this.state.storage.list<SerializedRoom>({ prefix: ROOM_STORAGE_PREFIX });
+      const now = Date.now();
+      const expiredKeys: string[] = [];
+
+      for (const [key, data] of stored.entries()) {
+        if (!data || !data.roomCode || now - (data.lastActivityAt ?? 0) > ROOM_IDLE_TTL_MS) {
+          expiredKeys.push(key);
+          continue;
+        }
+        const anyHumans = data.seats?.some((s) => s.occupantType === 'human');
+        if (!anyHumans) {
+          expiredKeys.push(key);
+          continue;
+        }
+
+        const playersByToken = new Map<string, ConnectedPlayer>();
+        for (const p of data.players ?? []) {
+          playersByToken.set(p.clientToken, {
+            playerId: p.playerId,
+            clientToken: p.clientToken,
+            name: p.name,
+            seat: p.seat,
+            ws: null,
+            connected: false,
+          });
+        }
+
+        const seats: RoomSeatSlot[] = (data.seats ?? []).map((s) => ({
+          ...s,
+          connected: false,
+        }));
+
+        const gameState: AnyGameState | null = data.gameState
+          ? ({
+              ...data.gameState,
+              players: data.gameState.players.map((p) =>
+                p.isBot ? p : { ...p, connected: false }
+              ),
+            } as AnyGameState)
+          : null;
+
+        this.rooms.set(data.roomCode, {
+          roomCode: data.roomCode,
+          gameId: data.gameId,
+          status: data.status,
+          targetScore: data.targetScore,
+          hostPlayerId: data.hostPlayerId,
+          createdAt: data.createdAt,
+          lastActivityAt: data.lastActivityAt,
+          seats,
+          playersByToken,
+          gameState,
+          pendingTimer: null,
+        });
+      }
+
+      if (expiredKeys.length > 0) {
+        await this.state.storage.delete(expiredKeys);
+      }
+    } catch {
+      // ignore storage restore errors — start fresh cleanly
+    }
+  }
+
+  private persistRoom(room: RoomInstance): void {
+    const serialized: SerializedRoom = {
+      roomCode: room.roomCode,
+      gameId: room.gameId,
+      status: room.status,
+      targetScore: room.targetScore,
+      hostPlayerId: room.hostPlayerId,
+      createdAt: room.createdAt,
+      lastActivityAt: room.lastActivityAt,
+      seats: room.seats.map((s) => ({ ...s })),
+      players: Array.from(room.playersByToken.values()).map((p) => ({
+        playerId: p.playerId,
+        clientToken: p.clientToken,
+        name: p.name,
+        seat: p.seat,
+      })),
+      gameState: room.gameState,
+    };
+    void this.state.storage.put(`${ROOM_STORAGE_PREFIX}${room.roomCode}`, serialized).catch(() => {});
+  }
+
+  private deletePersistedRoom(roomCode: string): void {
+    void this.state.storage.delete(`${ROOM_STORAGE_PREFIX}${roomCode}`).catch(() => {});
+  }
 
   async fetch(request: Request): Promise<Response> {
     const url = new URL(request.url);
@@ -174,6 +294,15 @@ export class GameHub implements DurableObject {
         case 'leave_room':
           this.handleLeaveRoom(ws);
           break;
+        case 'ping': {
+          const ctx = this.socketContext.get(ws);
+          if (ctx) {
+            const rm = this.rooms.get(ctx.roomCode);
+            if (rm) rm.lastActivityAt = Date.now();
+          }
+          this.send(ws, { type: 'pong', ts: Date.now() });
+          break;
+        }
       }
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Unexpected server error.';
@@ -302,6 +431,7 @@ export class GameHub implements DurableObject {
 
     this.rooms.set(roomCode, room);
     this.socketContext.set(ws, { roomCode, clientToken: player.clientToken });
+    this.persistRoom(room);
 
     this.send(ws, {
       type: 'joined',
@@ -495,6 +625,10 @@ export class GameHub implements DurableObject {
 
     if (room.gameState) {
       this.broadcastGameState(room);
+      // Resume pending trick transition or bot turn if DO woke up from storage mid-hand
+      if (room.status === 'playing' && room.pendingTimer === null) {
+        this.scheduleNextStep(room);
+      }
     }
   }
 
@@ -975,6 +1109,7 @@ export class GameHub implements DurableObject {
   }
 
   private broadcastRoomUpdate(room: RoomInstance): void {
+    this.persistRoom(room);
     const snapshot = this.toSnapshot(room);
     for (const player of room.playersByToken.values()) {
       if (player.ws && player.connected) {
@@ -985,6 +1120,7 @@ export class GameHub implements DurableObject {
 
   private broadcastGameState(room: RoomInstance): void {
     if (!room.gameState) return;
+    this.persistRoom(room);
     const game = getGameDefinition(room.gameId);
     if (!game) return;
 
@@ -1009,9 +1145,10 @@ export class GameHub implements DurableObject {
     for (const [code, room] of this.rooms.entries()) {
       const anyConnected = Array.from(room.playersByToken.values()).some((p) => p.connected);
       const anyHumans = room.seats.some((s) => s.occupantType === 'human');
-      if (!anyHumans || (!anyConnected && now - room.lastActivityAt > 30 * 60 * 1000)) {
+      if (!anyHumans || (!anyConnected && now - room.lastActivityAt > ROOM_IDLE_TTL_MS)) {
         this.clearPendingTimer(room);
         this.rooms.delete(code);
+        this.deletePersistedRoom(code);
       }
     }
   }

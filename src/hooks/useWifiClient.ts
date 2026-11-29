@@ -132,14 +132,49 @@ export function useWifiClient(onToast: (msg: string, isError?: boolean) => void)
   useEffect(() => {
     let disposed = false;
     let reconnectTimer: number | null = null;
+    let pingInterval: number | null = null;
+    let pongDeadlineTimer: number | null = null;
+
+    const clearHeartbeat = () => {
+      if (pingInterval !== null) {
+        window.clearInterval(pingInterval);
+        pingInterval = null;
+      }
+      if (pongDeadlineTimer !== null) {
+        window.clearTimeout(pongDeadlineTimer);
+        pongDeadlineTimer = null;
+      }
+    };
 
     const connect = () => {
       if (disposed) return;
+      if (reconnectTimer !== null) {
+        window.clearTimeout(reconnectTimer);
+        reconnectTimer = null;
+      }
+      clearHeartbeat();
+
       const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
       const wsUrl = `${protocol}//${window.location.host}/ws`;
 
       const ws = new WebSocket(wsUrl);
       wsRef.current = ws;
+
+      const sendPing = () => {
+        if (ws.readyState !== WebSocket.OPEN) return;
+        try {
+          ws.send(JSON.stringify({ type: 'ping' } satisfies ClientMessage));
+          if (pongDeadlineTimer !== null) window.clearTimeout(pongDeadlineTimer);
+          pongDeadlineTimer = window.setTimeout(() => {
+            // Stale / half-open mobile socket — force clean reconnect
+            if (wsRef.current === ws) {
+              ws.close();
+            }
+          }, 8000);
+        } catch {
+          ws.close();
+        }
+      };
 
       ws.onopen = () => {
         if (disposed) return;
@@ -147,7 +182,10 @@ export function useWifiClient(onToast: (msg: string, isError?: boolean) => void)
         setWsConnected(true);
         void refreshDiscovery();
 
-        // Auto-reconnect on page refresh or accidental tab close (skip if user explicitly tapped Leave)
+        // Keep WebSocket alive across mobile NAT & Cloudflare edge timeouts
+        pingInterval = window.setInterval(sendPing, 20000);
+
+        // Auto-reconnect on page refresh, network drop, or switching back from WhatsApp
         try {
           const savedLocal = readSavedRejoinRoom();
           const savedRoom =
@@ -170,6 +208,13 @@ export function useWifiClient(onToast: (msg: string, isError?: boolean) => void)
       ws.onmessage = (event) => {
         try {
           const msg = JSON.parse(event.data as string) as ServerMessage;
+          if (msg.type === 'pong') {
+            if (pongDeadlineTimer !== null) {
+              window.clearTimeout(pongDeadlineTimer);
+              pongDeadlineTimer = null;
+            }
+            return;
+          }
           switch (msg.type) {
             case 'joined':
               setRoom(msg.room);
@@ -259,8 +304,9 @@ export function useWifiClient(onToast: (msg: string, isError?: boolean) => void)
 
       ws.onclose = () => {
         if (disposed) return;
+        clearHeartbeat();
         setWsConnected(false);
-        const delay = Math.min(5000, 800 * Math.pow(1.5, reconnectAttemptRef.current));
+        const delay = Math.min(5000, 600 * Math.pow(1.5, reconnectAttemptRef.current));
         reconnectAttemptRef.current += 1;
         reconnectTimer = window.setTimeout(connect, delay);
       };
@@ -270,8 +316,30 @@ export function useWifiClient(onToast: (msg: string, isError?: boolean) => void)
       };
     };
 
+    const handleWakeup = () => {
+      if (disposed || document.visibilityState === 'hidden') return;
+      const ws = wsRef.current;
+      if (!ws || ws.readyState === WebSocket.CLOSED || ws.readyState === WebSocket.CLOSING) {
+        reconnectAttemptRef.current = 0;
+        connect();
+      } else if (ws.readyState === WebSocket.OPEN) {
+        try {
+          ws.send(JSON.stringify({ type: 'ping' } satisfies ClientMessage));
+          if (pongDeadlineTimer !== null) window.clearTimeout(pongDeadlineTimer);
+          pongDeadlineTimer = window.setTimeout(() => {
+            if (wsRef.current === ws) ws.close();
+          }, 5000);
+        } catch {
+          ws.close();
+        }
+      }
+    };
+
     connect();
     void refreshDiscovery();
+    document.addEventListener('visibilitychange', handleWakeup);
+    window.addEventListener('online', handleWakeup);
+    window.addEventListener('focus', handleWakeup);
     const poll = window.setInterval(() => {
       if (!inRoomRef.current) {
         void refreshDiscovery();
@@ -280,8 +348,12 @@ export function useWifiClient(onToast: (msg: string, isError?: boolean) => void)
 
     return () => {
       disposed = true;
+      clearHeartbeat();
       if (reconnectTimer !== null) window.clearTimeout(reconnectTimer);
       window.clearInterval(poll);
+      document.removeEventListener('visibilitychange', handleWakeup);
+      window.removeEventListener('online', handleWakeup);
+      window.removeEventListener('focus', handleWakeup);
       wsRef.current?.close();
     };
   }, [refreshDiscovery]);
