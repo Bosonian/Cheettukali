@@ -15,6 +15,25 @@
       a { color: #38d9c0; }
       .back { display: inline-block; margin-bottom: 18px; padding: 8px 14px; border-radius: 10px; background: rgba(232, 190, 87, 0.16); border: 1px solid rgba(232, 190, 87, 0.4); color: #fbf6ea; text-decoration: none; font-weight: 700; }
     </style>
+    <script>
+      window.dataLayer = window.dataLayer || [];
+      function gtag(){dataLayer.push(arguments);}
+      (function(){
+        var saved = null;
+        try { saved = JSON.parse(localStorage.getItem("turup_cookie_consent_v1") || "null"); } catch (e) {}
+        gtag("consent", "default", {
+          ad_storage: saved && saved.ads ? "granted" : "denied",
+          ad_user_data: saved && saved.ads ? "granted" : "denied",
+          ad_personalization: saved && saved.ads ? "granted" : "denied",
+          analytics_storage: saved && saved.analytics ? "granted" : "denied",
+          functionality_storage: "granted",
+          security_storage: "granted"
+        });
+      })();
+      window.dataLayer.push({ "gtm.start": new Date().getTime(), event: "gtm.js" });
+      gtag("js", new Date());
+    </script>
+    <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-KLTX5DZF"></script>
   </head>
   <body>
     <div class="ribbon"></div>

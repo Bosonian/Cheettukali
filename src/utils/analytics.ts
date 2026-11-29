@@ -78,7 +78,7 @@ export function detectDevicePlatform(): 'android_pwa' | 'ios_pwa' | 'android_web
   return isStandalone ? 'desktop_pwa' : 'desktop_web';
 }
 
-import { applyGoogleConsentDefault } from './consent.js';
+import { applyGoogleConsentDefault, ensureGtagStub } from './consent.js';
 
 let initialized = false;
 
@@ -86,17 +86,17 @@ export function initAnalytics(requiresExplicitConsent = true): void {
   if (initialized || typeof window === 'undefined' || typeof document === 'undefined') return;
   initialized = true;
 
-  // Set Google Consent Mode v2 default BEFORE gtag config/script runs
+  // Preserve index.html gtag/GTM stub and ensure Google Consent Mode v2 default is set
+  ensureGtagStub();
   applyGoogleConsentDefault(requiresExplicitConsent);
+  window.gtag?.('set', 'user_properties', {
+    turup_platform: detectDevicePlatform(),
+  });
 
   const gaId = getGaMeasurementId();
   if (gaId) {
-    window.dataLayer = window.dataLayer || [];
-    window.gtag = function gtag(...args: unknown[]) {
-      window.dataLayer?.push(args);
-    };
-    window.gtag('js', new Date());
-    window.gtag('config', gaId, {
+    window.gtag?.('js', new Date());
+    window.gtag?.('config', gaId, {
       send_page_view: false,
       anonymize_ip: true,
       allow_google_signals: true,
@@ -105,9 +105,6 @@ export function initAnalytics(requiresExplicitConsent = true): void {
         dimension2: 'turup_region',
         dimension3: 'turup_platform',
       },
-    });
-    window.gtag('set', 'user_properties', {
-      turup_platform: detectDevicePlatform(),
     });
 
     if (!document.querySelector('script[data-turup-ga4="true"]')) {

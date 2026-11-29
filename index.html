@@ -9,8 +9,31 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="Turup" />
     <meta name="format-detection" content="telephone=no" />
-    <!-- Optional: set GA4 Measurement ID here if not passing VITE_GA_MEASUREMENT_ID at build time -->
+    <!-- Google Consent Mode v2 default + Google Tag Manager / Analytics (GTM-KLTX5DZF) -->
+    <meta name="turup-gtm-id" content="GTM-KLTX5DZF" />
     <meta name="turup-ga-id" content="" />
+    <script>
+      window.dataLayer = window.dataLayer || [];
+      function gtag(){dataLayer.push(arguments);}
+      (function(){
+        var saved = null;
+        try { saved = JSON.parse(localStorage.getItem('turup_cookie_consent_v1') || 'null'); } catch (e) {}
+        var analyticsGranted = saved ? !!saved.analytics : false;
+        var adsGranted = saved ? !!saved.ads : false;
+        gtag('consent', 'default', {
+          ad_storage: adsGranted ? 'granted' : 'denied',
+          ad_user_data: adsGranted ? 'granted' : 'denied',
+          ad_personalization: adsGranted ? 'granted' : 'denied',
+          analytics_storage: analyticsGranted ? 'granted' : 'denied',
+          functionality_storage: 'granted',
+          security_storage: 'granted',
+          wait_for_update: saved ? 0 : 500
+        });
+      })();
+      window.dataLayer.push({ 'gtm.start': new Date().getTime(), event: 'gtm.js' });
+      gtag('js', new Date());
+    </script>
+    <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-KLTX5DZF"></script>
     <meta
       name="description"
       content="Play 28, Indian Rummy (13-Card), 29, Bhabhi / Kazhutha (Donkey), Callbreak, and 56 online 100% free on Turup. Private hands on every phone via WhatsApp & QR, or play solo vs AI offline!"
@@ -63,6 +86,15 @@
     </script>
   </head>
   <body>
+    <noscript>
+      <iframe
+        src="https://www.googletagmanager.com/ns.html?id=GTM-KLTX5DZF"
+        height="0"
+        width="0"
+        style="display:none;visibility:hidden"
+        title="Google Tag Manager"
+      ></iframe>
+    </noscript>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
