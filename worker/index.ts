@@ -8,8 +8,22 @@ import {
   NetworkInfoResponse,
   RoomSeatSlot,
   RoomSnapshot,
+  SavedTablePreview,
   ServerMessage,
 } from '../shared/protocol.js';
+import {
+  activeSeatLabels,
+  cleanSavedLabel,
+  hashRecoverySecret,
+  insertSavedTable,
+  newSavedTableSecret,
+  parseSavedTableKey,
+  removeSavedTable,
+  savedHostSeat,
+  SavedTableRecord,
+  savedTableStorageKey,
+  validateSavedSettings,
+} from './savedTables.js';
 
 export interface Env {
   GAME_HUB: DurableObjectNamespace;
@@ -40,13 +54,22 @@ interface RoomInstance {
   gameId: string;
   status: 'lobby' | 'playing';
   targetScore: number;
-  hostPlayerId: string;
+  hostPlayerId: string | null;
   createdAt: number;
   lastActivityAt: number;
   seats: RoomSeatSlot[];
   playersByToken: Map<string, ConnectedPlayer>;
   gameState: AnyGameState | null;
   pendingTimer: ReturnType<typeof setTimeout> | null;
+  savedTable?: SavedRoomTable;
+}
+
+interface SavedRoomTable {
+  id: string;
+  name: string;
+  inviteSecret: string;
+  hostSeat: number;
+  seatLabels: string[];
 }
 
 interface SerializedPlayer {
@@ -61,12 +84,13 @@ interface SerializedRoom {
   gameId: string;
   status: 'lobby' | 'playing';
   targetScore: number;
-  hostPlayerId: string;
+  hostPlayerId: string | null;
   createdAt: number;
   lastActivityAt: number;
   seats: RoomSeatSlot[];
   players: SerializedPlayer[];
   gameState: AnyGameState | null;
+  savedTable?: SavedRoomTable;
 }
 
 const ROOM_STORAGE_PREFIX = 'room:';
@@ -96,6 +120,15 @@ export class GameHub implements DurableObject {
       const now = Date.now();
       const expiredKeys: string[] = [];
 
+      const savedTableIds = new Set(
+        Array.from(stored.values()).flatMap((room) => room?.savedTable ? [room.savedTable.id] : []),
+      );
+      const savedTables = new Map(await Promise.all(
+        Array.from(savedTableIds, async (id) => [
+          id, await this.state.storage.get<SavedTableRecord>(savedTableStorageKey(id)),
+        ] as const),
+      ));
+
       for (const [key, data] of stored.entries()) {
         if (!data || !data.roomCode || now - (data.lastActivityAt ?? 0) > ROOM_IDLE_TTL_MS) {
           expiredKeys.push(key);
@@ -103,6 +136,12 @@ export class GameHub implements DurableObject {
         }
         const anyHumans = data.seats?.some((s) => s.occupantType === 'human');
         if (!anyHumans) {
+          expiredKeys.push(key);
+          continue;
+        }
+
+        const savedTable = data.savedTable && savedTables.get(data.savedTable.id);
+        if (data.savedTable && !savedTable) {
           expiredKeys.push(key);
           continue;
         }
@@ -119,9 +158,13 @@ export class GameHub implements DurableObject {
           });
         }
 
-        const seats: RoomSeatSlot[] = (data.seats ?? []).map((s) => ({
+        const savedSeats = savedTable && data.status === 'lobby'
+          ? this.createEmptySeats(savedTable.seatCount, getGameDefinition(data.gameId)?.meta.teamBased)
+              .map((seat) => data.seats[seat.seat] ?? seat)
+          : data.seats ?? [];
+        const seats: RoomSeatSlot[] = savedSeats.map((s) => ({
           ...s,
-          connected: false,
+          connected: data.savedTable ? s.occupantType === 'bot' : false,
         }));
 
         const gameState: AnyGameState | null = data.gameState
@@ -137,7 +180,7 @@ export class GameHub implements DurableObject {
           roomCode: data.roomCode,
           gameId: data.gameId,
           status: data.status,
-          targetScore: data.targetScore,
+          targetScore: savedTable?.targetScore ?? data.targetScore,
           hostPlayerId: data.hostPlayerId,
           createdAt: data.createdAt,
           lastActivityAt: data.lastActivityAt,
@@ -145,11 +188,16 @@ export class GameHub implements DurableObject {
           playersByToken,
           gameState,
           pendingTimer: null,
+          savedTable: savedTable && data.savedTable && {
+            ...data.savedTable,
+            inviteSecret: savedTable.inviteSecret,
+            seatLabels: activeSeatLabels(savedTable),
+          },
         });
       }
 
-      if (expiredKeys.length > 0) {
-        await this.state.storage.delete(expiredKeys);
+      for (let offset = 0; offset < expiredKeys.length; offset += 128) {
+        await this.state.storage.delete(expiredKeys.slice(offset, offset + 128));
       }
     } catch {
       // ignore storage restore errors — start fresh cleanly
@@ -173,6 +221,7 @@ export class GameHub implements DurableObject {
         seat: p.seat,
       })),
       gameState: room.gameState,
+      savedTable: room.savedTable,
     };
     void this.state.storage.put(`${ROOM_STORAGE_PREFIX}${room.roomCode}`, serialized).catch(() => {});
   }
@@ -258,6 +307,12 @@ export class GameHub implements DurableObject {
   private handleMessage(ws: WebSocket, raw: ClientMessage): void {
     try {
       switch (raw.type) {
+        case 'create_saved_table':
+        case 'preview_saved_table':
+        case 'enter_saved_table':
+        case 'manage_saved_table':
+          this.runSavedTableOperation(ws, () => this.handleSavedTableMessage(ws, raw));
+          break;
         case 'create_room':
           this.handleCreateRoom(ws, raw);
           break;
@@ -280,7 +335,11 @@ export class GameHub implements DurableObject {
           this.handleToggleBot(ws, raw.seat);
           break;
         case 'update_settings':
-          this.handleUpdateSettings(ws, raw);
+          if (this.rooms.get(this.socketContext.get(ws)?.roomCode ?? '')?.savedTable) {
+            this.runSavedTableOperation(ws, () => this.handleSavedSettings(ws, raw));
+          } else {
+            this.handleUpdateSettings(ws, raw);
+          }
           break;
         case 'start_game':
           this.handleStartGame(ws);
@@ -362,8 +421,10 @@ export class GameHub implements DurableObject {
     return cleaned || fallback;
   }
 
-  private buildJoinUrl(roomCode: string): string {
-    return `${this.origin.replace(/\/$/, '')}/?room=${roomCode}`;
+  private buildJoinUrl(room: RoomInstance): string {
+    const root = this.origin.replace(/\/$/, '');
+    if (room.savedTable) return `${root}/#table=${room.savedTable.id}.${room.savedTable.inviteSecret}`;
+    return `${root}/?room=${room.roomCode}`;
   }
 
   private createEmptySeats(count: number, teamBased = true): RoomSeatSlot[] {
@@ -376,6 +437,290 @@ export class GameHub implements DurableObject {
       connected: false,
       isHost: false,
     }));
+  }
+
+  private runSavedTableOperation(ws: WebSocket, operation: () => Promise<void>): void {
+    // Keep storage reads, invite validation, and seat assignment in the same serialized operation.
+    void this.state.blockConcurrencyWhile(async () => {
+      try {
+        await operation();
+      } catch (error) {
+        this.send(ws, {
+          type: 'error',
+          code: 'SAVED_TABLE_ERROR',
+          message: error instanceof Error ? error.message : 'Saved Tables is unavailable. Try again.',
+        });
+      }
+    });
+  }
+
+  private findSavedRoom(id: string): RoomInstance | undefined {
+    this.cleanupEmptyRooms();
+    return Array.from(this.rooms.values()).find((room) => room.savedTable?.id === id);
+  }
+
+  private assertRoomCapacity(): void {
+    if (this.rooms.size >= MAX_ACTIVE_ROOMS) throw new Error('Tables are busy. Try again shortly.');
+  }
+
+  private openSavedRoom(table: SavedTableRecord): RoomInstance {
+    const game = getGameDefinition(table.gameId);
+    this.assertRoomCapacity();
+    return {
+      roomCode: this.generateRoomCode(),
+      gameId: table.gameId,
+      targetScore: table.targetScore,
+      status: 'lobby',
+      hostPlayerId: null,
+      seats: this.createEmptySeats(table.seatCount, game?.meta.teamBased),
+      playersByToken: new Map(),
+      createdAt: Date.now(),
+      lastActivityAt: Date.now(),
+      gameState: null,
+      pendingTimer: null,
+      savedTable: {
+        id: table.id,
+        name: table.name,
+        hostSeat: savedHostSeat(table),
+        seatLabels: activeSeatLabels(table),
+        inviteSecret: table.inviteSecret,
+      },
+    };
+  }
+
+  private savedPreview(
+    table: SavedTableRecord,
+    room: RoomInstance | undefined,
+    token: string,
+  ): SavedTablePreview {
+    const game = getGameDefinition(table.gameId);
+    const seats = room?.seats ?? this.createEmptySeats(table.seatCount, game?.meta.teamBased);
+    const reservedSeat = room?.savedTable?.hostSeat ?? savedHostSeat(table);
+    const labels = activeSeatLabels(table);
+    return {
+      name: table.name,
+      gameId: table.gameId,
+      status: room?.status ?? 'lobby',
+      seatCount: seats.length,
+      targetScore: table.targetScore,
+      returningSeat: room?.playersByToken.get(token)?.seat ?? null,
+      seats: seats.map((slot) => ({
+        seat: slot.seat,
+        team: slot.team,
+        label: !room?.hostPlayerId && slot.seat === reservedSeat ? 'Reserved for host' : labels[slot.seat] ?? '',
+        available: room?.status !== 'playing'
+          && (Boolean(room?.hostPlayerId) || slot.seat !== reservedSeat)
+          && slot.occupantType !== 'human',
+      })),
+    };
+  }
+
+  private sendSavedOwner(ws: WebSocket, table: SavedTableRecord, recoveryKey?: string): void {
+    const { id, name, gameId, seatCount, targetScore, lineups, activeLineupId } = table;
+    this.send(ws, {
+      type: 'saved_table_owner',
+      table: { id, name, gameId, seatCount, targetScore, lineups, activeLineupId },
+      recoveryKey,
+    });
+  }
+
+  private async handleSavedTableMessage(
+    ws: WebSocket,
+    msg: Extract<ClientMessage, { type: 'create_saved_table' | 'preview_saved_table' | 'enter_saved_table' | 'manage_saved_table' }>,
+  ): Promise<void> {
+    if (msg.type === 'manage_saved_table') {
+      await this.manageSavedTable(ws, msg.change);
+      return;
+    }
+
+    if (typeof msg.clientToken !== 'string' || !msg.clientToken || msg.clientToken !== this.sanitizeToken(msg.clientToken)) {
+      throw new Error('Reload Turup and try again.');
+    }
+    if (msg.type !== 'preview_saved_table' && typeof msg.playerName !== 'string') {
+      throw new Error('Enter a player name.');
+    }
+
+    if (msg.type === 'create_saved_table') {
+      const settings = validateSavedSettings(msg.settings);
+      this.cleanupEmptyRooms();
+      this.assertRoomCapacity();
+      const recoverySecret = newSavedTableSecret();
+      const table: SavedTableRecord = {
+        ...settings,
+        id: newSavedTableSecret(),
+        inviteSecret: newSavedTableSecret(),
+        recoveryHash: await hashRecoverySecret(recoverySecret),
+        lineups: [],
+        activeLineupId: null,
+      };
+      await insertSavedTable(this.state.storage, table);
+      if (ws.readyState !== WebSocket.OPEN) {
+        await removeSavedTable(this.state.storage, table.id);
+        return;
+      }
+      this.seatPlayer(ws, this.openSavedRoom(table), 0, msg, true);
+      this.sendSavedOwner(ws, table, `${table.id}.${recoverySecret}`);
+      return;
+    }
+
+    const hostAccess = msg.type === 'enter_saved_table' && msg.access === 'host';
+    const credential = msg.type === 'preview_saved_table' ? msg.invite : msg.key;
+    const parsed = parseSavedTableKey(credential);
+    const table = parsed && await this.state.storage.get<SavedTableRecord>(savedTableStorageKey(parsed.id));
+    if (!parsed || !table || (hostAccess
+      ? await hashRecoverySecret(parsed.secret) !== table.recoveryHash
+      : parsed.secret !== table.inviteSecret)) {
+      throw new Error(hostAccess ? 'This recovery key is invalid.' : 'This invite link is invalid or has been replaced. Ask the host for the current link.');
+    }
+
+    const room = this.findSavedRoom(table.id);
+    if (msg.type === 'preview_saved_table') {
+      this.send(ws, { type: 'saved_table_preview', invite: msg.invite, table: this.savedPreview(table, room, msg.clientToken) });
+      return;
+    }
+    if (ws.readyState !== WebSocket.OPEN) return;
+
+    const existing = room?.playersByToken.get(msg.clientToken);
+    if (hostAccess) {
+      if (existing && existing.playerId !== room?.hostPlayerId) {
+        throw new Error('This browser already holds a guest seat. Leave the lobby or use another browser to recover the host seat.');
+      }
+      const activeRoom = room ?? this.openSavedRoom(table);
+      const host = Array.from(activeRoom.playersByToken.values()).find((player) => player.playerId === activeRoom.hostPlayerId);
+      if (host) {
+        if (host.clientToken !== msg.clientToken) {
+          activeRoom.playersByToken.delete(host.clientToken);
+          if (host.ws && host.ws !== ws) {
+            this.socketContext.delete(host.ws);
+            this.send(host.ws, { type: 'error', code: 'SESSION_EXPIRED', message: 'The host seat was restored on another device.' });
+            this.send(host.ws, { type: 'left_room' });
+          }
+          host.clientToken = msg.clientToken;
+          activeRoom.playersByToken.set(host.clientToken, host);
+        }
+        this.attachExistingPlayer(ws, activeRoom, host, msg.playerName, false);
+      } else {
+        this.seatPlayer(ws, activeRoom, activeRoom.savedTable?.hostSeat ?? 0, msg, true);
+      }
+      this.sendSavedOwner(ws, table, credential);
+      return;
+    }
+
+    if (room && existing) {
+      this.attachExistingPlayer(ws, room, existing, msg.playerName, false);
+      if (existing.playerId === room.hostPlayerId) this.sendSavedOwner(ws, table);
+      return;
+    }
+
+    const preview = this.savedPreview(table, room, msg.clientToken);
+    if (preview.status === 'playing') throw new Error('A match is in progress. Try again when the host returns to the lobby.');
+    const seat = msg.seat;
+    if (typeof seat !== 'number' || !Number.isInteger(seat) || !preview.seats[seat]?.available) {
+      this.send(ws, { type: 'saved_table_preview', invite: credential, table: preview });
+      throw new Error('That seat is no longer available. Choose an open seat.');
+    }
+    this.seatPlayer(ws, room ?? this.openSavedRoom(table), seat, msg, false);
+  }
+
+  private async manageSavedTable(
+    ws: WebSocket,
+    change: Extract<ClientMessage, { type: 'manage_saved_table' }>['change'],
+  ): Promise<void> {
+    const resolved = this.resolveRoomAndPlayer(ws);
+    const saved = resolved?.room.savedTable;
+    if (!resolved || !saved || resolved.room.hostPlayerId !== resolved.player.playerId || resolved.room.status !== 'lobby') {
+      throw new Error('Only the host can manage a saved table from its lobby.');
+    }
+    const { room } = resolved;
+    const key = savedTableStorageKey(saved.id);
+    const table = await this.state.storage.get<SavedTableRecord>(key);
+    if (!table) throw new Error('This saved table no longer exists.');
+
+    switch (change?.kind) {
+      case 'save_lineup': {
+        const name = cleanSavedLabel(change.name, 32);
+        if (!name || !Array.isArray(change.seatLabels) || change.seatLabels.length !== table.seatCount) {
+          throw new Error('Enter a lineup name and include all seats.');
+        }
+        const existing = table.lineups.find((lineup) => lineup.id === change.lineupId);
+        if (change.lineupId && !existing) throw new Error('This lineup no longer exists.');
+        if (!existing && table.lineups.length >= 12) throw new Error('Delete a lineup before saving another.');
+        const id = existing?.id ?? newSavedTableSecret();
+        const seatLabels = change.seatLabels.map((label) => cleanSavedLabel(label, 18));
+        if (existing) Object.assign(existing, { name, seatLabels });
+        else table.lineups.push({ id, name, hostSeat: resolved.player.seat, seatLabels });
+        table.activeLineupId = id;
+        break;
+      }
+      case 'apply_lineup':
+        if (change.lineupId !== null && !table.lineups.some((lineup) => lineup.id === change.lineupId)) {
+          throw new Error('This lineup no longer exists.');
+        }
+        table.activeLineupId = change.lineupId;
+        break;
+      case 'delete_lineup':
+        table.lineups = table.lineups.filter((lineup) => lineup.id !== change.lineupId);
+        if (table.activeLineupId === change.lineupId) table.activeLineupId = null;
+        break;
+      case 'rotate_link':
+        table.inviteSecret = newSavedTableSecret();
+        break;
+      case 'delete_table':
+        await removeSavedTable(this.state.storage, table.id);
+        this.rooms.delete(room.roomCode);
+        this.deletePersistedRoom(room.roomCode);
+        for (const player of room.playersByToken.values()) {
+          if (!player.ws) continue;
+          this.socketContext.delete(player.ws);
+          this.send(player.ws, { type: 'saved_table_deleted', tableId: table.id });
+          this.send(player.ws, { type: 'left_room' });
+        }
+        return;
+      default:
+        throw new Error('Unsupported saved table action.');
+    }
+
+    await this.state.storage.put(key, table);
+    saved.seatLabels = activeSeatLabels(table);
+    saved.inviteSecret = table.inviteSecret;
+    room.lastActivityAt = Date.now();
+    this.broadcastRoomUpdate(room);
+    if (change.kind === 'rotate_link') {
+      for (const player of room.playersByToken.values()) {
+        if (player.ws) this.send(player.ws, { type: 'saved_table_link', joinUrl: this.buildJoinUrl(room) });
+      }
+    }
+    this.sendSavedOwner(ws, table);
+  }
+
+  private async handleSavedSettings(
+    ws: WebSocket,
+    msg: Extract<ClientMessage, { type: 'update_settings' }>,
+  ): Promise<void> {
+    const resolved = this.resolveRoomAndPlayer(ws);
+    const saved = resolved?.room.savedTable;
+    if (!resolved || !saved || resolved.room.hostPlayerId !== resolved.player.playerId || resolved.room.status !== 'lobby') return;
+    const { room } = resolved;
+    const key = savedTableStorageKey(saved.id);
+    const table = await this.state.storage.get<SavedTableRecord>(key);
+    if (!table) throw new Error('This saved table no longer exists.');
+    const settings = validateSavedSettings({
+      ...table,
+      targetScore: msg.targetScore ?? table.targetScore,
+      seatCount: msg.seatCount ?? table.seatCount,
+    });
+    if (room.seats.slice(settings.seatCount).some((slot) => slot.occupantType === 'human')) {
+      throw new Error('Move players out of the seats you want to remove first.');
+    }
+    Object.assign(table, settings);
+    await this.state.storage.put(key, table);
+    const game = getGameDefinition(room.gameId);
+    room.seats = this.createEmptySeats(table.seatCount, game?.meta.teamBased).map((slot) => room.seats[slot.seat] ?? slot);
+    room.targetScore = table.targetScore;
+    saved.seatLabels = activeSeatLabels(table);
+    room.lastActivityAt = Date.now();
+    this.broadcastRoomUpdate(room);
+    this.sendSavedOwner(ws, table);
   }
 
   private handleCreateRoom(
@@ -412,7 +757,7 @@ export class GameHub implements DurableObject {
       let oldestCode: string | null = null;
       let oldestAt = Infinity;
       for (const [code, r] of this.rooms.entries()) {
-        if (r.lastActivityAt < oldestAt) {
+        if (!r.savedTable && r.lastActivityAt < oldestAt) {
           oldestAt = r.lastActivityAt;
           oldestCode = code;
         }
@@ -422,6 +767,9 @@ export class GameHub implements DurableObject {
         if (old) this.clearPendingTimer(old);
         this.rooms.delete(oldestCode);
         this.deletePersistedRoom(oldestCode);
+      } else {
+        this.send(ws, { type: 'error', message: 'Tables are busy. Try again shortly.' });
+        return;
       }
     }
 
@@ -460,7 +808,7 @@ export class GameHub implements DurableObject {
       room: this.toSnapshot(room),
       playerId,
       seat: 0,
-      joinUrl: this.buildJoinUrl(roomCode),
+      joinUrl: this.buildJoinUrl(room),
     });
   }
 
@@ -482,6 +830,11 @@ export class GameHub implements DurableObject {
     const existing = room.playersByToken.get(msg.clientToken);
     if (existing) {
       this.attachExistingPlayer(ws, room, existing, msg.playerName);
+      return;
+    }
+
+    if (room.savedTable) {
+      this.send(ws, { type: 'error', code: 'SAVED_INVITE_REQUIRED', message: 'Use the permanent invite link to join this saved table.' });
       return;
     }
 
@@ -537,40 +890,50 @@ export class GameHub implements DurableObject {
       return;
     }
 
+    this.seatPlayer(ws, room, targetSeat.seat, msg, false);
+  }
+
+  private seatPlayer(
+    ws: WebSocket,
+    room: RoomInstance,
+    seat: number,
+    identity: { playerName: string; clientToken: string },
+    isHost: boolean,
+  ): void {
     this.detachSocketFromCurrentRoom(ws);
-
     const playerId = crypto.randomUUID();
-    const playerName = this.sanitizeName(msg.playerName, `Player ${targetSeat.seat + 1}`);
-
+    const playerName = this.sanitizeName(identity.playerName, isHost ? 'Host' : `Player ${seat + 1}`);
     const player: ConnectedPlayer = {
       playerId,
-      clientToken: this.sanitizeToken(msg.clientToken),
+      clientToken: this.sanitizeToken(identity.clientToken),
       name: playerName,
-      seat: targetSeat.seat,
+      seat,
       ws,
       connected: true,
     };
 
-    const joinGame = getGameDefinition(room.gameId);
-    room.seats[targetSeat.seat] = {
-      seat: targetSeat.seat,
-      team: joinGame?.meta.teamBased ? getTeamForSeat(targetSeat.seat) : targetSeat.seat,
+    if (isHost) room.hostPlayerId = playerId;
+    const game = getGameDefinition(room.gameId);
+    room.seats[seat] = {
+      seat,
+      team: game?.meta.teamBased ? getTeamForSeat(seat) : seat,
       occupantType: 'human',
       playerId,
       name: playerName,
       connected: true,
-      isHost: false,
+      isHost,
     };
     room.playersByToken.set(player.clientToken, player);
     room.lastActivityAt = Date.now();
-    this.socketContext.set(ws, { roomCode: code, clientToken: player.clientToken });
+    this.rooms.set(room.roomCode, room);
+    this.socketContext.set(ws, { roomCode: room.roomCode, clientToken: player.clientToken });
 
     this.send(ws, {
       type: 'joined',
       room: this.toSnapshot(room),
       playerId,
       seat: player.seat,
-      joinUrl: this.buildJoinUrl(code),
+      joinUrl: this.buildJoinUrl(room),
     });
     this.broadcastRoomUpdate(room);
   }
@@ -607,8 +970,13 @@ export class GameHub implements DurableObject {
     ws: WebSocket,
     room: RoomInstance,
     player: ConnectedPlayer,
-    updatedName?: string
+    updatedName?: string,
+    loadSavedOwner = true,
   ): void {
+    const currentRoom = this.socketContext.get(ws)?.roomCode;
+    if (room.savedTable && currentRoom && currentRoom !== room.roomCode) {
+      this.detachSocketFromCurrentRoom(ws);
+    }
     if (player.ws && player.ws !== ws) {
       this.socketContext.delete(player.ws);
     }
@@ -642,8 +1010,15 @@ export class GameHub implements DurableObject {
       room: this.toSnapshot(room),
       playerId: player.playerId,
       seat: player.seat,
-      joinUrl: this.buildJoinUrl(room.roomCode),
+      joinUrl: this.buildJoinUrl(room),
     });
+    const savedTableId = room.savedTable?.id;
+    if (loadSavedOwner && savedTableId && room.hostPlayerId === player.playerId) {
+      this.runSavedTableOperation(ws, async () => {
+        const table = await this.state.storage.get<SavedTableRecord>(savedTableStorageKey(savedTableId));
+        if (table && this.resolveRoomAndPlayer(ws)?.player === player) this.sendSavedOwner(ws, table);
+      });
+    }
     this.broadcastRoomUpdate(room);
 
     if (room.gameState) {
@@ -669,6 +1044,10 @@ export class GameHub implements DurableObject {
       return;
     }
 
+    if (room.savedTable && !room.hostPlayerId && targetSeat === room.savedTable.hostSeat) {
+      this.send(ws, { type: 'error', message: 'That seat is reserved for the host.' });
+      return;
+    }
     const destination = room.seats[targetSeat];
     if (destination.occupantType === 'human') {
       this.send(ws, { type: 'error', message: 'That seat is already taken by another player.' });
@@ -680,7 +1059,7 @@ export class GameHub implements DurableObject {
 
     room.seats[targetSeat] = {
       seat: targetSeat,
-      team: getTeamForSeat(targetSeat),
+      team: room.savedTable ? destination.team : getTeamForSeat(targetSeat),
       occupantType: 'human',
       playerId: player.playerId,
       name: player.name,
@@ -691,7 +1070,7 @@ export class GameHub implements DurableObject {
     room.seats[oldSeat] = wasBot
       ? {
           seat: oldSeat,
-          team: getTeamForSeat(oldSeat),
+          team: room.savedTable ? room.seats[oldSeat].team : getTeamForSeat(oldSeat),
           occupantType: 'bot',
           playerId: `bot-${oldSeat}`,
           name: BOT_NAMES[oldSeat] ?? `Bot ${oldSeat + 1}`,
@@ -700,7 +1079,7 @@ export class GameHub implements DurableObject {
         }
       : {
           seat: oldSeat,
-          team: getTeamForSeat(oldSeat),
+          team: room.savedTable ? room.seats[oldSeat].team : getTeamForSeat(oldSeat),
           occupantType: 'empty',
           playerId: null,
           name: `Seat ${oldSeat + 1}`,
@@ -826,7 +1205,7 @@ export class GameHub implements DurableObject {
       slot.occupantType === 'empty'
         ? {
             seat,
-            team: getTeamForSeat(seat),
+            team: room.savedTable ? slot.team : getTeamForSeat(seat),
             occupantType: 'bot',
             playerId: `bot-${seat}`,
             name: BOT_NAMES[seat] ?? `Bot ${seat + 1}`,
@@ -835,7 +1214,7 @@ export class GameHub implements DurableObject {
           }
         : {
             seat,
-            team: getTeamForSeat(seat),
+            team: room.savedTable ? slot.team : getTeamForSeat(seat),
             occupantType: 'empty',
             playerId: null,
             name: `Seat ${seat + 1}`,
@@ -896,6 +1275,7 @@ export class GameHub implements DurableObject {
       this.send(ws, { type: 'error', message: 'Only the table host can start the game.' });
       return;
     }
+    if (room.savedTable && room.status !== 'lobby') return;
 
     const game = getGameDefinition(room.gameId);
     if (!game) return;
@@ -904,7 +1284,7 @@ export class GameHub implements DurableObject {
       if (room.seats[i].occupantType === 'empty') {
         room.seats[i] = {
           seat: i,
-          team: getTeamForSeat(i),
+          team: room.savedTable ? room.seats[i].team : getTeamForSeat(i),
           occupantType: 'bot',
           playerId: `bot-${i}`,
           name: BOT_NAMES[i] ?? `Bot ${i + 1}`,
@@ -1018,7 +1398,7 @@ export class GameHub implements DurableObject {
       const seat = player.seat;
       room.seats[seat] = {
         seat,
-        team: getTeamForSeat(seat),
+        team: room.savedTable ? room.seats[seat].team : getTeamForSeat(seat),
         occupantType: 'empty',
         playerId: null,
         name: `Seat ${seat + 1}`,
@@ -1026,7 +1406,10 @@ export class GameHub implements DurableObject {
         isHost: false,
       };
 
-      if (room.hostPlayerId === player.playerId) {
+      if (room.hostPlayerId === player.playerId && room.savedTable) {
+        room.savedTable.hostSeat = seat;
+        room.hostPlayerId = null;
+      } else if (room.hostPlayerId === player.playerId) {
         const nextHuman = room.seats.find((s) => s.occupantType === 'human' && s.playerId);
         if (nextHuman && nextHuman.playerId) {
           room.hostPlayerId = nextHuman.playerId;
@@ -1120,6 +1503,7 @@ export class GameHub implements DurableObject {
   }
 
   private toSnapshot(room: RoomInstance): RoomSnapshot {
+    const saved = room.savedTable;
     return {
       roomCode: room.roomCode,
       gameId: room.gameId,
@@ -1128,6 +1512,15 @@ export class GameHub implements DurableObject {
       hostPlayerId: room.hostPlayerId,
       seats: room.seats.map((s) => ({ ...s })),
       createdAt: room.createdAt,
+      ...(saved && {
+        savedTable: {
+          id: saved.id,
+          name: saved.name,
+          hostSeat: room.seats.find((seat) => seat.isHost)?.seat ?? saved.hostSeat,
+          hostPresent: room.seats.some((seat) => seat.isHost && seat.connected),
+          seatLabels: saved.seatLabels,
+        },
+      }),
     };
   }
 
@@ -1225,6 +1618,7 @@ export default {
         port: url.port ? Number(url.port) : url.protocol === 'https:' ? 443 : 80,
         lanUrls: [url.origin],
         primaryUrl: url.origin,
+        savedTables: true,
       };
       return withSecurityHeaders(Response.json(payload));
     }

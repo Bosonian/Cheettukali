@@ -35,6 +35,10 @@ export function buildRoomInviteText(roomCode: string, joinUrl: string, hostName?
   return `🃏 ${hostPrefix}a game of 28 (ഇരുപത്തിയെട്ട്) on Turup!\nRoom Code: ${roomCode}\nTap to play on Wi-Fi or 4G/5G (zero download):\n${joinUrl}`;
 }
 
+export function buildSavedTableInviteText(tableName: string, gameName: string, joinUrl: string): string {
+  return `🃏 Join ${tableName} to play ${gameName} on Turup!\nKeep this link for the next game:\n${joinUrl}`;
+}
+
 export function buildMatchResultShareText(
   winnerTeamName: string,
   loserTeamName: string,

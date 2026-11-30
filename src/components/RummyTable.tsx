@@ -11,7 +11,7 @@ import { showBetweenMatchAd } from '../config/ads.js';
 import { useHeroicCutIn } from '../hooks/useHeroicCutIn.js';
 import { useWakeLock } from '../hooks/useWakeLock.js';
 import { EmoteEvent } from '../hooks/useWifiClient.js';
-import { openWhatsAppShare } from '../utils/share.js';
+import { buildSavedTableInviteText, openWhatsAppShare } from '../utils/share.js';
 import { soundEngine } from '../utils/sound.js';
 import { AdSlot } from './AdSlot.js';
 import { HeroicCutIn } from './HeroicCutIn.js';
@@ -23,6 +23,7 @@ interface RummyTableProps {
   regionProfile: RegionProfile;
   roomCode?: string;
   joinUrl?: string;
+  savedTableName?: string;
   isHost?: boolean;
   isFullscreen?: boolean;
   onToggleFullscreen?: () => void;
@@ -61,6 +62,7 @@ export const RummyTable: React.FC<RummyTableProps> = ({
   regionProfile,
   roomCode,
   joinUrl,
+  savedTableName,
   isHost = false,
   isFullscreen = false,
   onToggleFullscreen,
@@ -614,13 +616,15 @@ export const RummyTable: React.FC<RummyTableProps> = ({
 
             {roomCode && joinUrl && (
               <div className="stack" style={{ alignItems: 'center', textAlign: 'center', padding: 12, borderRadius: 12, background: 'rgba(14,61,43,0.45)', border: '1px solid rgba(232,190,87,0.3)' }}>
-                <div className="room-code-badge" style={{ fontSize: '1.1rem' }}>Room {roomCode}</div>
+                <div className="room-code-badge" style={{ fontSize: '1.1rem' }}>{savedTableName ?? `Room ${roomCode}`}</div>
                 <QrCodeBox value={joinUrl} label="Rummy Room QR" />
                 <button
                   type="button"
                   className="btn btn-whatsapp btn-sm"
                   style={{ width: '100%' }}
-                  onClick={() => openWhatsAppShare(`🃏 Join my 13-Card Indian Rummy table on Turup! Code: ${roomCode}\n${joinUrl}`)}
+                  onClick={() => openWhatsAppShare(savedTableName
+                    ? buildSavedTableInviteText(savedTableName, '13-Card Indian Rummy', joinUrl)
+                    : `🃏 Join my 13-Card Indian Rummy table on Turup! Code: ${roomCode}\n${joinUrl}`)}
                 >
                   Share on WhatsApp
                 </button>

@@ -38,20 +38,61 @@ export interface RoomSnapshot {
   gameId: string;
   status: 'lobby' | 'playing';
   targetScore: number;
-  hostPlayerId: string;
+  hostPlayerId: string | null;
   seats: RoomSeatSlot[];
   createdAt: number;
+  savedTable?: SavedTableLobby;
 }
+
+export interface SavedTableSettings {
+  name: string;
+  gameId: string;
+  seatCount: number;
+  targetScore: number;
+}
+
+export interface SavedLineup {
+  id: string;
+  name: string;
+  hostSeat: number;
+  seatLabels: string[];
+}
+
+export interface SavedTableLobby {
+  id: string;
+  name: string;
+  hostSeat: number;
+  hostPresent: boolean;
+  seatLabels: string[];
+}
+
+export interface SavedTablePreview extends SavedTableSettings {
+  status: RoomSnapshot['status'];
+  seats: { seat: number; team: number; label: string; available: boolean }[];
+  returningSeat: number | null;
+}
+
+export type SavedTableChange =
+  | { kind: 'save_lineup'; name: string; seatLabels: string[]; lineupId?: string }
+  | { kind: 'apply_lineup'; lineupId: string | null }
+  | { kind: 'delete_lineup'; lineupId: string }
+  | { kind: 'rotate_link' }
+  | { kind: 'delete_table' };
 
 export interface NetworkInfoResponse {
   port: number;
   lanUrls: string[];
   primaryUrl: string;
   qrSvg?: string;
+  savedTables?: boolean;
 }
 
 // Client -> Server WebSocket messages
 export type ClientMessage =
+  | { type: 'create_saved_table'; settings: SavedTableSettings; playerName: string; clientToken: string }
+  | { type: 'preview_saved_table'; invite: string; clientToken: string }
+  | { type: 'enter_saved_table'; access: 'host' | 'guest'; key: string; playerName: string; clientToken: string; seat?: number }
+  | { type: 'manage_saved_table'; change: SavedTableChange }
   | {
       type: 'create_room';
       playerName: string;
@@ -115,6 +156,10 @@ export type ClientMessage =
 
 // Server -> Client WebSocket messages
 export type ServerMessage =
+  | { type: 'saved_table_preview'; invite: string; table: SavedTablePreview }
+  | { type: 'saved_table_owner'; table: SavedTableSettings & { id: string; lineups: SavedLineup[]; activeLineupId: string | null }; recoveryKey?: string }
+  | { type: 'saved_table_link'; joinUrl: string }
+  | { type: 'saved_table_deleted'; tableId: string }
   | {
       type: 'joined';
       room: RoomSnapshot;
