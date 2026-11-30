@@ -1,93 +1,49 @@
-# Cheettukali (ചീട്ടുകളി) 🪔♠️
+# Turup (`turup.app`) ♠️👑
 
-> **Ad-free, open-source Kerala veranda card game PWA** for playing **28 (ഇരുപത്തിയെട്ട്)** and classic card games with cousins and friends—zero downloads, zero sign-ups, private hands on every phone.
+> **India's free, geo-adaptive multiplayer card room Web App (PWA)** — play **28, 13-Card Indian Rummy, 29, Bhabhi / Kazhutha (Donkey), Callbreak (Lakdi), and 56** with friends across iPhone & Android, or solo vs smart AI bots. Zero app-store downloads, zero real money, strictly private hands on every phone.
 
-**Live Table:** [cheettukali.bosdeepak.workers.dev](https://cheettukali.bosdeepak.workers.dev) • **License:** [MIT](LICENSE) • **Contributions Welcome:** [Contributing Guide](CONTRIBUTING.md)
-
----
-
-## Why Cheettukali?
-
-Most mobile card games force every cousin to install a 100 MB app, create accounts, and sit through loud casino popups. **Cheettukali** is built for real family gatherings:
-
-- **5-Second Join on Any Phone**: Share a **WhatsApp invite** or scan the **QR code**—works across iPhone & Android over **Wi-Fi or 4G/5G**, or **100% offline** (Solo vs AI & 1-Device Pass-and-Play).
-- **Strictly Private Hands**: Authoritative server-side redaction ensures no device ever receives another player's hand or the hidden trump card (`തുറുപ്പ്`).
-- **Kerala Tharavadu Veranda Craft**:
-  - Banana-leaf emerald *kora paaya* mat, teakwood rails, and Kasavu cream-and-gold borders.
-  - Switchable **Veranda Atmospheres**: 🪔 *Nilavilakku* Lamp Glow, 🌧️ *Monsoon Rain* (with optional soft synthesized rain hush), or 🌿 Classic.
-  - **Kanakku (`കണക്ക്`) Score Ledger**: Round-by-round veranda notebook with real partner names (e.g., *Achu & Meenu*).
-  - **Cousin Whispers (`💬`)**: Toss classic reactions (`Poli! 🔥`, `Kidu! 👏`, `Sookshicho 👀`, `Chaya break ☕`, `Ente ponno 😅`).
-  - **Mobile-First Touch Safety**: Curved card-fan arc, tap-to-select confirmation, synthesized zero-asset Web Audio card snaps, haptic taps, and automatic screen wake lock.
+**Live App:** [turup.app](https://turup.app) • **Game Guides:** [turup.app/games/](https://turup.app/games/) • **Developer Handbook:** [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) • **License:** [MIT](LICENSE)
 
 ---
 
-## Authentic 28 (Twenty-Eight) Rules Included
+## Included Games (6 Playable Classics)
 
-- **32-card deck** (`J=3, 9=2, A=1, 10=1, K/Q/8/7=0` = 28 points), counter-clockwise play, 2 partnerships (South+North vs East+West).
-- **Two-stage deal**: 4 cards → bidding (14–28, automatic redeal on 4 passes) → hidden face-down trump (`തുറുപ്പ്`) → 4 more cards.
-- **Hidden Trump & Reveal Timing**: Void players choose between silent discard or revealing trump (returning the face-down card to the bidder, enforcing mandatory trump play, and counting only post-reveal trumps).
-- **Big-Moment Callouts**: `"Cut the Jack! 👑"`, Exact Bid Made, Clean Sweep (All 8 Tricks), and Perfect 28/28.
-- **Smart AI Bots**: Automatically fill empty seats when playing with 1–3 humans.
+| Game | Players | Highlights |
+| :--- | :--- | :--- |
+| **28 (Twenty-Eight / ഇരുപത്തിയെട്ട്)** | 4P (2v2) | 32-card deck (`J=3, 9=2, A=1, 10=1`), hidden Turup, bids 14–28, Kanakku ledger |
+| **13-Card Indian Rummy** | 2–6P FFA | Pure Sequence, Wild & Printed Jokers, Auto-Group hand analyzer, 80-pt cap, First/Middle Drop |
+| **29 (Twenty-Nine / ২৯ তাস)** | 4P (2v2) | Bengal/East classic with 16–29 bidding & +1 Last Trick bonus |
+| **Bhabhi / Thulla / Kazhutha (Donkey)** | 3–6P FFA | 52-card getaway chaos, `A♠` lead, instant `Vettu! / Thulla!` pile pickup |
+| **Callbreak (Lakdi / कॉल ब्रेक)** | 4P FFA | Spades always trump, forced beat & over-trump rules, 5-round scoreboard |
+| **56 (Fifty-Six / അമ്പത്തിയാറ്)** | 6P (3v3) | 48-card double deck, 56 points, bids 28–56, first-played duplicate tiebreaker |
 
 ---
 
-## Architecture (Extensible Multi-Game Engine)
+## Key Features
 
-```
-shared/
-  cards.ts            # Universal deck, shuffle & sort primitives
-  engine.ts           # CardGameDefinition plugin interface
-  protocol.ts         # Typed WebSocket room & reaction protocol
-  games/
-    twentyEight.ts    # Pure-TS 28 rules engine + AI bot
-    index.ts          # Game registry & roadmap (56, Spades, Rummy...)
-worker/
-  index.ts            # Cloudflare Workers + Free-tier SQLite Durable Object (GameHub)
-server/
-  index.ts            # Self-hostable local Wi-Fi Node + WebSocket server
-src/                  # Mobile-first React + Vite PWA frontend
-```
-
-Want to add **56**, **Kazhutha (Donkey)**, **29**, or **13-Card Rummy**? Read [`docs/ADDING_A_GAME.md`](docs/ADDING_A_GAME.md)!
+- **Bridges iPhone & Android Without App Stores**: Lightweight Progressive Web App (`Install App` 1-tap on Android, 2-tap on iPhone Safari) with edge-to-edge full-screen play and offline AI support.
+- **Pan-India Geo-Adaptive Experience**: Auto-adapts game order, local aliases (*Kazhutha / Bhabhi / Gadha / Kazhudhai / Gadidha / Kathe*), UI labels, and regional table whispers across **7 languages** (`English, മലയാളം, हिन्दी, বাংলা, தமிழ், తెలుగు, ಕನ್ನಡ`).
+- **Rock-Solid Multiplayer Rooms**: Hosted on Cloudflare Workers + SQLite Durable Objects (`GameHub`) with SQLite room persistence, 20s mobile WebSocket heartbeats, private-by-code rooms, QR & WhatsApp invite links, and mid-hand reconnect failsafe.
+- **Table Craft**: Synthesized zero-asset Web Audio sounds, switchable Veranda Atmospheres (Lamps / Monsoon Rain / Classic), configurable idle-turn screen flash alert, and readable non-repetitive anime heroic cut-ins.
 
 ---
 
 ## Quick Start
 
-### Local Development
 ```bash
+# Install dependencies
 npm install
+
+# Run typecheck (client + server + worker) and unit tests (6 suites, 19 tests)
+npm run typecheck
+npm test
+
+# Local development (Vite + local WebSocket server)
 npm run dev
-```
 
-### Run Local Wi-Fi Server (Zero Internet Needed)
-```bash
-npm install
-npm run build
-npm start
-```
-
-### Deploy Your Own Instance on Cloudflare Workers (Free Tier)
-```bash
-npm install
+# Build for Cloudflare Workers
 npm run build:worker
-npx wrangler@latest login
 npx wrangler@latest deploy
 ```
 
-Or connect your fork directly in **Cloudflare Dashboard → Workers & Pages → Import a repository** with:
-- **Build command**: `npm run build:worker`
-- **Deploy command**: `npx wrangler@latest deploy`
-
-### Enable Your Patreon Link
-Set the build environment variable in Cloudflare (or `.env`):
-```
-VITE_PATREON_URL=https://www.patreon.com/yourhandle
-```
-And uncomment your handle in [`.github/FUNDING.yml`](.github/FUNDING.yml) to display the GitHub **Sponsor** button.
-
----
-
-## Support & Community
-
-Cheettukali is **100% free, open-source (MIT), and ad-free**. If you and your cousins enjoyed a rainy afternoon of 28 on the veranda, consider starring the repo, contributing a new card game, or supporting hosting via Patreon! ☕
+For the full architecture map, how to add new games, Durable Object persistence details, Analytics/Consent Mode v2/AdSense setup, and roadmap, see **[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)**.
