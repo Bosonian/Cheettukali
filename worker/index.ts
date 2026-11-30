@@ -5,6 +5,7 @@ import { inferLocaleFromRegion } from '../shared/regions.js';
 import {
   ALLOWED_TABLE_REACTIONS,
   ClientMessage,
+  FinishedGameStats,
   NetworkInfoResponse,
   RoomSeatSlot,
   RoomSnapshot,
@@ -62,6 +63,7 @@ interface RoomInstance {
   gameState: AnyGameState | null;
   pendingTimer: ReturnType<typeof setTimeout> | null;
   savedTable?: SavedRoomTable;
+  finishedGameRecorded?: boolean;
 }
 
 interface SavedRoomTable {
@@ -91,14 +93,23 @@ interface SerializedRoom {
   players: SerializedPlayer[];
   gameState: AnyGameState | null;
   savedTable?: SavedRoomTable;
+  finishedGameRecorded?: boolean;
 }
 
 const ROOM_STORAGE_PREFIX = 'room:';
 const ROOM_IDLE_TTL_MS = 2 * 60 * 60 * 1000; // 2 hours
 const MAX_WS_PAYLOAD_BYTES = 4096;
 const MAX_ACTIVE_ROOMS = 250;
+const FINISHED_GAMES_KEY = 'stats:finished-games';
 const WS_RATE_WINDOW_MS = 10_000;
 const WS_RATE_MAX_MSGS = 50;
+
+function isFinishedGame(state: AnyGameState | null): boolean {
+  if (!state) return false;
+  return state.gameId === 'rummy' || state.gameId === 'donkey'
+    ? state.phase === 'round_over'
+    : state.phase === 'match_over';
+}
 
 export class GameHub implements DurableObject {
   private state: DurableObjectState;
@@ -187,6 +198,7 @@ export class GameHub implements DurableObject {
           seats,
           playersByToken,
           gameState,
+          finishedGameRecorded: data.finishedGameRecorded ?? isFinishedGame(gameState),
           pendingTimer: null,
           savedTable: savedTable && data.savedTable && {
             ...data.savedTable,
@@ -222,8 +234,22 @@ export class GameHub implements DurableObject {
       })),
       gameState: room.gameState,
       savedTable: room.savedTable,
+      finishedGameRecorded: room.finishedGameRecorded,
     };
-    void this.state.storage.put(`${ROOM_STORAGE_PREFIX}${room.roomCode}`, serialized).catch(() => {});
+    const key = `${ROOM_STORAGE_PREFIX}${room.roomCode}`;
+    const storage = this.state.storage;
+    if (isFinishedGame(room.gameState) && !room.finishedGameRecorded) {
+      storage.transactionSync(() => {
+        const stats = storage.kv.get<FinishedGameStats>(FINISHED_GAMES_KEY) ?? { total: 0, byGame: {} };
+        stats.total += 1;
+        stats.byGame[room.gameId] = (stats.byGame[room.gameId] ?? 0) + 1;
+        storage.kv.put(FINISHED_GAMES_KEY, stats);
+        storage.kv.put(key, { ...serialized, finishedGameRecorded: true });
+      });
+      room.finishedGameRecorded = true;
+      return;
+    }
+    void storage.put(key, serialized).catch(() => {});
   }
 
   private deletePersistedRoom(roomCode: string): void {
@@ -233,6 +259,14 @@ export class GameHub implements DurableObject {
   async fetch(request: Request): Promise<Response> {
     const url = new URL(request.url);
     this.origin = url.origin;
+
+    if (url.pathname === '/api/finished-games') {
+      if (request.method !== 'GET') return new Response(null, { status: 405, headers: { Allow: 'GET' } });
+      const stats = await this.state.storage.get<FinishedGameStats>(FINISHED_GAMES_KEY);
+      return Response.json(stats ?? { total: 0, byGame: {} }, {
+        headers: { 'Cache-Control': 'no-store' },
+      });
+    }
 
     if (url.pathname === '/api/rooms') {
       // Public internet deployment: keep family/friend tables strictly private by Room Code / QR / WhatsApp invite
@@ -1305,6 +1339,7 @@ export class GameHub implements DurableObject {
     this.clearPendingTimer(room);
     room.status = 'playing';
     room.gameState = game.createMatch(seatMetas, { targetScore: room.targetScore });
+    room.finishedGameRecorded = false;
     room.lastActivityAt = Date.now();
 
     this.broadcastRoomUpdate(room);
@@ -1351,6 +1386,9 @@ export class GameHub implements DurableObject {
       return;
     }
 
+    if (isFinishedGame(room.gameState) && !isFinishedGame(result.state)) {
+      room.finishedGameRecorded = false;
+    }
     room.gameState = result.state;
     room.lastActivityAt = Date.now();
     this.broadcastGameState(room);
@@ -1619,11 +1657,12 @@ export default {
         lanUrls: [url.origin],
         primaryUrl: url.origin,
         savedTables: true,
+        finishedGameCounter: true,
       };
       return withSecurityHeaders(Response.json(payload));
     }
 
-    if (url.pathname === '/api/rooms' || url.pathname === '/ws') {
+    if (url.pathname === '/api/rooms' || url.pathname === '/api/finished-games' || url.pathname === '/ws') {
       const hubId = env.GAME_HUB.idFromName('global');
       const stub = env.GAME_HUB.get(hubId);
       return stub.fetch(request);

@@ -4,6 +4,15 @@ import { GameHub } from '../worker/index.ts';
 class MemoryStorage {
   records = new Map();
 
+  kv = {
+    get: (key) => structuredClone(this.records.get(key)),
+    put: (key, value) => this.records.set(key, structuredClone(value)),
+  };
+
+  transactionSync(operation) {
+    return operation();
+  }
+
   async list({ prefix }) {
     return new Map(
       Array.from(this.records).filter(([key]) => key.startsWith(prefix))
@@ -172,5 +181,56 @@ describe('Saved Tables through GameHub', () => {
     expect(guest.last('joined').room.savedTable).toBeUndefined();
     await server.send(host, { type: 'leave_room' });
     expect(guest.last('room_update').room.hostPlayerId).toBe(guest.last('joined').playerId);
+  });
+});
+
+describe('Finished games counter through GameHub', () => {
+  const statsUrl = 'https://turup.test/api/finished-games';
+  const stats = async (server) => (await server.hub.fetch(new Request(statsUrl))).json();
+
+  it('counts completed Rummy rounds once across reconnects and restarts', async () => {
+    let server = startHub();
+    const host = player('RummyHost');
+    const guest = player('RummyGuest');
+    await server.send(host, { type: 'create_room', gameId: 'rummy' });
+    const { roomCode } = host.last('joined').room;
+    await server.send(host, { type: 'update_settings', seatCount: 2 });
+    await server.send(guest, { type: 'join_room', roomCode });
+    await server.send(host, { type: 'start_game' });
+    expect(await stats(server)).toEqual({ total: 0, byGame: {} });
+
+    await server.send(guest, { type: 'game_action', action: { type: 'drop' } });
+    expect(await stats(server)).toEqual({ total: 1, byGame: { rummy: 1 } });
+    await server.send(guest, { type: 'reconnect_room', roomCode });
+    expect(await stats(server)).toEqual({ total: 1, byGame: { rummy: 1 } });
+
+    server = startHub(server.storage);
+    await server.send(host, { type: 'reconnect_room', roomCode });
+    await server.send(guest, { type: 'reconnect_room', roomCode });
+    expect(await stats(server)).toEqual({ total: 1, byGame: { rummy: 1 } });
+    await server.send(host, { type: 'game_action', action: { type: 'next_round' } });
+    expect(await stats(server)).toEqual({ total: 1, byGame: { rummy: 1 } });
+    await server.send(host, { type: 'game_action', action: { type: 'drop' } });
+    expect(await stats(server)).toEqual({ total: 2, byGame: { rummy: 2 } });
+    expect((await server.hub.fetch(new Request(statsUrl, { method: 'POST' }))).status).toBe(405);
+  });
+
+  it('counts completed 28 matches and preserves totals when the room disappears', async () => {
+    const server = startHub();
+    const host = player('Host');
+    await server.send(host, { type: 'create_room', gameId: 'twenty-eight' });
+    const { roomCode } = host.last('joined').room;
+    await server.send(host, { type: 'start_game' });
+    const room = server.hub.rooms.get(roomCode);
+    server.hub.clearPendingTimer(room);
+    room.gameState.phase = 'round_over';
+    server.hub.broadcastGameState(room);
+    expect(await stats(server)).toEqual({ total: 0, byGame: {} });
+    room.gameState.phase = 'match_over';
+    server.hub.broadcastGameState(room);
+    await server.send(host, { type: 'return_to_lobby' });
+    await server.send(host, { type: 'leave_room' });
+    expect(server.hub.rooms.has(roomCode)).toBe(false);
+    expect(await stats(server)).toEqual({ total: 1, byGame: { 'twenty-eight': 1 } });
   });
 });
