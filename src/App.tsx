@@ -10,6 +10,8 @@ import { InstallAppModal } from './components/InstallAppModal.js';
 import { LobbyScreen } from './components/LobbyScreen.js';
 import { RummyTable } from './components/RummyTable.js';
 import { RulesModal } from './components/RulesModal.js';
+import { SavedTableControls } from './components/SavedTableControls.js';
+import { SavedTablesScreen } from './components/SavedTablesScreen.js';
 import { TwentyEightTable } from './components/TwentyEightTable.js';
 import { useFullscreen } from './hooks/useFullscreen.js';
 import { useOfflineMatch } from './hooks/useOfflineMatch.js';
@@ -73,6 +75,7 @@ export const App: React.FC = () => {
   const [initialParams] = useState(getInitialParamsFromUrl);
   const [consent, setConsent] = useState<CookieConsent | null>(() => getSavedConsent());
   const [showConsentModal, setShowConsentModal] = useState(false);
+  const [showSavedTables, setShowSavedTables] = useState(false);
 
   const region = useRegionLocale();
   const fullscreen = useFullscreen();
@@ -257,6 +260,8 @@ export const App: React.FC = () => {
   }, [wifi.room]);
 
   const effectiveName = playerName.trim() || 'Player';
+  const savedTableAccess = wifi.savedTables.find((table) => table.id === wifi.room?.savedTable?.id);
+  const savedTableOwner = wifi.savedTableOwner;
 
   const openRules = useCallback((gameId?: string) => {
     const id = gameId ?? 'twenty-eight';
@@ -269,6 +274,7 @@ export const App: React.FC = () => {
     props: {
       roomCode?: string;
       joinUrl?: string;
+      savedTableName?: string;
       isHost?: boolean;
       emotesBySeat?: Record<number, EmoteEvent>;
       onAction: (action: AnyGameAction) => void;
@@ -284,6 +290,7 @@ export const App: React.FC = () => {
           regionProfile={region.profile}
           roomCode={props.roomCode}
           joinUrl={props.joinUrl}
+          savedTableName={props.savedTableName}
           isHost={props.isHost}
           isFullscreen={fullscreen.isFullscreen}
           onToggleFullscreen={handleToggleFullscreen}
@@ -426,6 +433,7 @@ export const App: React.FC = () => {
         renderActiveGameTable(wifi.gameView, {
           roomCode: wifi.room.roomCode,
           joinUrl: wifi.joinUrl,
+          savedTableName: wifi.room.savedTable?.name,
           isHost: wifi.playerId !== null && wifi.room.hostPlayerId === wifi.playerId,
           emotesBySeat: wifi.emotesBySeat,
           onAction: wifi.sendAction,
@@ -460,6 +468,40 @@ export const App: React.FC = () => {
           onLeaveRoom={wifi.leaveRoom}
           onShowRules={() => openRules(wifi.room?.gameId ?? 'twenty-eight')}
           onCopyLink={handleCopyLink}
+          savedControls={savedTableOwner && wifi.room.savedTable?.id === savedTableOwner.id
+            && wifi.playerId === wifi.room.hostPlayerId && (
+              <SavedTableControls
+                key={savedTableOwner.id}
+                lineups={savedTableOwner.lineups}
+                activeLineupId={savedTableOwner.activeLineupId}
+                seats={wifi.room.seats}
+                recoveryKey={savedTableAccess?.recoveryKey}
+                busy={!wifi.wsConnected || wifi.savedTableBusy}
+                error={wifi.savedTableError}
+                onManage={wifi.manageSavedTable}
+              />
+            )}
+        />
+      ) : showSavedTables || wifi.pendingTableInvite ? (
+        <SavedTablesScreen
+          tables={wifi.savedTables}
+          isInvite={Boolean(wifi.pendingTableInvite)}
+          supported={wifi.networkInfo ? wifi.networkInfo.savedTables === true : null}
+          preview={wifi.savedTablePreview}
+          connected={wifi.wsConnected}
+          busy={wifi.savedTableBusy}
+          error={wifi.savedTableError}
+          playerName={playerName}
+          regionProfile={region.profile}
+          onChangeName={handleNameChange}
+          onCreate={(settings) => wifi.createSavedTable(settings, effectiveName)}
+          onOpen={(key) => wifi.openSavedTable(key, effectiveName)}
+          onJoin={(seat) => wifi.joinSavedTable(effectiveName, seat)}
+          onRefresh={wifi.refreshSavedTable}
+          onBack={() => {
+            setShowSavedTables(false);
+            wifi.clearSavedTableInvite();
+          }}
         />
       ) : (
         <HomeScreen
@@ -502,6 +544,7 @@ export const App: React.FC = () => {
           }}
           onShowRules={(gameId) => openRules(gameId)}
           onRefreshRooms={wifi.refreshDiscovery}
+          onSavedTables={wifi.networkInfo?.savedTables ? () => setShowSavedTables(true) : undefined}
         />
       )}
 

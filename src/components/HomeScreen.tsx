@@ -32,6 +32,7 @@ interface HomeScreenProps {
   onStartPassAndPlay: (gameId: string, names: string[]) => void;
   onShowRules: (gameId?: string) => void;
   onRefreshRooms: () => void;
+  onSavedTables?: () => void;
 }
 
 const LOCALE_LIST: RegionLocale[] = ['en', 'ml', 'hi', 'bn', 'ta', 'te', 'kn'];
@@ -108,6 +109,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   onStartPassAndPlay,
   onShowRules,
   onRefreshRooms,
+  onSavedTables,
 }) => {
   const [selectedGameId, setSelectedGameId] = useState<string>(
     initialGameId ?? regionProfile.featuredOrder[0] ?? 'twenty-eight'
@@ -441,6 +443,10 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             <span className="clean-cta-sub">Room Code • WhatsApp &amp; QR</span>
           </button>
         </div>
+
+        {onSavedTables && (
+          <button type="button" className="btn btn-secondary" onClick={onSavedTables}>Saved Tables</button>
+        )}
 
         {/* Join by Code + Pass & Play (1 Phone) */}
         <div className="clean-secondary-bar">

@@ -3,7 +3,7 @@ import { getGameDefinition } from '../../shared/games/index.js';
 import { RoomSeatSlot, RoomSnapshot } from '../../shared/protocol.js';
 import { RegionProfile } from '../../shared/regions.js';
 import { trackEvent } from '../utils/analytics.js';
-import { buildRoomInviteText, nativeOrCopyShare, openWhatsAppShare } from '../utils/share.js';
+import { buildRoomInviteText, buildSavedTableInviteText, nativeOrCopyShare, openWhatsAppShare } from '../utils/share.js';
 import { AdSlot } from './AdSlot.js';
 import { QrCodeBox } from './QrCodeBox.js';
 
@@ -25,6 +25,7 @@ interface LobbyScreenProps {
   onLeaveRoom: () => void;
   onShowRules: () => void;
   onCopyLink: (url: string) => void;
+  savedControls?: React.ReactNode;
 }
 
 const FOUR_SEAT_DIRECTIONS: Record<number, { label: string; posClass: string }> = {
@@ -52,6 +53,7 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
   onLeaveRoom,
   onShowRules,
   onCopyLink,
+  savedControls,
 }) => {
   const [swapSourceSeat, setSwapSourceSeat] = useState<number | null>(null);
   const game = getGameDefinition(room.gameId);
@@ -68,9 +70,16 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
   const localized = regionProfile.gameLabels[room.gameId];
   const gameLabel = localized?.name ?? meta?.name ?? room.gameId;
   const shortLabel = localized?.shortName ?? meta?.shortName ?? room.gameId;
+  const savedTable = room.savedTable;
+  const inviteText = savedTable
+    ? buildSavedTableInviteText(savedTable.name, gameLabel, joinUrl)
+    : buildRoomInviteText(room.roomCode, joinUrl, room.seats.find((seat) => seat.isHost)?.name)
+        .replace('28 (ഇരുപത്തിയെട്ട്)', gameLabel);
 
   const renderSeatCard = (slot: RoomSeatSlot, posClass = '') => {
     const isMe = mySeat === slot.seat;
+    const hostReserved = Boolean(savedTable && !room.hostPlayerId && slot.seat === savedTable.hostSeat);
+    const preferredName = savedTable?.seatLabels[slot.seat];
     const teamColor = isFfa
       ? 'var(--kasavu-gold-bright)'
       : slot.team === 0
@@ -94,7 +103,9 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
         <div style={{ fontSize: '0.7rem', fontWeight: 700, color: teamColor }}>{seatHeader}</div>
 
         <div style={{ fontWeight: 800, fontSize: '0.96rem' }}>
-          {slot.occupantType === 'empty' ? 'Open Seat' : slot.name}
+          {slot.occupantType === 'empty'
+            ? hostReserved ? 'Host seat' : preferredName || 'Open Seat'
+            : slot.name}
           {slot.isHost ? ' ★' : ''}
         </div>
 
@@ -109,7 +120,7 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
                   : 'Reconnecting...'
               : slot.occupantType === 'bot'
                 ? 'AI Bot'
-                : 'Tap to sit here'}
+                : hostReserved ? 'Reserved for host' : 'Tap to sit here'}
         </div>
 
         <div className="row-inline" style={{ justifyContent: 'center', marginTop: 2, flexWrap: 'wrap' }}>
@@ -136,7 +147,7 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
             )
           ) : (
             <>
-              {!isMe && slot.occupantType !== 'human' && (
+              {!isMe && !hostReserved && slot.occupantType !== 'human' && (
                 <button type="button" className="btn btn-secondary btn-sm" onClick={() => onClaimSeat(slot.seat)}>
                   Sit Here
                 </button>
@@ -174,7 +185,8 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
           </div>
           <div>
             <h1 className="brand-title">
-              {shortLabel} Table <span className="room-code-badge" style={{ marginLeft: 8 }}>{room.roomCode}</span>
+              {savedTable?.name ?? `${shortLabel} Table`}
+              {!savedTable && <span className="room-code-badge" style={{ marginLeft: 8 }}>{room.roomCode}</span>}
             </h1>
             <p className="brand-subtitle">
               {isRummy
@@ -307,14 +319,16 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
                   : `Deal Cards & Start ${shortLabel}`}
               </button>
             ) : (
-              <span className="status-pill">Waiting for host to deal cards...</span>
+              <span className="status-pill">
+                {savedTable && !savedTable.hostPresent ? 'Waiting for the host to join…' : 'Waiting for host to deal cards...'}
+              </span>
             )}
           </div>
         </section>
 
         <section className="panel stack" style={{ alignItems: 'center', textAlign: 'center' }}>
           <h2 className="panel-title" style={{ width: '100%' }}>
-            <span>Scan to Join This Room</span>
+            <span>{savedTable ? 'Permanent invite link' : 'Scan to Join This Room'}</span>
           </h2>
 
           <QrCodeBox
@@ -323,14 +337,14 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
             label="Room QR Code"
           />
 
-          <div>
+          {!savedTable && <div>
             <div className="muted" style={{ fontSize: '0.76rem', marginBottom: 4 }}>
               Room Code
             </div>
             <div className="room-code-badge" style={{ fontSize: '1.35rem', padding: '6px 16px' }}>
               {room.roomCode}
             </div>
-          </div>
+          </div>}
 
           {joinUrl && (
             <>
@@ -343,16 +357,10 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
                 style={{ width: '100%' }}
                 onClick={() => {
                   trackEvent('turup_invite_shared', { game_id: room.gameId, method: 'whatsapp' });
-                  const hostName = room.seats.find((s) => s.isHost)?.name;
-                  openWhatsAppShare(
-                    buildRoomInviteText(room.roomCode, joinUrl, hostName).replace(
-                      '28 (ഇരുപത്തിയെട്ട്)',
-                      gameLabel
-                    )
-                  );
+                  openWhatsAppShare(inviteText);
                 }}
               >
-                Share Invite on WhatsApp
+                {savedTable ? 'Invite on WhatsApp' : 'Share Invite on WhatsApp'}
               </button>
               <div className="row-inline" style={{ width: '100%' }}>
                 <button
@@ -361,10 +369,9 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
                   style={{ flex: 1 }}
                   onClick={async () => {
                     trackEvent('turup_invite_shared', { game_id: room.gameId, method: 'native' });
-                    const hostName = room.seats.find((s) => s.isHost)?.name;
                     const res = await nativeOrCopyShare(
-                      `Join Turup ${shortLabel} Table`,
-                      buildRoomInviteText(room.roomCode, joinUrl, hostName),
+                      savedTable?.name ?? `Join Turup ${shortLabel} Table`,
+                      inviteText,
                       joinUrl
                     );
                     if (res === 'copied') onCopyLink(joinUrl);
@@ -390,6 +397,7 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
         </section>
       </div>
 
+      {savedControls}
       <AdSlot placement="lobby" />
     </div>
   );

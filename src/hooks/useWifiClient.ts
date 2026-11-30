@@ -4,8 +4,12 @@ import {
   ClientMessage,
   NetworkInfoResponse,
   RoomSnapshot,
+  SavedTableChange,
+  SavedTablePreview,
+  SavedTableSettings,
   ServerMessage,
 } from '../../shared/protocol.js';
+import { clearPendingTableInvite, readPendingTableInvite, readSavedTables, storeSavedTables } from '../utils/savedTables.js';
 
 export interface OpenRoomItem {
   roomCode: string;
@@ -89,6 +93,14 @@ export function useWifiClient(onToast: (msg: string, isError?: boolean) => void)
   const [rejoinRoomCode, setRejoinRoomCode] = useState<string | null>(
     () => readSavedRejoinRoom()?.roomCode ?? null
   );
+  const [savedTables, setSavedTables] = useState(readSavedTables);
+  const [pendingTableInvite, setPendingTableInvite] = useState(readPendingTableInvite);
+  const [savedTablePreview, setSavedTablePreview] = useState<SavedTablePreview | null>(null);
+  const [savedTableOwner, setSavedTableOwner] = useState<Extract<ServerMessage, { type: 'saved_table_owner' }>['table'] | null>(null);
+  const [savedTableError, setSavedTableError] = useState('');
+  const [savedTableBusy, setSavedTableBusy] = useState(false);
+  const pendingTableInviteRef = useRef(pendingTableInvite);
+  const savedTableBusyRef = useRef(false);
 
   const wsRef = useRef<WebSocket | null>(null);
   const clientTokenRef = useRef<string>(getOrCreateClientToken());
@@ -99,6 +111,8 @@ export function useWifiClient(onToast: (msg: string, isError?: boolean) => void)
   playerIdRef.current = playerId;
   const inRoomRef = useRef<boolean>(false);
   inRoomRef.current = room !== null;
+  const inSavedRoomRef = useRef(false);
+  inSavedRoomRef.current = Boolean(room?.savedTable);
 
   const sendMessage = useCallback((msg: ClientMessage): boolean => {
     const ws = wsRef.current;
@@ -110,7 +124,27 @@ export function useWifiClient(onToast: (msg: string, isError?: boolean) => void)
     return true;
   }, []);
 
+  const clearInvite = useCallback(() => {
+    clearPendingTableInvite();
+    pendingTableInviteRef.current = null;
+    setPendingTableInvite(null);
+    setSavedTablePreview(null);
+    setSavedTableError('');
+  }, []);
+
+  const setSavedRequestPending = useCallback((pending: boolean) => {
+    savedTableBusyRef.current = pending;
+    setSavedTableBusy(pending);
+  }, []);
+
+  const sendSavedRequest = useCallback((msg: ClientMessage) => {
+    if (savedTableBusyRef.current) return;
+    setSavedTableError('');
+    if (sendMessage(msg)) setSavedRequestPending(true);
+  }, [sendMessage, setSavedRequestPending]);
+
   const refreshDiscovery = useCallback(async () => {
+    let supportsSavedTables = false;
     try {
       const [netRes, roomsRes] = await Promise.all([
         fetch('/api/network-info'),
@@ -119,6 +153,7 @@ export function useWifiClient(onToast: (msg: string, isError?: boolean) => void)
       if (netRes.ok) {
         const net = (await netRes.json()) as NetworkInfoResponse;
         setNetworkInfo(net);
+        supportsSavedTables = net.savedTables === true;
       }
       if (roomsRes.ok) {
         const data = (await roomsRes.json()) as { rooms: OpenRoomItem[] };
@@ -127,6 +162,7 @@ export function useWifiClient(onToast: (msg: string, isError?: boolean) => void)
     } catch {
       // Offline mode — ignore discovery errors
     }
+    return supportsSavedTables;
   }, []);
 
   useEffect(() => {
@@ -180,13 +216,22 @@ export function useWifiClient(onToast: (msg: string, isError?: boolean) => void)
         if (disposed) return;
         reconnectAttemptRef.current = 0;
         setWsConnected(true);
-        void refreshDiscovery();
+        const discovering = refreshDiscovery();
 
         // Keep WebSocket alive across mobile NAT & Cloudflare edge timeouts
         pingInterval = window.setInterval(sendPing, 20000);
 
         // Auto-reconnect on page refresh, network drop, or switching back from WhatsApp
         try {
+          if (pendingTableInviteRef.current) {
+            void discovering.then((supported) => {
+              const invite = pendingTableInviteRef.current;
+              if (supported && invite && !disposed && wsRef.current === ws && ws.readyState === WebSocket.OPEN) {
+                sendSavedRequest({ type: 'preview_saved_table', invite, clientToken: clientTokenRef.current });
+              }
+            });
+            return;
+          }
           const savedLocal = readSavedRejoinRoom();
           const savedRoom =
             sessionStorage.getItem(SESSION_ROOM_KEY) ||
@@ -217,6 +262,9 @@ export function useWifiClient(onToast: (msg: string, isError?: boolean) => void)
           }
           switch (msg.type) {
             case 'joined':
+              clearInvite();
+              setSavedRequestPending(false);
+              setSavedTableOwner((owner) => owner?.id === msg.room.savedTable?.id ? owner : null);
               setRoom(msg.room);
               setPlayerId(msg.playerId);
               setMySeat(msg.seat);
@@ -273,6 +321,7 @@ export function useWifiClient(onToast: (msg: string, isError?: boolean) => void)
               }, 3400);
               break;
             case 'left_room':
+              setSavedTableOwner(null);
               setRoom(null);
               setGameView(null);
               setPlayerId(null);
@@ -284,7 +333,42 @@ export function useWifiClient(onToast: (msg: string, isError?: boolean) => void)
               }
               void refreshDiscovery();
               break;
+            case 'saved_table_preview':
+              setSavedRequestPending(false);
+              if (msg.invite === pendingTableInviteRef.current) {
+                setSavedTablePreview(msg.table);
+              }
+              break;
+            case 'saved_table_owner':
+              setSavedRequestPending(false);
+              setSavedTableError('');
+              setSavedTableOwner(msg.table);
+              if (msg.recoveryKey) {
+                const { id, name, gameId } = msg.table;
+                const recoveryKey = msg.recoveryKey;
+                setSavedTables((previous) => [
+                  { id, name, gameId, recoveryKey },
+                  ...previous.filter((table) => table.id !== id),
+                ]);
+              }
+              break;
+            case 'saved_table_link':
+              setJoinUrl(msg.joinUrl);
+              onToastRef.current('Table invite link updated.');
+              break;
+            case 'saved_table_deleted':
+              setSavedRequestPending(false);
+              setSavedTableOwner(null);
+              setSavedTables((previous) => previous.filter((table) => table.id !== msg.tableId));
+              writeSavedRejoinRoom(null);
+              setRejoinRoomCode(null);
+              break;
             case 'error':
+              if (msg.code === 'SAVED_TABLE_ERROR') {
+                setSavedRequestPending(false);
+                setSavedTableError(msg.message);
+                break;
+              }
               if (msg.code === 'ROOM_NOT_FOUND' || msg.code === 'SESSION_EXPIRED') {
                 try {
                   sessionStorage.removeItem(SESSION_ROOM_KEY);
@@ -293,6 +377,13 @@ export function useWifiClient(onToast: (msg: string, isError?: boolean) => void)
                 }
                 writeSavedRejoinRoom(null);
                 setRejoinRoomCode(null);
+                if (inSavedRoomRef.current) {
+                  setRoom(null);
+                  setGameView(null);
+                  setPlayerId(null);
+                  setMySeat(null);
+                  setSavedTableOwner(null);
+                }
               }
               onToastRef.current(msg.message, true);
               break;
@@ -306,6 +397,7 @@ export function useWifiClient(onToast: (msg: string, isError?: boolean) => void)
         if (disposed) return;
         clearHeartbeat();
         setWsConnected(false);
+        setSavedRequestPending(false);
         const delay = Math.min(5000, 600 * Math.pow(1.5, reconnectAttemptRef.current));
         reconnectAttemptRef.current += 1;
         reconnectTimer = window.setTimeout(connect, delay);
@@ -356,7 +448,11 @@ export function useWifiClient(onToast: (msg: string, isError?: boolean) => void)
       window.removeEventListener('focus', handleWakeup);
       wsRef.current?.close();
     };
-  }, [refreshDiscovery]);
+  }, [clearInvite, refreshDiscovery, sendSavedRequest, setSavedRequestPending]);
+
+  useEffect(() => {
+    storeSavedTables(savedTables);
+  }, [savedTables]);
 
   // Keep mySeat accurate whenever room or playerId updates
   useEffect(() => {
@@ -416,6 +512,24 @@ export function useWifiClient(onToast: (msg: string, isError?: boolean) => void)
     [sendMessage]
   );
 
+  const createSavedTable = (settings: SavedTableSettings, playerName: string) =>
+    sendSavedRequest({ type: 'create_saved_table', settings, playerName, clientToken: clientTokenRef.current });
+
+  const openSavedTable = (key: string, playerName: string) =>
+    sendSavedRequest({ type: 'enter_saved_table', access: 'host', key: key.trim().toLowerCase(), playerName, clientToken: clientTokenRef.current });
+
+  const joinSavedTable = (playerName: string, seat?: number) => {
+    const key = pendingTableInviteRef.current;
+    if (key) sendSavedRequest({ type: 'enter_saved_table', access: 'guest', key, playerName, seat, clientToken: clientTokenRef.current });
+  };
+
+  const refreshSavedTable = () => {
+    const invite = pendingTableInviteRef.current;
+    if (invite) sendSavedRequest({ type: 'preview_saved_table', invite, clientToken: clientTokenRef.current });
+  };
+
+  const manageSavedTable = (change: SavedTableChange) => sendSavedRequest({ type: 'manage_saved_table', change });
+
   const startGame = useCallback(() => sendMessage({ type: 'start_game' }), [sendMessage]);
 
   const returnToLobby = useCallback(() => sendMessage({ type: 'return_to_lobby' }), [sendMessage]);
@@ -470,6 +584,18 @@ export function useWifiClient(onToast: (msg: string, isError?: boolean) => void)
     gameView,
     emotesBySeat,
     rejoinRoomCode,
+    savedTables,
+    pendingTableInvite,
+    savedTablePreview,
+    savedTableOwner,
+    savedTableError,
+    savedTableBusy,
+    createSavedTable,
+    openSavedTable,
+    joinSavedTable,
+    refreshSavedTable,
+    manageSavedTable,
+    clearSavedTableInvite: clearInvite,
     dismissRejoinRoom,
     createRoom,
     joinRoom,

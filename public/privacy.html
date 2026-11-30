@@ -58,10 +58,12 @@
           language (which you can change anytime); we do not store your IP address.
         </p>
 
-        <h2>2. Ephemeral Multiplayer Rooms</h2>
+        <h2>2. Multiplayer Rooms and Saved Tables</h2>
         <p>
-          Active game tables are held transiently in memory on Cloudflare Workers Durable Objects
-          for the duration of the match and discarded automatically after inactivity.
+          Live rooms and game state are stored in Cloudflare Durable Objects and discarded after
+          inactivity. Saved Tables keep their name, game settings, invite link, and optional player
+          labels until the host deletes the table. Hosts keep a recovery key in their browser.
+          Turup stores a hash of the recovery secret and does not ask for WhatsApp contact details.
         </p>
 
         <h2>3. Analytics (Google Analytics 4 &amp; Cloudflare)</h2>

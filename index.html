@@ -9,6 +9,15 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="Turup" />
     <meta name="format-detection" content="telephone=no" />
+    <script>
+      (function () {
+        if (!location.hash.startsWith('#table=')) return;
+        var invite = location.hash.slice(7, 107);
+        window.__TURUP_TABLE_INVITE__ = invite;
+        try { sessionStorage.setItem('turup_pending_table_invite', invite); } catch (e) {}
+        history.replaceState(history.state, '', location.pathname + location.search);
+      })();
+    </script>
     <!-- Google Consent Mode v2 default + Google Analytics 4 (G-C26T6C0717) + GTM (GTM-KLTX5DZF) -->
     <meta name="turup-gtm-id" content="GTM-KLTX5DZF" />
     <meta name="turup-ga-id" content="G-C26T6C0717" />
