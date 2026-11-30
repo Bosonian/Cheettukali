@@ -15,6 +15,7 @@ import { useFullscreen } from './hooks/useFullscreen.js';
 import { useOfflineMatch } from './hooks/useOfflineMatch.js';
 import { usePwaInstall } from './hooks/usePwaInstall.js';
 import { useRegionLocale } from './hooks/useRegionLocale.js';
+import { useTableOrientation } from './hooks/useTableOrientation.js';
 import { EmoteEvent, useWifiClient } from './hooks/useWifiClient.js';
 import {
   initAnalytics,
@@ -179,6 +180,15 @@ export const App: React.FC = () => {
       : wifi.gameView
         ? wifi.gameView.gameId
         : wifi.room?.gameId;
+
+  const compactGameId = activeScreen === 'table' && activeGameId !== 'twenty-eight'
+    ? activeGameId
+    : undefined;
+  const tableOrientation = useTableOrientation(
+    compactGameId,
+    fullscreen.canNativeFullscreen,
+    fullscreen.isStandalone,
+  );
 
   const activeMode =
     offline.active && offline.mode
@@ -365,11 +375,25 @@ export const App: React.FC = () => {
   const isInTable = activeScreen === 'table';
 
   return (
-    <div className={`app-shell ${isInTable ? 'app-shell-table' : ''} ${fullscreen.isFullscreen ? 'is-fullscreen' : ''}`}>
+    <div
+      ref={tableOrientation.shellRef}
+      data-table-game={compactGameId}
+      className={`app-shell ${isInTable ? 'app-shell-table' : ''} ${compactGameId ? 'responsive-game-table' : ''} ${fullscreen.isFullscreen ? 'is-fullscreen' : ''}`}
+    >
       <div className="kasavu-ribbon" aria-hidden="true" />
       {wifi.room && !wifi.wsConnected && (
         <div className="reconnect-strip" role="status">
           Reconnecting to Room <strong>{wifi.room.roomCode}</strong>…
+        </div>
+      )}
+      {tableOrientation.needsLandscape && (
+        <div ref={tableOrientation.hintRef} className="table-rotation-hint">
+          <span role="status">Rotate your phone for more room.</span>
+          {tableOrientation.canEnterLandscape && (
+            <button type="button" className="btn btn-secondary btn-sm" onClick={tableOrientation.enterLandscape}>
+              Play in landscape
+            </button>
+          )}
         </div>
       )}
       {offline.active && offline.view ? (
