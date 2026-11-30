@@ -1,4 +1,4 @@
-const CACHE_NAME = 'turup-pwa-v20';
+const CACHE_NAME = 'turup-pwa-v21';
 const APP_SHELL = [
   '/',
   '/index.html',

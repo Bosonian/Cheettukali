@@ -86,34 +86,29 @@ export function initAnalytics(requiresExplicitConsent = true): void {
   if (initialized || typeof window === 'undefined' || typeof document === 'undefined') return;
   initialized = true;
 
-  // Preserve index.html gtag/GTM stub and ensure Google Consent Mode v2 default is set
+  // Preserve index.html gtag/GTM stub; avoid re-issuing consent default or duplicate config if index.html already initialized GA4
   ensureGtagStub();
-  applyGoogleConsentDefault(requiresExplicitConsent);
+  const alreadyBootstrappedInHtml = Boolean(document.querySelector('script[data-turup-ga4="true"]'));
+  if (!alreadyBootstrappedInHtml) {
+    applyGoogleConsentDefault(requiresExplicitConsent);
+  }
   window.gtag?.('set', 'user_properties', {
     turup_platform: detectDevicePlatform(),
   });
 
   const gaId = getGaMeasurementId();
-  if (gaId) {
+  if (gaId && !alreadyBootstrappedInHtml) {
     window.gtag?.('js', new Date());
     window.gtag?.('config', gaId, {
-      send_page_view: false,
       anonymize_ip: true,
       allow_google_signals: true,
-      custom_map: {
-        dimension1: 'turup_locale',
-        dimension2: 'turup_region',
-        dimension3: 'turup_platform',
-      },
     });
 
-    if (!document.querySelector('script[data-turup-ga4="true"]')) {
-      const script = document.createElement('script');
-      script.async = true;
-      script.src = `https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(gaId)}`;
-      script.dataset.turupGa4 = 'true';
-      document.head.appendChild(script);
-    }
+    const script = document.createElement('script');
+    script.async = true;
+    script.src = `https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(gaId)}`;
+    script.dataset.turupGa4 = 'true';
+    document.head.appendChild(script);
   }
 
   const cfToken = getCloudflareAnalyticsToken();
