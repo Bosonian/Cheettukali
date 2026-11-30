@@ -22,5 +22,15 @@
       "tag": "v1",
       "new_sqlite_classes": ["GameHub"]
     }
-  ]
+  ],
+  "previews": {
+    "durable_objects": {
+      "bindings": [
+        {
+          "name": "GAME_HUB",
+          "class_name": "GameHub"
+        }
+      ]
+    }
+  }
 }
