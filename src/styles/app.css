@@ -5238,3 +5238,30 @@ button,
 .lobby-container .wifi-url-pill {
   overflow-wrap: anywhere;
 }
+
+.finished-games summary {
+  cursor: pointer;
+}
+
+.finished-games summary strong {
+  color: var(--kasavu-gold-bright);
+  font-variant-numeric: tabular-nums;
+}
+
+.finished-games dl {
+  margin-block: 10px;
+}
+
+.finished-games dl > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  padding-block: 5px;
+  border-bottom: 1px solid rgba(232, 190, 87, 0.18);
+}
+
+.finished-games dd,
+.finished-games p {
+  margin: 0;
+}
