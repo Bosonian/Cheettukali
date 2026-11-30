@@ -130,6 +130,60 @@ describe('28 (Twenty-Eight) Card Game Engine', () => {
     expect(s.pendingTrickResolution?.highlight).toBe('jack_cut');
   });
 
+  it.each([
+    { lead: 'J', last: '9', reveal: 'during play', winner: 0, points: [5, 0] },
+    { lead: '9', last: 'J', reveal: 'during play', winner: 3, points: [0, 5] },
+    { lead: 'J', last: '9', reveal: 'never', winner: 0, points: [5, 0] },
+    { lead: 'J', last: '9', reveal: 'before play', winner: 0, points: [5, 0] },
+  ] as const)('resolves $lead♣, 7♦, Q♣, $last♣ with clubs revealed $reveal', ({ lead, last, reveal, winner, points }) => {
+    const ledCard = makeCard('clubs', lead);
+    const discard = makeCard('diamonds', '7');
+    const queen = makeCard('clubs', 'Q');
+    const lastCard = makeCard('clubs', last);
+    let state: TwentyEightState = {
+      ...twentyEightGame.createMatch(PLAYERS),
+      phase: 'playing',
+      bidderSeat: 2,
+      highestBid: 16,
+      currentSeat: 0,
+      trumpSuit: 'clubs',
+      trumpRevealed: reveal === 'before play',
+      hiddenTrumpCard: reveal === 'during play' ? queen : reveal === 'never' ? makeCard('clubs', '8') : null,
+      revealedTrumpCard: reveal === 'before play' ? queen : null,
+      hands: [
+        [ledCard, makeCard('spades', '7')],
+        [discard, makeCard('diamonds', '8')],
+        reveal === 'during play' ? [makeCard('clubs', 'K')] : [queen, makeCard('clubs', 'K')],
+        [lastCard, makeCard('hearts', '7')],
+      ],
+    };
+
+    const cards = [ledCard, discard, queen, lastCard];
+    for (const [seat, card] of cards.entries()) {
+      if (seat === 1 && reveal === 'during play') {
+        const result = twentyEightGame.applyAction(state, seat, { type: 'reveal_trump' });
+        expect(result.ok).toBe(true);
+        state = result.state;
+      }
+      const result = twentyEightGame.applyAction(state, seat, { type: 'play_card', cardId: card.id });
+      expect(result.ok).toBe(true);
+      state = result.state;
+    }
+
+    expect(state.currentTrick.map((play) => play.card.id)).toEqual(cards.map((card) => card.id));
+    expect(state.currentTrick[0].playedAsTrump).toBe(reveal === 'before play');
+    expect(state.trumpRevealed).toBe(reveal !== 'never');
+    expect(twentyEightGame.getPlayerView(state, 1).pendingTrickResolution).toMatchObject({
+      winnerSeat: winner,
+      points: 5,
+    });
+
+    const next = twentyEightGame.advanceTransition!(state);
+    expect(next.teamCardPoints).toEqual(points);
+    expect(next.currentSeat).toBe(winner);
+    expect(next.trickNumber).toBe(2);
+  });
+
   it('completes 50 full simulated bot rounds cleanly with 28 total card points every round', () => {
     for (let run = 0; run < 50; run++) {
       let state = twentyEightGame.createMatch(

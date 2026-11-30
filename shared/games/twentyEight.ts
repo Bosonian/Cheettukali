@@ -337,26 +337,32 @@ export function getLegalCardsForSeat(state: TwentyEightState, seat: number): Car
   return hand;
 }
 
-function resolveTrickWinner(plays: TrickPlay[]): {
+function resolveTrickWinner(
+  plays: TrickPlay[],
+  { gameId, trumpSuit }: Pick<TwentyEightState, 'gameId' | 'trumpSuit'>,
+): {
   winnerSeat: number;
   points: number;
   highlight?: 'jack_cut';
 } {
   const ledSuit = plays[0].card.suit;
+  // In 28, revealing the led suit preserves the rank order within that suit.
+  const compareLeadByRank = gameId === 'twenty-eight' && trumpSuit === ledSuit;
+  const priority = (play: TrickPlay): number => {
+    if (!compareLeadByRank && play.playedAsTrump) return 2;
+    return play.card.suit === ledSuit ? 1 : 0;
+  };
   let winner = plays[0];
 
   for (let i = 1; i < plays.length; i++) {
     const candidate = plays[i];
-    if (candidate.playedAsTrump && !winner.playedAsTrump) {
+    const candidatePriority = priority(candidate);
+    const winnerPriority = priority(winner);
+    if (
+      candidatePriority > winnerPriority ||
+      (candidatePriority === winnerPriority && RANK_POWER[candidate.card.rank] > RANK_POWER[winner.card.rank])
+    ) {
       winner = candidate;
-    } else if (candidate.playedAsTrump && winner.playedAsTrump) {
-      if (RANK_POWER[candidate.card.rank] > RANK_POWER[winner.card.rank]) {
-        winner = candidate;
-      }
-    } else if (!winner.playedAsTrump && candidate.card.suit === ledSuit) {
-      if (RANK_POWER[candidate.card.rank] > RANK_POWER[winner.card.rank]) {
-        winner = candidate;
-      }
     }
   }
 
@@ -604,7 +610,7 @@ function computeBotMove(state: TwentyEightState, seat: number): TwentyEightActio
     }
 
     // Following a trick
-    const currentWinner = resolveTrickWinner(state.currentTrick);
+    const currentWinner = resolveTrickWinner(state.currentTrick, state);
     const partnerWinning = getTeamForSeat(currentWinner.winnerSeat) === getTeamForSeat(seat);
     const trickPts = currentWinner.points;
 
@@ -627,7 +633,7 @@ function computeBotMove(state: TwentyEightState, seat: number): TwentyEightActio
           playedAsTrump: state.trumpRevealed && card.suit === state.trumpSuit,
         },
       ];
-      return resolveTrickWinner(simulated).winnerSeat === seat;
+      return resolveTrickWinner(simulated, state).winnerSeat === seat;
     });
 
     if (partnerWinning) {
@@ -1090,7 +1096,7 @@ export const twentyEightGame: CardGameDefinition<
 
         // Trick complete (4 cards played)
         if (nextTrick.length === 4) {
-          const { winnerSeat, points, highlight } = resolveTrickWinner(nextTrick);
+          const { winnerSeat, points, highlight } = resolveTrickWinner(nextTrick, state);
           const completed: CompletedTrick = {
             trickNumber: state.trickNumber,
             plays: nextTrick,
