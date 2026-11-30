@@ -4672,3 +4672,480 @@ button,
     grid-column: 1 / -1;
   }
 }
+
+/* Compact tables for 29, 56, Callbreak, Donkey and Rummy */
+@media (max-width: 600px), (max-width: 1000px) and (max-height: 500px) and (orientation: landscape) {
+  .responsive-game-table .table-screen {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(min-content, 1fr) auto auto;
+    grid-template-areas: "topbar" "arena" "actions" "hand";
+    overflow: hidden auto;
+    overscroll-behavior-y: contain;
+  }
+
+  .responsive-game-table .table-topbar {
+    grid-area: topbar;
+    gap: 4px 8px;
+    padding: 4px 8px;
+  }
+
+  .responsive-game-table .score-strip,
+  .responsive-game-table .seat-meta-row {
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+
+  .responsive-game-table .table-topbar .btn,
+  .table-rotation-hint .btn {
+    min-height: 36px;
+  }
+
+  .responsive-game-table .table-screen > main {
+    grid-area: arena;
+    min-height: min-content;
+    padding: 10px 6px 6px;
+    overflow: visible;
+  }
+
+  .responsive-game-table .seat-badge {
+    min-width: 0;
+    max-width: min(100%, 112px);
+    padding: 4px 6px;
+    overflow-wrap: anywhere;
+  }
+
+  .responsive-game-table .donkey-opponents-row,
+  .responsive-game-table .fiftysix-seats-arc {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(88px, 30%), 1fr));
+    align-items: start;
+    width: 100%;
+    max-width: 680px;
+    gap: 5px;
+  }
+
+  .responsive-game-table :is(.donkey-opponents-row, .fiftysix-seats-arc) .seat-badge {
+    width: 100%;
+  }
+
+  .responsive-game-table .fiftysix-seats-arc .bid-bubble {
+    right: 0;
+    top: -8px;
+  }
+
+  .responsive-game-table .donkey-center-mat {
+    min-height: 94px;
+    padding: 8px 4px;
+    gap: 6px;
+  }
+
+  .responsive-game-table .donkey-trick-cards {
+    gap: 5px;
+  }
+
+  .responsive-game-table .donkey-played-name {
+    max-width: 44px;
+  }
+
+  .responsive-game-table .donkey-played-item .pcard {
+    width: 42px;
+    height: 61px;
+  }
+
+  .responsive-game-table .felt-arena {
+    grid-template-columns: minmax(56px, 1fr) minmax(0, 3fr) minmax(56px, 1fr);
+    grid-template-rows: auto 1fr;
+    column-gap: 4px;
+  }
+
+  .responsive-game-table .callbreak-arena {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    row-gap: 4px;
+  }
+
+  .responsive-game-table .callbreak-arena .table-seat {
+    grid-row: 1;
+  }
+
+  .responsive-game-table .callbreak-arena .center-felt {
+    grid-column: 1 / -1;
+    gap: 4px;
+    align-content: center;
+    min-height: auto;
+  }
+
+  .responsive-game-table .callbreak-arena .trump-dock {
+    position: static;
+  }
+
+  .responsive-game-table .callbreak-arena .trick-diamond {
+    width: min(250px, 100%);
+    height: 146px;
+    min-height: 0;
+  }
+
+  .responsive-game-table .callbreak-arena .trick-slot .pcard {
+    width: 44px;
+    height: 61px;
+  }
+
+  .responsive-game-table .rummy-center-piles {
+    max-width: 100%;
+    padding-inline-start: 16px;
+    gap: clamp(8px, 4vw, 24px);
+  }
+
+  .responsive-game-table .rummy-pile-caption {
+    white-space: normal;
+    text-align: center;
+  }
+
+  .responsive-game-table .action-strip {
+    grid-area: actions;
+    padding: 4px 6px;
+    gap: 4px;
+  }
+
+  .responsive-game-table .status-banner {
+    max-width: 100%;
+    padding: 4px 8px;
+  }
+
+  .responsive-game-table :is(.confirm-play-bar, .quick-bid-row) {
+    max-width: 100%;
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+
+  .responsive-game-table :is(.action-strip .btn, .quick-bid-chip, .bid-stepper button) {
+    min-height: 36px;
+  }
+
+  .responsive-game-table .hand-dock {
+    grid-area: hand;
+    min-width: 0;
+    gap: 4px;
+    padding-inline: 6px;
+  }
+
+  .responsive-game-table :is(.hand-header-row, .hand-meta-row) {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 4px;
+    width: 100%;
+    overflow-wrap: anywhere;
+  }
+
+  .responsive-game-table .hand-header-row .row-inline,
+  .responsive-game-table .emote-bar {
+    flex-wrap: wrap;
+  }
+
+  .responsive-game-table .hand-fan {
+    justify-content: start;
+    padding: 15px 8px 8px;
+  }
+
+  .responsive-game-table .hand-card-wrap {
+    flex-shrink: 0;
+    transform: none;
+    animation: none;
+  }
+
+  .responsive-game-table .hand-fan .pcard {
+    width: 51px;
+    height: 74px;
+  }
+
+  .responsive-game-table .rummy-meld-scroller {
+    padding: 14px 6px 8px;
+  }
+
+  .responsive-game-table .rummy-card-wrap .pcard {
+    width: 46px;
+    height: 66px;
+  }
+
+  .responsive-game-table .hand-dock .pcard.selected {
+    transform: translateY(-9px);
+  }
+
+  .responsive-game-table .modal-backdrop {
+    grid-template-columns: minmax(0, 1fr);
+    padding: max(8px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right))
+      max(8px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
+  }
+
+  .responsive-game-table .modal-card {
+    padding: 12px;
+    overflow-x: auto;
+  }
+
+  .table-rotation-hint {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    flex-shrink: 0;
+    gap: 4px 8px;
+    padding: 3px 8px;
+    color: var(--kasavu-gold-bright);
+    background: #1c140e;
+    font-size: 0.78rem;
+    text-align: center;
+  }
+}
+
+@media (max-width: 1000px) and (max-height: 500px) and (orientation: landscape) {
+  .responsive-game-table .table-screen {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 0.8fr);
+    grid-template-rows: auto minmax(min-content, 1fr) auto;
+    grid-template-areas: "arena topbar" "arena actions" "hand hand";
+  }
+
+  .responsive-game-table .table-topbar {
+    align-content: center;
+  }
+
+  .responsive-game-table .score-strip {
+    min-width: 0;
+  }
+
+  .responsive-game-table .table-screen > main {
+    padding-block: 8px 4px;
+  }
+
+  .responsive-game-table .action-strip {
+    justify-content: center;
+    border-bottom: 1px solid rgba(232, 190, 87, 0.12);
+  }
+
+  .app-shell.responsive-game-table .hand-dock {
+    padding-top: 4px;
+    padding-bottom: max(6px, env(safe-area-inset-bottom));
+    gap: 2px;
+  }
+
+  .responsive-game-table .hand-fan,
+  .responsive-game-table .rummy-meld-scroller {
+    padding-block: 11px 3px;
+  }
+
+  .responsive-game-table .hand-fan .pcard {
+    height: clamp(66px, 20dvh, 80px);
+  }
+
+  .responsive-game-table .hand-dock .pcard.playable:hover:not(.selected) {
+    transform: translateY(-4px);
+  }
+
+  .responsive-game-table .rummy-meld-scroller {
+    gap: 8px;
+  }
+
+  .responsive-game-table .rummy-card-wrap .pcard {
+    height: clamp(60px, 18dvh, 72px);
+  }
+
+  .responsive-game-table .rummy-meld-group {
+    padding-inline: 4px;
+  }
+
+  .responsive-game-table .rummy-arena,
+  .responsive-game-table .donkey-arena {
+    gap: 6px;
+  }
+
+  .responsive-game-table .fiftysix-mat-meta {
+    gap: 4px;
+  }
+
+  .responsive-game-table .callbreak-arena .mini-card-fan {
+    height: 12px;
+  }
+
+  .responsive-game-table .callbreak-arena .mini-card-back {
+    height: 12px;
+  }
+
+  .responsive-game-table .callbreak-arena .center-felt {
+    grid-template-columns: minmax(0, 1fr) 64px;
+  }
+
+  .responsive-game-table .callbreak-arena .trump-dock {
+    grid-area: 1 / 2;
+    text-align: center;
+  }
+
+  .responsive-game-table .callbreak-arena .trick-diamond {
+    grid-area: 1 / 1;
+    height: 128px;
+  }
+
+  .responsive-game-table .callbreak-arena .trick-slot.rel-top {
+    top: 4px;
+  }
+
+  .responsive-game-table .callbreak-arena .trick-slot.rel-bottom {
+    bottom: 4px;
+  }
+
+  .responsive-game-table .callbreak-arena .trick-slot .pcard {
+    height: 52px;
+  }
+
+  .responsive-game-table .callbreak-arena .led-suit-pill {
+    top: 4px;
+    left: 4px;
+    transform: none;
+  }
+
+  .responsive-game-table[data-table-game='rummy'] .table-screen {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    grid-template-areas: "topbar topbar" "arena actions" "hand hand";
+  }
+
+  .responsive-game-table .rummy-center-piles {
+    padding-inline-start: 12px;
+    gap: clamp(6px, 1.2vw, 14px);
+  }
+
+  .responsive-game-table .rummy-status-pills {
+    gap: 4px;
+  }
+
+  .responsive-game-table .rummy-check-pill {
+    padding-inline: 5px;
+  }
+
+  .responsive-game-table .rummy-status-pills .btn {
+    min-height: 32px;
+  }
+
+  .responsive-game-table .rummy-hand-dock .rummy-meld-scroller {
+    padding-top: 9px;
+  }
+
+  .responsive-game-table[data-table-game='fifty-six'] .table-screen {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-areas: "arena topbar" "arena actions" "arena hand";
+  }
+
+  .responsive-game-table[data-table-game='fifty-six'] .hand-card-wrap + .hand-card-wrap {
+    margin-left: -16px;
+  }
+
+  /* 29 has a shorter hand and needs room for its trick, trump and bid meter. */
+  .responsive-game-table[data-table-game='twenty-nine'] .table-screen {
+    grid-template-areas: "topbar topbar" "arena actions" "arena hand";
+  }
+
+  .responsive-game-table[data-table-game='twenty-nine'] .felt-arena {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    row-gap: 4px;
+  }
+
+  .responsive-game-table[data-table-game='twenty-nine'] .felt-arena .table-seat {
+    grid-row: 1;
+  }
+
+  .responsive-game-table[data-table-game='twenty-nine'] .center-felt {
+    grid-column: 1 / -1;
+    grid-template-columns: minmax(62px, auto) minmax(0, 1fr) minmax(62px, auto);
+    gap: 4px;
+  }
+
+  .responsive-game-table[data-table-game='twenty-nine'] .trick-diamond {
+    grid-area: 1 / 2;
+  }
+
+  .responsive-game-table[data-table-game='twenty-nine'] .trick-slot.rel-right {
+    right: 4px;
+  }
+
+  .responsive-game-table[data-table-game='twenty-nine'] .trick-slot.rel-left {
+    left: 4px;
+  }
+
+  .responsive-game-table[data-table-game='twenty-nine'] .trick-slot .pcard {
+    width: 42px;
+    height: 60px;
+  }
+
+  .responsive-game-table[data-table-game='twenty-nine'] .round-pts-dock {
+    position: static;
+    grid-area: 1 / 1;
+    min-width: 0;
+    padding-inline: 4px;
+  }
+
+  .responsive-game-table[data-table-game='twenty-nine'] .trump-dock {
+    position: static;
+    grid-area: 1 / 3;
+    text-align: center;
+  }
+}
+
+@media (max-width: 1000px) and (max-height: 350px) and (orientation: landscape) {
+  .responsive-game-table[data-table-game='fifty-six'] .hand-fan .pcard {
+    width: 47px;
+  }
+
+  .responsive-game-table[data-table-game='fifty-six'] .hand-card-wrap + .hand-card-wrap {
+    margin-left: -18px;
+  }
+
+  .responsive-game-table[data-table-game='fifty-six'] .donkey-played-item .pcard {
+    width: 38px;
+    height: 54px;
+  }
+
+  .responsive-game-table .fiftysix-mat-meta .pcard {
+    width: 34px;
+    height: 48px;
+  }
+
+  .responsive-game-table .table-screen > .rummy-arena {
+    gap: 4px;
+    padding-block: 5px 2px;
+  }
+
+  .responsive-game-table .rummy-arena .seat-meta-row {
+    gap: 2px;
+    font-size: 0.62rem;
+  }
+
+  .responsive-game-table .rummy-center-piles :is(.rummy-pile-btn > .pcard, .rummy-empty-slot) {
+    width: 48px;
+    height: 62px;
+  }
+
+  .responsive-game-table .rummy-finish-slot {
+    width: 56px;
+    height: 68px;
+  }
+
+  .responsive-game-table .rummy-wild-under {
+    left: -12px;
+  }
+
+  .responsive-game-table .rummy-pile-caption {
+    font-size: 0.64rem;
+    white-space: nowrap;
+  }
+
+  .responsive-game-table .rummy-check-pill {
+    font-size: 0.68rem;
+  }
+
+  .responsive-game-table[data-table-game='rummy'] .status-banner {
+    padding-block: 3px;
+    line-height: 1.2;
+  }
+
+  .responsive-game-table .rummy-hand-dock .rummy-card-wrap .pcard {
+    height: 56px;
+  }
+}

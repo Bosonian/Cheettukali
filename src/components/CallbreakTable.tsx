@@ -237,7 +237,7 @@ export const CallbreakTable: React.FC<CallbreakTableProps> = ({
         </div>
       </header>
 
-      <main className="felt-arena">
+      <main className="felt-arena callbreak-arena">
         {renderSeat('top')}
         {renderSeat('left')}
         {renderSeat('right')}
