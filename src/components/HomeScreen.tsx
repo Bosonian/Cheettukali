@@ -2,7 +2,6 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { GAME_CATALOG } from '../../shared/games/index.js';
 import { NetworkInfoResponse } from '../../shared/protocol.js';
 import { REGION_PROFILES, RegionLocale, RegionProfile } from '../../shared/regions.js';
-import { MobilePlatform } from '../hooks/usePwaInstall.js';
 import { OpenRoomItem } from '../hooks/useWifiClient.js';
 import { trackEvent } from '../utils/analytics.js';
 import { openWhatsAppShare } from '../utils/share.js';
@@ -20,11 +19,10 @@ interface HomeScreenProps {
   regionProfile: RegionProfile;
   detectedRegion: string | null;
   isFullscreen: boolean;
-  mobilePlatform: MobilePlatform;
   isStandalone: boolean;
   onToggleFullscreen: () => void;
   onChangeLocale: (locale: RegionLocale) => void;
-  onOpenInstallGuide: (tab?: 'android' | 'ios') => void;
+  onInstallApp: () => void;
   onOpenCookieSettings: () => void;
   onChangePlayerName: (name: string) => void;
   onCreateWifiRoom: (gameId: string) => void;
@@ -97,11 +95,10 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   regionProfile,
   detectedRegion,
   isFullscreen,
-  mobilePlatform,
   isStandalone,
   onToggleFullscreen,
   onChangeLocale,
-  onOpenInstallGuide,
+  onInstallApp,
   onOpenCookieSettings,
   onChangePlayerName,
   onCreateWifiRoom,
@@ -226,7 +223,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             <button
               type="button"
               className="clean-app-btn"
-              onClick={() => onOpenInstallGuide(mobilePlatform === 'ios' ? 'ios' : 'android')}
+              onClick={onInstallApp}
               title="Install Turup Web App (no Play Store or App Store needed)"
             >
               <span className="install-live-dot" aria-hidden="true" />

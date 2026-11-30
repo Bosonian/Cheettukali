@@ -449,11 +449,10 @@ export const App: React.FC = () => {
           regionProfile={region.profile}
           detectedRegion={region.detectedRegion}
           isFullscreen={fullscreen.isFullscreen}
-          mobilePlatform={pwa.platform}
           isStandalone={pwa.isStandalone}
           onToggleFullscreen={handleToggleFullscreen}
           onChangeLocale={handleLocaleChange}
-          onOpenInstallGuide={pwa.openInstallGuide}
+          onInstallApp={() => void pwa.triggerInstall()}
           onOpenCookieSettings={() => setShowConsentModal(true)}
           onChangePlayerName={handleNameChange}
           onCreateWifiRoom={(gameId) => {
