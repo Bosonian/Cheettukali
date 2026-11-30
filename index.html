@@ -13,6 +13,14 @@
     <meta name="turup-gtm-id" content="GTM-KLTX5DZF" />
     <meta name="turup-ga-id" content="G-C26T6C0717" />
     <script>
+      window.__TURUP_DEFERRED_INSTALL__ = null;
+      window.addEventListener('beforeinstallprompt', function(e) {
+        e.preventDefault();
+        window.__TURUP_DEFERRED_INSTALL__ = e;
+        window.dispatchEvent(new Event('turup-install-ready'));
+      });
+    </script>
+    <script>
       window.dataLayer = window.dataLayer || [];
       function gtag(){dataLayer.push(arguments);}
       (function(){

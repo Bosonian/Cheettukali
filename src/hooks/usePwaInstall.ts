@@ -48,8 +48,16 @@ function detectPlatformInfo(): {
   };
 }
 
+declare global {
+  interface Window {
+    __TURUP_DEFERRED_INSTALL__?: BeforeInstallPromptEvent | null;
+  }
+}
+
 export function usePwaInstall() {
-  const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
+  const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(() =>
+    typeof window !== 'undefined' ? window.__TURUP_DEFERRED_INSTALL__ ?? null : null
+  );
   const [info, setInfo] = useState(detectPlatformInfo);
   const [showGuideModal, setShowGuideModal] = useState(false);
   const [guideInitialTab, setGuideInitialTab] = useState<'android' | 'ios'>(() =>
@@ -65,21 +73,33 @@ export function usePwaInstall() {
   });
 
   useEffect(() => {
+    const syncDeferred = () => {
+      if (window.__TURUP_DEFERRED_INSTALL__) {
+        setInstallPrompt(window.__TURUP_DEFERRED_INSTALL__);
+      }
+    };
+
     const onBeforeInstall = (e: Event) => {
       e.preventDefault();
-      setInstallPrompt(e as BeforeInstallPromptEvent);
+      const evt = e as BeforeInstallPromptEvent;
+      window.__TURUP_DEFERRED_INSTALL__ = evt;
+      setInstallPrompt(evt);
     };
 
     const onInstalled = () => {
+      window.__TURUP_DEFERRED_INSTALL__ = null;
       setInstallPrompt(null);
       setShowGuideModal(false);
       setInfo((prev) => ({ ...prev, isStandalone: true }));
       trackEvent('turup_pwa_installed', { os: info.platform });
     };
 
+    syncDeferred();
+    window.addEventListener('turup-install-ready', syncDeferred);
     window.addEventListener('beforeinstallprompt', onBeforeInstall);
     window.addEventListener('appinstalled', onInstalled);
     return () => {
+      window.removeEventListener('turup-install-ready', syncDeferred);
       window.removeEventListener('beforeinstallprompt', onBeforeInstall);
       window.removeEventListener('appinstalled', onInstalled);
     };
@@ -106,12 +126,14 @@ export function usePwaInstall() {
   );
 
   const triggerInstall = useCallback(async () => {
-    if (installPrompt) {
+    const promptEvt = installPrompt ?? window.__TURUP_DEFERRED_INSTALL__ ?? null;
+    if (promptEvt) {
       trackEvent('turup_pwa_install_prompted', { os: info.platform, native: true });
       try {
-        await installPrompt.prompt();
-        const choice = await installPrompt.userChoice;
+        await promptEvt.prompt();
+        const choice = await promptEvt.userChoice;
         if (choice.outcome === 'accepted') {
+          window.__TURUP_DEFERRED_INSTALL__ = null;
           setInstallPrompt(null);
         }
         return;
