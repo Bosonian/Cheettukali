@@ -85,12 +85,6 @@ export interface NetworkInfoResponse {
   primaryUrl: string;
   qrSvg?: string;
   savedTables?: boolean;
-  finishedGameCounter?: boolean;
-}
-
-export interface FinishedGameStats {
-  total: number;
-  byGame: Record<string, number>;
 }
 
 // Client -> Server WebSocket messages

@@ -7,7 +7,6 @@ import { trackEvent } from '../utils/analytics.js';
 import { openWhatsAppShare } from '../utils/share.js';
 import { soundEngine } from '../utils/sound.js';
 import { AdSlot } from './AdSlot.js';
-import { FinishedGamesCounter } from './FinishedGamesCounter.js';
 
 interface HomeScreenProps {
   wsConnected: boolean;
@@ -311,8 +310,6 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           </div>
         </section>
       )}
-
-      {networkInfo?.finishedGameCounter && <FinishedGamesCounter regionProfile={regionProfile} />}
 
       {/* STEP 1: Single Unmistakable Game Picker */}
       <section className="clean-section" aria-label="Select a card game">
