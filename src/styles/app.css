@@ -5293,3 +5293,15 @@ button,
 }
 @media(max-width:360px){.tile-art {transform:scale(.8) rotate(10deg);right:6px;top:6px}.night-tabs {gap:8px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+
+@font-face {font-family:TurupMalayalam;src:url('/fonts/NotoSansMalayalam-Regular.ttf');font-display:swap}
+.reaction-toggle {font-size:1.55rem;color:#ffe799;min-width:42px}
+.reaction-tray,.result-dialog {padding:12px;background:#103b33;color:#fff4d7;border:1px solid #d6ae55;border-radius:16px;box-shadow:0 12px 26px #011b18aa}
+.reaction-tray {position:fixed;right:max(12px,env(safe-area-inset-right));top:12%;width:min(360px,92vw);max-height:54dvh;overflow:auto;z-index:200}
+.reaction-tray>div,.share-grid {display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:space-between;margin-bottom:8px}
+.reaction-tray button,.reaction-tray select,.share-grid button {font:inherit;min-height:44px;min-width:42px;background:#23564a;color:#fff5da;border-radius:10px;padding:5px 8px;flex:auto}
+.reaction-tray label,.result-dialog label {display:inline-flex;align-items:center;min-height:44px;gap:6px;margin-right:8px}
+.emote-bubble {pointer-events:none;width:max-content}
+.result-dialog {width:min(440px,96vw);max-height:94dvh;overflow:auto}
+.result-dialog::backdrop {background:#06140fcc}
+.result-dialog canvas {max-width:100%;max-height:50dvh;display:block;margin:8px auto}

@@ -1,3 +1,4 @@
+import {features} from '../shared/features.js';
 import {isRematch} from '../shared/match.js';
 import { SeatMeta } from '../shared/engine.js';
 import { AnyGameState, getGameDefinition } from '../shared/games/index.js';
@@ -42,6 +43,7 @@ const BOT_NAMES = [
 ];
 
 interface ConnectedPlayer {
+  reactionAt?: number;
   playerId: string;
   clientToken: string;
   name: string;
@@ -1343,7 +1345,9 @@ export class GameHub implements DurableObject {
     if (!resolved) return;
     const { room, player } = resolved;
 
-    if (!ALLOWED_TABLE_REACTIONS.has(emote)) return;
+    if (!features.reactions || room.status!=='playing'|| !ALLOWED_TABLE_REACTIONS.has(emote)) return;
+    if(Date.now()-(player.reactionAt??0)<1500)return;
+    player.reactionAt=Date.now();
 
     const payload: ServerMessage = {
       type: 'emote',

@@ -1,3 +1,4 @@
+import {ResultContext} from './components/ResultShare.js';
 import React, { useCallback, useEffect, useState } from 'react';
 import { AnyGameAction, AnyPlayerView } from '../shared/games/index.js';
 import { RegionLocale } from '../shared/regions.js';
@@ -133,7 +134,7 @@ export const App: React.FC = () => {
   };
 
   const offline = useOfflineMatch(showToast);
-  const wifi = useWifiClient(showToast, offline.active);
+  const wifi = useWifiClient(showToast, offline.active,region.locale);
 
   const activeScreen: 'home' | 'lobby' | 'table' =
     offline.active && offline.view
@@ -340,6 +341,7 @@ export const App: React.FC = () => {
           )}
         </div>
       )}
+      <ResultContext.Provider value={{start:offline.active?offline.startedAt:wifi.startedAt,link:offline.active?undefined:wifi.joinUrl,locale:region.locale}}>
       <React.Suspense fallback={<p role="status">Opening table…</p>}>
       {offline.active && offline.view ? (
         <>
@@ -477,6 +479,7 @@ export const App: React.FC = () => {
       )}
 
       </React.Suspense>
+      </ResultContext.Provider>
       {pwa.showGuideModal && (
         <InstallAppModal
           initialTab={pwa.guideInitialTab}

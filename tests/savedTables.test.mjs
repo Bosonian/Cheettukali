@@ -193,3 +193,11 @@ it('protects disconnected hands and rejects duplicate starts and stale actions',
   await server.send(guest,{type:'reconnect_room',roomCode});
   expect(guest.last('game_state').view.viewerSeat).toBe(1);
 });
+
+it('accepts only fixed reactions with per-player throttling',async()=>{
+  const server=startHub(),host=player('sender');
+  await server.send(host,{type:'create_room',gameId:'twenty-eight'});
+  await server.send(host,{type:'start_game'});
+  for(const emote of ['unlisted','ml:1','u:1'])await server.send(host,{type:'send_emote',emote});
+  expect(host.last('emote').emote).toBe('ml:1');
+});

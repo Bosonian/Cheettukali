@@ -1,27 +1,5 @@
 import { AnyGameAction, AnyPlayerView } from './games/index.js';
-import { ALL_LOCALE_WHISPERS } from './regions.js';
-
-export const TABLE_EMOTES = ['☕', '🔥', '👏', '😂', '😮', '💪'] as const;
-
-export const TABLE_WHISPERS = [
-  'Saadhanam kayyilundo? 🃏',
-  'Pavanayi shavamayi! 💀',
-  'Savari Giri Giri! 😎',
-  'Sense venam! 🧐',
-  'Ithu njan ingu edukkua! 🏆',
-  'Entha mwone! 😏',
-  'Poli saadhanam! 🔥',
-  'Chaya break ☕',
-] as const;
-
-export const ALLOWED_TABLE_REACTIONS = new Set<string>([
-  ...TABLE_EMOTES,
-  ...TABLE_WHISPERS,
-  ...ALL_LOCALE_WHISPERS,
-  '🃏',
-  '👍',
-  '😅',
-]);
+export {reactionIds as ALLOWED_TABLE_REACTIONS} from './reactions.js';
 
 export interface RoomSeatSlot {
   seat: number;

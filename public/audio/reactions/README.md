@@ -1,0 +1,1 @@
+Supply original or licensed MP3 clips with speaker consent. Use ml-0.mp3 through ml-14.mp3 following shared/reactions.ts Malayalam order. Keep clips under 2.5 seconds and document rights before enabling features.audioReactions. No clips included. Audio needs player opt-in and respects game mute. All translations and tone need native speaker review.

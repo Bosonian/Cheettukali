@@ -7,3 +7,7 @@ Node 24.22.3. npm ci using a writable temporary cache, npm test (26/26, seven su
 ## Milestone 1
 
 Typecheck, Worker build, 30 tests passed. Vite entry JS 231.84 kB (74.60 gzip). Chromium on local Wrangler after 11.1 s saw one network-info, zero rooms, one geo, no Google requests and 204 ms FCP in one run. Local backend differs from baseline. Chromium saved the bundle and opened Rummy after going offline. scripts/check_browser.py tested 320/360/390/412/430/768/1280 and landscape 844 in all seven selector languages, favourites, Rummy rules, isolated host/guest QR route and reload, six solo starts. Firefox required a local runner workaround for sandboxed process startup. WebKit needed additional Debian libraries in the temporary runner. Physical device install, actual WhatsApp delivery, GA reports and field performance remain unverified.
+
+## Milestone 2
+
+Typecheck, Worker build and 33 tests passed. scripts/check_social.py used two Chromium contexts on Wrangler to join two-seat Rummy, exchange a Malayalam reaction, drop, export both PNG sizes without a code, and rematch. The first run saw a transient 404 during dist replacement. Reloading Wrangler after build fixed the asset map. Always start preview after building. Audio off. No messages sent.

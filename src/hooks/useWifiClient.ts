@@ -1,3 +1,5 @@
+import {receiveReaction} from '../components/ReactionTray.js';
+import type {RegionLocale} from '../../shared/regions.js';
 import {trackEvent} from '../utils/analytics.js';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AnyGameAction, AnyPlayerView } from '../../shared/games/index.js';
@@ -80,13 +82,15 @@ function getOrCreateClientToken(): string {
   }
 }
 
-export function useWifiClient(onToast: (msg: string, isError?: boolean) => void, offlineGame=false) {
+export function useWifiClient(onToast: (msg: string, isError?: boolean) => void, offlineGame=false, locale:RegionLocale="en") {
+  const lang=useRef(locale);lang.current=locale;
   const [wsConnected, setWsConnected] = useState(false);
   const [networkInfo, setNetworkInfo] = useState<NetworkInfoResponse | null>(null);
   const [openRooms, setOpenRooms] = useState<OpenRoomItem[]>([]);
   const [room, setRoom] = useState<RoomSnapshot | null>(null);
   const [playerId, setPlayerId] = useState<string | null>(null);
   const [mySeat, setMySeat] = useState<number | null>(null);
+  const seatRef=useRef(mySeat);seatRef.current=mySeat;
   const [joinUrl, setJoinUrl] = useState<string>('');
   const [qrSvg, setQrSvg] = useState<string>('');
   const [gameView, setGameView] = useState<AnyPlayerView | null>(null);
@@ -318,13 +322,16 @@ export function useWifiClient(onToast: (msg: string, isError?: boolean) => void,
               setGameView(msg.view);
               setMySeat(msg.view.viewerSeat);
               break;
-            case 'emote':
+            case 'emote': {
+              if(msg.seat===seatRef.current)trackEvent('reaction_sent');
+              const text=receiveReaction(msg.emote,lang.current);
+              if(!text)break;
               setEmotesBySeat((prev) => ({
                 ...prev,
                 [msg.seat]: {
                   seat: msg.seat,
                   name: msg.name,
-                  emote: msg.emote,
+                  emote: text,
                   timestamp: msg.timestamp,
                 },
               }));
@@ -338,9 +345,11 @@ export function useWifiClient(onToast: (msg: string, isError?: boolean) => void,
                   }
                   return prev;
                 });
-              }, 3400);
+              }, 2600);
               break;
+            }
             case 'left_room':
+              setEmotesBySeat({});
               setSavedTableOwner(null);
               setRoom(null);
               setGameView(null);

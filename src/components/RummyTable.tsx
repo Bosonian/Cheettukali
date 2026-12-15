@@ -5,7 +5,8 @@ import {
   RummyCard,
   RummyPlayerView,
 } from '../../shared/games/rummy.js';
-import { TABLE_EMOTES } from '../../shared/protocol.js';
+import {ReactionTray} from './ReactionTray.js';
+import {ResultShare} from './ResultShare.js';
 import { RegionProfile } from '../../shared/regions.js';
 import { useHeroicCutIn } from '../hooks/useHeroicCutIn.js';
 import { useWakeLock } from '../hooks/useWakeLock.js';
@@ -76,7 +77,6 @@ export const RummyTable: React.FC<RummyTableProps> = ({
   const [showTableMenu, setShowTableMenu] = useState(false);
   const [showLeaveConfirm, setShowLeaveConfirm] = useState(false);
   const [showDropConfirm, setShowDropConfirm] = useState(false);
-  const [showWhispers, setShowWhispers] = useState(false);
   const [muted, setMuted] = useState(() => soundEngine.isMuted());
   const [idleAlertSec, setIdleAlertSec] = useState(() => readIdleSec());
   const [turnFlashSeq, setTurnFlashSeq] = useState(0);
@@ -453,40 +453,11 @@ export const RummyTable: React.FC<RummyTableProps> = ({
             {myEmote ? <span style={{ marginLeft: 8 }}>{myEmote.emote}</span> : null}
           </span>
           {onSendEmote && (
-            <div className="emote-bar">
-              {TABLE_EMOTES.slice(0, 4).map((em) => (
-                <button key={em} type="button" className="emote-btn" onClick={() => onSendEmote(em)}>
-                  {em}
-                </button>
-              ))}
-              <button
-                type="button"
-                className={`emote-btn whisper-toggle-btn ${showWhispers ? 'active' : ''}`}
-                onClick={() => setShowWhispers((v) => !v)}
-              >
-                💬
-              </button>
-            </div>
+            <ReactionTray send={onSendEmote} lang={regionProfile.locale}/>
           )}
         </div>
 
-        {showWhispers && onSendEmote && (
-          <div className="whisper-picker-tray">
-            {regionProfile.whispers.map((line) => (
-              <button
-                key={line}
-                type="button"
-                className="whisper-chip-btn"
-                onClick={() => {
-                  onSendEmote(line);
-                  setShowWhispers(false);
-                }}
-              >
-                {line}
-              </button>
-            ))}
-          </div>
-        )}
+
 
         {groupMode === 'grouped' ? (
           <div className="rummy-meld-scroller">
@@ -553,8 +524,9 @@ export const RummyTable: React.FC<RummyTableProps> = ({
                 style={{ flex: 1 }}
                 onClick={() => onAction({ type: 'next_round' })}
               >
-                Deal Next Round
+                Rematch
               </button>
+              <ResultShare view={view} leave={onLeave}/>
               {isHost && onReturnToLobby && (
                 <button type="button" className="btn btn-secondary" onClick={onReturnToLobby}>
                   Lobby

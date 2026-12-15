@@ -6,13 +6,13 @@ import {
   FiftySixPlayerView,
 } from '../../shared/games/fiftySix.js';
 import { PublicSeatInfo, getTeamForSeat } from '../../shared/games/twentyEight.js';
-import { TABLE_EMOTES } from '../../shared/protocol.js';
+import {ReactionTray} from './ReactionTray.js';
+import {ResultShare} from './ResultShare.js';
 import { RegionProfile } from '../../shared/regions.js';
 import { COMMUNITY_LINKS } from '../config/community.js';
 import { useHeroicCutIn } from '../hooks/useHeroicCutIn.js';
 import { useWakeLock } from '../hooks/useWakeLock.js';
 import { EmoteEvent } from '../hooks/useWifiClient.js';
-import { buildMatchResultShareText, openWhatsAppShare } from '../utils/share.js';
 import { soundEngine } from '../utils/sound.js';
 import { HEROIC_LINES, HeroicCutIn, pickRotatingLine } from './HeroicCutIn.js';
 import { PlayingCard } from './PlayingCard.js';
@@ -88,7 +88,6 @@ export const FiftySixTable: React.FC<FiftySixTableProps> = ({
   const [showLastTrick, setShowLastTrick] = useState(false);
   const [showTableMenu, setShowTableMenu] = useState(false);
   const [showLeaveConfirm, setShowLeaveConfirm] = useState(false);
-  const [showWhispers, setShowWhispers] = useState(false);
   const [muted, setMuted] = useState(() => soundEngine.isMuted());
   const [rainAudio, setRainAudio] = useState(() => soundEngine.isRainAudioEnabled());
   const [idleAlertSec, setIdleAlertSec] = useState(() => readIdleSec());
@@ -620,23 +619,7 @@ export const FiftySixTable: React.FC<FiftySixTableProps> = ({
 
       {/* Hand Dock */}
       <footer className={`hand-dock ${isActionTurnForMe ? 'my-turn-glow' : ''}`}>
-        {showWhispers && onSendEmote && (
-          <div className="whisper-tray">
-            {regionProfile.whispers.map((phrase) => (
-              <button
-                key={phrase}
-                type="button"
-                className="whisper-tray-btn"
-                onClick={() => {
-                  onSendEmote(phrase);
-                  setShowWhispers(false);
-                }}
-              >
-                {phrase}
-              </button>
-            ))}
-          </div>
-        )}
+
 
         <div className="hand-header-row">
           <div className="row-inline" style={{ gap: 6, flexWrap: 'wrap' }}>
@@ -652,20 +635,7 @@ export const FiftySixTable: React.FC<FiftySixTableProps> = ({
           </div>
 
           {onSendEmote && (
-            <div className="emote-bar">
-              {TABLE_EMOTES.map((emoji) => (
-                <button key={emoji} type="button" className="emote-btn" onClick={() => onSendEmote(emoji)}>
-                  {emoji}
-                </button>
-              ))}
-              <button
-                type="button"
-                className={`emote-btn whisper-toggle-btn ${showWhispers ? 'active' : ''}`}
-                onClick={() => setShowWhispers((v) => !v)}
-              >
-                💬
-              </button>
-            </div>
+            <ReactionTray send={onSendEmote} lang={regionProfile.locale}/>
           )}
         </div>
 
@@ -956,30 +926,11 @@ export const FiftySixTable: React.FC<FiftySixTableProps> = ({
                   className="btn btn-primary"
                   onClick={() => onAction({ type: 'new_match' })}
                 >
-                  Play New Match
+                  Rematch
                 </button>
               )}
               {view.phase === 'match_over' && (
-                <button
-                  type="button"
-                  className="btn btn-whatsapp"
-                  onClick={() => {
-                    const w = view.winnerTeam ?? myTeam;
-                    const l = (1 - w) as 0 | 1;
-                    const url = typeof window !== 'undefined' ? window.location.origin : 'https://cheettukali.bosdeepak.workers.dev';
-                    openWhatsAppShare(
-                      buildMatchResultShareText(
-                        getTeamDisplayName6(view.seats, w),
-                        getTeamDisplayName6(view.seats, l),
-                        view.matchScores[w],
-                        view.matchScores[l],
-                        url
-                      ).replace('in 28', 'in 56')
-                    );
-                  }}
-                >
-                  Share on WhatsApp
-                </button>
+                <ResultShare view={view} leave={onLeave}/>
               )}
               <button type="button" className="btn btn-secondary" onClick={() => setShowKanakku(true)}>📒 Kanakku</button>
               {isHost && onReturnToLobby && (
