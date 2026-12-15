@@ -141,6 +141,7 @@ export type ClientMessage =
     }
   | {
       type: 'game_action';
+      revision?: number;
       action: AnyGameAction;
     }
   | {
@@ -156,6 +157,7 @@ export type ClientMessage =
 
 // Server -> Client WebSocket messages
 export type ServerMessage =
+  | {type:'action_accepted'; gameId:string; rematch:boolean}
   | { type: 'saved_table_preview'; invite: string; table: SavedTablePreview }
   | { type: 'saved_table_owner'; table: SavedTableSettings & { id: string; lineups: SavedLineup[]; activeLineupId: string | null }; recoveryKey?: string }
   | { type: 'saved_table_link'; joinUrl: string }
@@ -174,6 +176,8 @@ export type ServerMessage =
     }
   | {
       type: 'game_state';
+      startedAt?: number;
+      revision?: number;
       view: AnyPlayerView;
     }
   | {

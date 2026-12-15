@@ -1,3 +1,5 @@
+import {trackEvent} from '../utils/analytics.js';
+import {isRematch} from '../../shared/match.js';
 import { useCallback, useEffect, useState } from 'react';
 import { SeatMeta } from '../../shared/engine.js';
 import {
@@ -20,6 +22,7 @@ const OFFLINE_BOT_NAMES = [
 ];
 
 export function useOfflineMatch(onToast: (msg: string, isError?: boolean) => void) {
+  const [startedAt,setStartedAt]=useState(0);
   const [active, setActive] = useState(false);
   const [gameId, setGameId] = useState<string>('twenty-eight');
   const [mode, setMode] = useState<OfflineModeType>('solo');
@@ -71,6 +74,7 @@ export function useOfflineMatch(onToast: (msg: string, isError?: boolean) => voi
       setGameId(selectedGameId);
       setMode(selectedMode);
       setState(initial);
+      setStartedAt(Date.now());
       setActive(true);
 
       const firstActive = game.getActiveSeat(initial) ?? 0;
@@ -113,6 +117,10 @@ export function useOfflineMatch(onToast: (msg: string, isError?: boolean) => voi
         return;
       }
 
+      if(isRematch(gameId,action.type)){
+        trackEvent('rematch_requested',{game_type:gameId,game_mode:mode});
+        setStartedAt(Date.now());
+      }else if(action.type!=='next_round')trackEvent('game_action',{game_type:gameId,game_mode:mode});
       setState(res.state);
 
       if (mode === 'pass_and_play' && !game.hasPendingTransition?.(res.state)) {
@@ -167,7 +175,7 @@ export function useOfflineMatch(onToast: (msg: string, isError?: boolean) => voi
     active && state && game ? game.getPlayerView(state, viewerSeat) : null;
 
   return {
-    active,
+    startedAt,active,
     gameId,
     mode,
     view,

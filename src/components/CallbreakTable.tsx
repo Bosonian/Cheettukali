@@ -3,13 +3,11 @@ import { Card, SUIT_COLOR, SUIT_SYMBOL } from '../../shared/cards.js';
 import { CallbreakAction, CallbreakPlayerView } from '../../shared/games/callbreak.js';
 import { TABLE_EMOTES } from '../../shared/protocol.js';
 import { RegionProfile } from '../../shared/regions.js';
-import { showBetweenMatchAd } from '../config/ads.js';
 import { useHeroicCutIn } from '../hooks/useHeroicCutIn.js';
 import { useWakeLock } from '../hooks/useWakeLock.js';
 import { EmoteEvent } from '../hooks/useWifiClient.js';
 import { openWhatsAppShare } from '../utils/share.js';
 import { soundEngine } from '../utils/sound.js';
-import { AdSlot } from './AdSlot.js';
 import { HeroicCutIn } from './HeroicCutIn.js';
 import { PlayingCard } from './PlayingCard.js';
 import { QrCodeBox } from './QrCodeBox.js';
@@ -494,7 +492,7 @@ export const CallbreakTable: React.FC<CallbreakTableProps> = ({
                   <button
                     type="button"
                     className="btn btn-primary"
-                    onClick={() => showBetweenMatchAd(() => onAction({ type: 'new_match' }))}
+                    onClick={() => onAction({ type: 'new_match' })}
                   >
                     Play New Match
                   </button>
@@ -517,7 +515,6 @@ export const CallbreakTable: React.FC<CallbreakTableProps> = ({
                 <button type="button" className="btn btn-secondary" onClick={onReturnToLobby}>Lobby</button>
               )}
             </div>
-            <AdSlot placement="roundSummary" compact />
           </div>
         </div>
       )}

@@ -91,7 +91,7 @@ export function usePwaInstall() {
       setInstallPrompt(null);
       setShowGuideModal(false);
       setInfo((prev) => ({ ...prev, isStandalone: true }));
-      trackEvent('turup_pwa_installed', { os: info.platform });
+      trackEvent('pwa_installed');
     };
 
     syncDeferred();
@@ -120,7 +120,7 @@ export function usePwaInstall() {
       const tab = preferredTab ?? (info.platform === 'ios' ? 'ios' : 'android');
       setGuideInitialTab(tab);
       setShowGuideModal(true);
-      trackEvent('turup_install_guide_opened', { os: tab, actual_platform: info.platform });
+      trackEvent('install_guide_opened');
     },
     [info.platform]
   );
@@ -128,9 +128,9 @@ export function usePwaInstall() {
   const triggerInstall = useCallback(async () => {
     const promptEvt = installPrompt ?? window.__TURUP_DEFERRED_INSTALL__ ?? null;
     if (promptEvt) {
-      trackEvent('turup_pwa_install_prompted', { os: info.platform, native: true });
       try {
         await promptEvt.prompt();
+        trackEvent('pwa_install_prompt_shown');
         const choice = await promptEvt.userChoice;
         if (choice.outcome === 'accepted') {
           window.__TURUP_DEFERRED_INSTALL__ = null;

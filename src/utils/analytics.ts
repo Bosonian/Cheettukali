@@ -1,212 +1,106 @@
-/**
- * Robust Google Analytics 4 (GA4) + optional Cloudflare Web Analytics telemetry for Turup (turup.app).
- *
- * Configure via environment variables at build time (Cloudflare Workers / Vite):
- *   - VITE_GA_MEASUREMENT_ID=G-XXXXXXXXXX
- *   - VITE_CF_ANALYTICS_TOKEN=<optional-cloudflare-web-analytics-token>
- *
- * Safe no-op when unconfigured (no broken requests, no console errors, zero offline impact).
- */
+import { getSavedConsent } from './consent.js';
 
-export type TurupAnalyticsEvent =
-  | 'turup_geo_detected'
-  | 'turup_locale_changed'
-  | 'turup_game_selected'
-  | 'turup_room_created'
-  | 'turup_room_joined'
-  | 'turup_solo_started'
-  | 'turup_pass_play_started'
-  | 'turup_match_started'
-  | 'turup_round_completed'
-  | 'turup_match_completed'
-  | 'turup_invite_shared'
-  | 'turup_fullscreen_toggled'
-  | 'turup_install_guide_opened'
-  | 'turup_pwa_install_prompted'
-  | 'turup_pwa_installed'
-  | 'turup_rules_opened'
-  | 'turup_ad_impression';
+type EventName =
+  | 'landing_viewed' | 'game_selected' | 'game_rules_opened' | 'language_changed'
+  | 'tutorial_started' | 'tutorial_completed' | 'solo_game_started' | 'offline_game_started'
+  | 'multiplayer_room_created' | 'multiplayer_room_joined' | 'multiplayer_room_ready'
+  | 'invitation_share_clicked' | 'invitation_share_completed' | 'invitation_opened' | 'qr_invitation_opened'
+  | 'game_started' | 'game_action' | 'round_completed' | 'game_completed' | 'game_abandoned'
+  | 'rematch_requested' | 'rematch_started' | 'result_share_clicked' | 'result_share_completed'
+  | 'reaction_sent' | 'pwa_install_prompt_shown' | 'pwa_installed' | 'connection_lost'
+  | 'connection_restored' | 'reconnection_failed' | 'daily_challenge_started'
+  | 'daily_challenge_completed' | 'support_button_clicked' | 'install_guide_opened' | 'fullscreen_toggled';
 
-export interface AnalyticsRecord {
-  ts: number;
-  event: string;
-  params: Record<string, string | number | boolean>;
-}
-
-declare global {
-  interface Window {
-    dataLayer?: unknown[];
-    gtag?: (...args: unknown[]) => void;
-    __TURUP_GA_ID__?: string;
-    __TURUP_ANALYTICS_LOG__?: AnalyticsRecord[];
+const choices = {
+  game_type: ['twenty-eight','twenty-nine','donkey','rummy','callbreak','fifty-six','bluff','ludo','quick-ludo'],
+  game_mode: ['solo','pass_and_play','multiplayer'],
+  selected_language: ['en','ml','hi','bn','ta','te','kn'],
+  invitation_source: ['qr','link','saved','native','whatsapp','copy','download'],
+  entry_source: ['direct','invite','guide','search','external','daily'],
+  connection_type: ['slow-2g','2g','3g','4g'],
+  device_category: ['mobile','desktop','tablet'],
+  role: ['host','guest','local'],
+};
+const counters = ['human_player_count','ai_player_count','session_duration_seconds','match_duration_seconds','completed_rounds'];
+type Props = Partial<Record<keyof typeof choices,string | undefined>> & {
+  human_player_count?:number; ai_player_count?:number; match_duration_seconds?:number; completed_rounds?:number;
+};
+export function cleanProperties(props:Record<string,unknown>) {
+  const clean: Record<string,string|number> = {};
+  for(const [key,values] of Object.entries(choices)){
+    const value=props[key];
+    if(typeof value==='string' && values.includes(value)) clean[key]=value;
   }
-}
-
-function getGaMeasurementId(): string {
-  const fromEnv = (import.meta.env.VITE_GA_MEASUREMENT_ID ?? '').trim();
-  if (fromEnv.startsWith('G-')) return fromEnv;
-  if (typeof window !== 'undefined' && window.__TURUP_GA_ID__?.startsWith('G-')) {
-    return window.__TURUP_GA_ID__.trim();
+  for(const key of counters){
+    const value=props[key];
+    if(typeof value==='number' && Number.isSafeInteger(value) && value>=0) clean[key]=value;
   }
-  if (typeof document !== 'undefined') {
-    const meta = document.querySelector('meta[name="turup-ga-id"]')?.getAttribute('content')?.trim() ?? '';
-    if (meta.startsWith('G-')) return meta;
-  }
-  return '';
+  return clean;
 }
 
-function getCloudflareAnalyticsToken(): string {
-  return (import.meta.env.VITE_CF_ANALYTICS_TOKEN ?? '').trim();
+const started = Date.now();
+let frame: HTMLIFrameElement | undefined;
+let ready=false;
+let queue: unknown[]=[];
+let language='en';
+let entry='direct';
+let source:string|undefined;
+export function setLanguage(locale:string){language=locale}
+
+// Isolate enhanced measurement from the app DOM, links, location and history.
+function allowed(){
+  return import.meta.env.PROD && location.origin==='https://turup.app' &&
+    localStorage.getItem('turup_exclude')!=='1' && getSavedConsent()?.analytics===true;
 }
-
-export function isAnalyticsEnabled(): boolean {
-  return getGaMeasurementId().length > 0;
-}
-
-export function detectDevicePlatform(): 'android_pwa' | 'ios_pwa' | 'android_web' | 'ios_web' | 'desktop_pwa' | 'desktop_web' {
-  if (typeof window === 'undefined' || typeof navigator === 'undefined') return 'desktop_web';
-  const ua = navigator.userAgent || '';
-  const isStandalone =
-    window.matchMedia?.('(display-mode: standalone)')?.matches ||
-    window.matchMedia?.('(display-mode: fullscreen)')?.matches ||
-    (navigator as Navigator & { standalone?: boolean }).standalone === true;
-  const isIOS = /iPad|iPhone|iPod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-  const isAndroid = /Android/i.test(ua);
-
-  if (isIOS) return isStandalone ? 'ios_pwa' : 'ios_web';
-  if (isAndroid) return isStandalone ? 'android_pwa' : 'android_web';
-  return isStandalone ? 'desktop_pwa' : 'desktop_web';
-}
-
-import { applyGoogleConsentDefault, ensureGtagStub } from './consent.js';
-
-let initialized = false;
-
-export function initAnalytics(requiresExplicitConsent = true): void {
-  if (initialized || typeof window === 'undefined' || typeof document === 'undefined') return;
-  initialized = true;
-
-  // Preserve index.html gtag/GTM stub; avoid re-issuing consent default or duplicate config if index.html already initialized GA4
-  ensureGtagStub();
-  const alreadyBootstrappedInHtml = Boolean(document.querySelector('script[data-turup-ga4="true"]'));
-  if (!alreadyBootstrappedInHtml) {
-    applyGoogleConsentDefault(requiresExplicitConsent);
-  }
-  window.gtag?.('set', 'user_properties', {
-    turup_platform: detectDevicePlatform(),
-  });
-
-  const gaId = getGaMeasurementId();
-  if (gaId && !alreadyBootstrappedInHtml) {
-    window.gtag?.('js', new Date());
-    window.gtag?.('config', gaId, {
-      anonymize_ip: true,
-      allow_google_signals: true,
-    });
-
-    const script = document.createElement('script');
-    script.async = true;
-    script.src = `https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(gaId)}`;
-    script.dataset.turupGa4 = 'true';
-    document.head.appendChild(script);
-  }
-
-  const cfToken = getCloudflareAnalyticsToken();
-  if (cfToken && !document.querySelector('script[data-turup-cf-beacon="true"]')) {
-    const cfScript = document.createElement('script');
-    cfScript.defer = true;
-    cfScript.src = 'https://static.cloudflareinsights.com/beacon.min.js';
-    cfScript.setAttribute('data-cf-beacon', JSON.stringify({ token: cfToken }));
-    cfScript.dataset.turupCfBeacon = 'true';
-    document.head.appendChild(cfScript);
-  }
-}
-
-export function setAnalyticsUserContext(props: {
-  locale?: string;
-  region?: string | null;
-}): void {
-  if (typeof window === 'undefined') return;
-  initAnalytics();
-  const payload: Record<string, string> = {
-    turup_platform: detectDevicePlatform(),
-  };
-  if (props.locale) payload.turup_locale = props.locale;
-  if (props.region) payload.turup_region = props.region;
-
-  if (typeof window.gtag === 'function') {
-    try {
-      window.gtag('set', 'user_properties', payload);
-    } catch {
-      // ignore
+export function syncAnalytics(){
+  try {
+    if(!allowed()){
+      frame?.remove();frame=undefined;queue=[];ready=false;
+      return;
     }
-  }
+    if(frame) return;
+    const f=document.createElement('iframe');
+    f.hidden=true; f.title='Optional analytics'; f.referrerPolicy='no-referrer';
+    f.onload=()=>{
+      if(frame!==f || !allowed())return;
+      ready=true;
+      for(const event of queue) f.contentWindow?.postMessage(event,location.origin);
+      queue=[];
+    };
+    f.src='/metrics';
+    frame=f;
+    document.body.append(f);
+  }catch{ /* Measurement is optional. */ }
 }
 
-export function trackEvent(
-  event: TurupAnalyticsEvent,
-  params: Record<string, string | number | boolean | null | undefined> = {}
-): void {
-  if (typeof window === 'undefined') return;
-  initAnalytics();
-
-  const cleanParams: Record<string, string | number | boolean> = {
-    platform: detectDevicePlatform(),
-  };
-  for (const [k, v] of Object.entries(params)) {
-    if (v !== null && v !== undefined) {
-      cleanParams[k] = v;
-    }
-  }
-
-  // Keep a small in-memory debug trail (last 50 events) for easy QA verification
-  const log = (window.__TURUP_ANALYTICS_LOG__ = window.__TURUP_ANALYTICS_LOG__ || []);
-  log.push({ ts: Date.now(), event, params: cleanParams });
-  if (log.length > 50) log.shift();
-
-  if (typeof window.gtag === 'function') {
-    try {
-      window.gtag('event', event, cleanParams);
-    } catch {
-      // ignore
-    }
-  }
+export function trackEvent(event:EventName,props:Props={}){
+  try{
+    if(!allowed() || !navigator.onLine)return;
+    syncAnalytics();
+    const id=import.meta.env.VITE_GA_MEASUREMENT_ID ?? document.querySelector<HTMLMetaElement>('meta[name="turup-ga-id"]')?.content;
+    if(!id || !/^G-[A-Z0-9]+$/.test(id))return;
+    const data={id,event,params:{...cleanProperties({
+      entry_source:entry, invitation_source:source,selected_language:language,
+      device_category: innerWidth<640?'mobile':innerWidth<1024?'tablet':'desktop',
+      connection_type:(navigator as Navigator & {connection?:{effectiveType:string}}).connection?.effectiveType,
+      ...props, session_duration_seconds:Math.floor((Date.now()-started)/1000),
+    }),application_version:'game-night.1'}};
+    if(ready) frame?.contentWindow?.postMessage(data,location.origin);
+    else if(queue.length<25) queue.push(data);
+  }catch{ /* Storage, tags and blockers must never affect play. */ }
 }
 
-export function trackScreenView(
-  screen: 'home' | 'lobby' | 'table',
-  meta: { gameId?: string; mode?: string; locale?: string } = {}
-): void {
-  if (typeof window === 'undefined') return;
-  initAnalytics();
-
-  const path = meta.gameId ? `/${screen}/${meta.gameId}` : `/${screen}`;
-  const title =
-    screen === 'home'
-      ? 'Turup — Home'
-      : screen === 'lobby'
-        ? `Turup — Lobby (${meta.gameId ?? 'card-game'})`
-        : `Turup — Table (${meta.gameId ?? 'card-game'})`;
-
-  const params: Record<string, string> = {
-    page_path: path,
-    page_title: title,
-    screen_name: screen,
-    platform: detectDevicePlatform(),
-  };
-  if (meta.gameId) params.game_id = meta.gameId;
-  if (meta.mode) params.play_mode = meta.mode;
-  if (meta.locale) params.turup_locale = meta.locale;
-
-  const log = (window.__TURUP_ANALYTICS_LOG__ = window.__TURUP_ANALYTICS_LOG__ || []);
-  log.push({ ts: Date.now(), event: 'page_view', params });
-  if (log.length > 50) log.shift();
-
-  if (typeof window.gtag === 'function') {
-    try {
-      window.gtag('event', 'page_view', params);
-    } catch {
-      // ignore
-    }
-  }
+let seen=false;
+export function landing(room:string,saved:boolean){
+  if(seen)return;
+  seen=true;
+  const query=new URLSearchParams(location.search);
+  source=room||saved ? query.get('via')==='qr'?'qr':saved?'saved':'link':undefined;
+  entry=source?'invite':location.pathname.startsWith('/daily')?'daily':
+    document.referrer.startsWith(location.origin+'/games/')?'guide':
+    /^https:\/\/(www\.)?(google\.|bing\.com\/)/.test(document.referrer)?'search':
+    document.referrer?'external':'direct';
+  trackEvent('landing_viewed');
+  if(source)trackEvent('invitation_opened');
+  if(source==='qr')trackEvent('qr_invitation_opened');
 }

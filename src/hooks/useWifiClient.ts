@@ -1,3 +1,4 @@
+import {trackEvent} from '../utils/analytics.js';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AnyGameAction, AnyPlayerView } from '../../shared/games/index.js';
 import {
@@ -79,7 +80,7 @@ function getOrCreateClientToken(): string {
   }
 }
 
-export function useWifiClient(onToast: (msg: string, isError?: boolean) => void) {
+export function useWifiClient(onToast: (msg: string, isError?: boolean) => void, offlineGame=false) {
   const [wsConnected, setWsConnected] = useState(false);
   const [networkInfo, setNetworkInfo] = useState<NetworkInfoResponse | null>(null);
   const [openRooms, setOpenRooms] = useState<OpenRoomItem[]>([]);
@@ -111,8 +112,13 @@ export function useWifiClient(onToast: (msg: string, isError?: boolean) => void)
   playerIdRef.current = playerId;
   const inRoomRef = useRef<boolean>(false);
   inRoomRef.current = room !== null;
-  const inSavedRoomRef = useRef(false);
-  inSavedRoomRef.current = Boolean(room?.savedTable);
+  const paused = useRef(false);
+  paused.current=offlineGame;
+  const [startedAt,setStartedAt]=useState(0);
+  const revision=useRef<number>();
+  const request=useRef<string>();
+  const discovery=useRef<Promise<NetworkInfoResponse>|null>(null);
+  const lastList=useRef(0);
 
   const sendMessage = useCallback((msg: ClientMessage): boolean => {
     const ws = wsRef.current;
@@ -120,6 +126,7 @@ export function useWifiClient(onToast: (msg: string, isError?: boolean) => void)
       onToastRef.current('Not connected to Wi-Fi table server yet.', true);
       return false;
     }
+    if(['create_room','join_room','reconnect_room','create_saved_table','enter_saved_table'].includes(msg.type)) request.current=msg.type;
     ws.send(JSON.stringify(msg));
     return true;
   }, []);
@@ -144,29 +151,28 @@ export function useWifiClient(onToast: (msg: string, isError?: boolean) => void)
   }, [sendMessage, setSavedRequestPending]);
 
   const refreshDiscovery = useCallback(async () => {
-    let supportsSavedTables = false;
+    if(document.hidden||!navigator.onLine||paused.current)return false;
     try {
-      const [netRes, roomsRes] = await Promise.all([
-        fetch('/api/network-info'),
-        fetch('/api/rooms'),
-      ]);
-      if (netRes.ok) {
-        const net = (await netRes.json()) as NetworkInfoResponse;
+      if(!discovery.current)discovery.current=fetch('/api/network-info').then(async response=>{
+        if(!response.ok)throw Error();
+        const net:NetworkInfoResponse=await response.json();
         setNetworkInfo(net);
-        supportsSavedTables = net.savedTables === true;
+        return net;
+      }).catch(e=>{discovery.current=null;throw e;});
+      const net=await discovery.current;
+      if(net.savedTables)return true;
+      if(!inRoomRef.current && Date.now()-lastList.current>1000){
+        lastList.current=Date.now();
+        const lists=await fetch('/api/rooms');
+        if(lists.ok)setOpenRooms((await lists.json()).rooms??[]);
       }
-      if (roomsRes.ok) {
-        const data = (await roomsRes.json()) as { rooms: OpenRoomItem[] };
-        setOpenRooms(data.rooms ?? []);
-      }
-    } catch {
-      // Offline mode — ignore discovery errors
-    }
-    return supportsSavedTables;
+    } catch { /* Retry capability discovery when online. */ }
+    return false;
   }, []);
 
   useEffect(() => {
     let disposed = false;
+    let lost = false;
     let reconnectTimer: number | null = null;
     let pingInterval: number | null = null;
     let pongDeadlineTimer: number | null = null;
@@ -183,7 +189,7 @@ export function useWifiClient(onToast: (msg: string, isError?: boolean) => void)
     };
 
     const connect = () => {
-      if (disposed) return;
+      if (disposed || document.hidden || !navigator.onLine) return;
       if (reconnectTimer !== null) {
         window.clearTimeout(reconnectTimer);
         reconnectTimer = null;
@@ -197,7 +203,7 @@ export function useWifiClient(onToast: (msg: string, isError?: boolean) => void)
       wsRef.current = ws;
 
       const sendPing = () => {
-        if (ws.readyState !== WebSocket.OPEN) return;
+        if (document.hidden || !inRoomRef.current || ws.readyState !== WebSocket.OPEN) return;
         try {
           ws.send(JSON.stringify({ type: 'ping' } satisfies ClientMessage));
           if (pongDeadlineTimer !== null) window.clearTimeout(pongDeadlineTimer);
@@ -213,7 +219,7 @@ export function useWifiClient(onToast: (msg: string, isError?: boolean) => void)
       };
 
       ws.onopen = () => {
-        if (disposed) return;
+        if (disposed || wsRef.current!==ws) return;
         reconnectAttemptRef.current = 0;
         setWsConnected(true);
         const discovering = refreshDiscovery();
@@ -236,7 +242,9 @@ export function useWifiClient(onToast: (msg: string, isError?: boolean) => void)
           const savedRoom =
             sessionStorage.getItem(SESSION_ROOM_KEY) ||
             (savedLocal?.autoResume ? savedLocal.roomCode : null);
-          if (savedRoom) {
+          const invited=new URLSearchParams(location.search).get('room');
+          if (savedRoom && (!invited||invited.toUpperCase()===savedRoom)) {
+            request.current='reconnect_room';
             ws.send(
               JSON.stringify({
                 type: 'reconnect_room',
@@ -251,6 +259,7 @@ export function useWifiClient(onToast: (msg: string, isError?: boolean) => void)
       };
 
       ws.onmessage = (event) => {
+        if(disposed||wsRef.current!==ws)return;
         try {
           const msg = JSON.parse(event.data as string) as ServerMessage;
           if (msg.type === 'pong') {
@@ -261,7 +270,16 @@ export function useWifiClient(onToast: (msg: string, isError?: boolean) => void)
             return;
           }
           switch (msg.type) {
+            case 'action_accepted':
+              trackEvent(msg.rematch?'rematch_requested':'game_action',{game_type:msg.gameId,game_mode:'multiplayer'});
+              break;
             case 'joined':
+              if(lost){trackEvent('connection_restored',{game_type:msg.room.gameId});lost=false;}
+              if(request.current && request.current!=='reconnect_room' && msg.room.status==='lobby'){
+                const created=request.current.startsWith('create');
+                trackEvent(created?'multiplayer_room_created':'multiplayer_room_joined',{game_type:msg.room.gameId,game_mode:'multiplayer'});
+              }
+              request.current=undefined;
               clearInvite();
               setSavedRequestPending(false);
               setSavedTableOwner((owner) => owner?.id === msg.room.savedTable?.id ? owner : null);
@@ -295,6 +313,8 @@ export function useWifiClient(onToast: (msg: string, isError?: boolean) => void)
               }
               break;
             case 'game_state':
+              revision.current=msg.revision;
+              setStartedAt(msg.startedAt??msg.view.roundNumber);
               setGameView(msg.view);
               setMySeat(msg.view.viewerSeat);
               break;
@@ -369,7 +389,9 @@ export function useWifiClient(onToast: (msg: string, isError?: boolean) => void)
                 setSavedTableError(msg.message);
                 break;
               }
-              if (msg.code === 'ROOM_NOT_FOUND' || msg.code === 'SESSION_EXPIRED') {
+              if (request.current==='reconnect_room' && (msg.code === 'ROOM_NOT_FOUND' || msg.code === 'SESSION_EXPIRED')) {
+                trackEvent('reconnection_failed');
+                lost=false;
                 try {
                   sessionStorage.removeItem(SESSION_ROOM_KEY);
                 } catch {
@@ -377,7 +399,7 @@ export function useWifiClient(onToast: (msg: string, isError?: boolean) => void)
                 }
                 writeSavedRejoinRoom(null);
                 setRejoinRoomCode(null);
-                if (inSavedRoomRef.current) {
+                {
                   setRoom(null);
                   setGameView(null);
                   setPlayerId(null);
@@ -394,12 +416,15 @@ export function useWifiClient(onToast: (msg: string, isError?: boolean) => void)
       };
 
       ws.onclose = () => {
-        if (disposed) return;
+        if (disposed || wsRef.current!==ws) return;
         clearHeartbeat();
+        if(inRoomRef.current&&!lost){lost=true;trackEvent('connection_lost');}
         setWsConnected(false);
         setSavedRequestPending(false);
-        const delay = Math.min(5000, 600 * Math.pow(1.5, reconnectAttemptRef.current));
-        reconnectAttemptRef.current += 1;
+        if(document.hidden||!navigator.onLine)return;
+        const attempts = reconnectAttemptRef.current++;
+        if(attempts===4 && inRoomRef.current)trackEvent('reconnection_failed');
+        const delay = Math.min(30000, 600 * 2 ** attempts) * (0.8+Math.random()*0.4);
         reconnectTimer = window.setTimeout(connect, delay);
       };
 
@@ -409,12 +434,17 @@ export function useWifiClient(onToast: (msg: string, isError?: boolean) => void)
     };
 
     const handleWakeup = () => {
-      if (disposed || document.visibilityState === 'hidden') return;
+      if(disposed)return;
+      if(document.hidden){
+        if(pongDeadlineTimer!==null)window.clearTimeout(pongDeadlineTimer);
+        return;
+      }
+      if(!navigator.onLine)return;
       const ws = wsRef.current;
       if (!ws || ws.readyState === WebSocket.CLOSED || ws.readyState === WebSocket.CLOSING) {
         reconnectAttemptRef.current = 0;
         connect();
-      } else if (ws.readyState === WebSocket.OPEN) {
+      } else if (ws.readyState === WebSocket.OPEN && inRoomRef.current) {
         try {
           ws.send(JSON.stringify({ type: 'ping' } satisfies ClientMessage));
           if (pongDeadlineTimer !== null) window.clearTimeout(pongDeadlineTimer);
@@ -428,15 +458,14 @@ export function useWifiClient(onToast: (msg: string, isError?: boolean) => void)
     };
 
     connect();
-    void refreshDiscovery();
     document.addEventListener('visibilitychange', handleWakeup);
     window.addEventListener('online', handleWakeup);
     window.addEventListener('focus', handleWakeup);
     const poll = window.setInterval(() => {
-      if (!inRoomRef.current) {
+      if (!inRoomRef.current && !paused.current && !document.hidden) {
         void refreshDiscovery();
       }
-    }, 5000);
+    }, 30000);
 
     return () => {
       disposed = true;
@@ -535,7 +564,7 @@ export function useWifiClient(onToast: (msg: string, isError?: boolean) => void)
   const returnToLobby = useCallback(() => sendMessage({ type: 'return_to_lobby' }), [sendMessage]);
 
   const sendAction = useCallback(
-    (action: AnyGameAction) => sendMessage({ type: 'game_action', action }),
+    (action: AnyGameAction) => sendMessage({ type: 'game_action', action, revision:revision.current }),
     [sendMessage]
   );
 
@@ -572,7 +601,7 @@ export function useWifiClient(onToast: (msg: string, isError?: boolean) => void)
   }, []);
 
   return {
-    wsConnected,
+    startedAt, wsConnected,
     networkInfo,
     openRooms,
     refreshDiscovery,

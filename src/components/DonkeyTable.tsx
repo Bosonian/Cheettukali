@@ -3,14 +3,12 @@ import { Card, SUIT_COLOR, SUIT_LABEL, SUIT_SYMBOL } from '../../shared/cards.js
 import { DonkeyAction, DonkeyPlayerView } from '../../shared/games/donkey.js';
 import { TABLE_EMOTES } from '../../shared/protocol.js';
 import { RegionProfile } from '../../shared/regions.js';
-import { showBetweenMatchAd } from '../config/ads.js';
 import { COMMUNITY_LINKS } from '../config/community.js';
 import { useHeroicCutIn } from '../hooks/useHeroicCutIn.js';
 import { useWakeLock } from '../hooks/useWakeLock.js';
 import { EmoteEvent } from '../hooks/useWifiClient.js';
 import { openWhatsAppShare } from '../utils/share.js';
 import { soundEngine } from '../utils/sound.js';
-import { AdSlot } from './AdSlot.js';
 import { HEROIC_LINES, HeroicCutIn, pickRotatingLine } from './HeroicCutIn.js';
 import { PlayingCard } from './PlayingCard.js';
 import { QrCodeBox } from './QrCodeBox.js';
@@ -658,7 +656,7 @@ export const DonkeyTable: React.FC<DonkeyTableProps> = ({
               <button
                 type="button"
                 className="btn btn-primary"
-                onClick={() => showBetweenMatchAd(() => onAction({ type: 'next_round' }))}
+                onClick={() => onAction({ type: 'next_round' })}
               >
                 Deal Round {view.roundNumber + 1}
               </button>
@@ -682,7 +680,6 @@ export const DonkeyTable: React.FC<DonkeyTableProps> = ({
               )}
             </div>
 
-            <AdSlot placement="roundSummary" compact />
 
             {COMMUNITY_LINKS.patreon && (
               <a href={COMMUNITY_LINKS.patreon} target="_blank" rel="noopener noreferrer" className="patreon-quiet-link">

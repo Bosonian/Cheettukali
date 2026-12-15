@@ -9,14 +9,12 @@ import {
 } from '../../shared/games/twentyEight.js';
 import { TABLE_EMOTES } from '../../shared/protocol.js';
 import { RegionProfile } from '../../shared/regions.js';
-import { showBetweenMatchAd } from '../config/ads.js';
 import { useHeroicCutIn } from '../hooks/useHeroicCutIn.js';
 import { useWakeLock } from '../hooks/useWakeLock.js';
 import { EmoteEvent } from '../hooks/useWifiClient.js';
 import { buildMatchResultShareText, openWhatsAppShare } from '../utils/share.js';
 import { COMMUNITY_LINKS } from '../config/community.js';
 import { soundEngine } from '../utils/sound.js';
-import { AdSlot } from './AdSlot.js';
 import { HEROIC_LINES, HeroicCutIn, pickRotatingLine } from './HeroicCutIn.js';
 import { PlayingCard } from './PlayingCard.js';
 import { QrCodeBox } from './QrCodeBox.js';
@@ -1363,7 +1361,7 @@ export const TwentyEightTable: React.FC<TwentyEightTableProps> = ({
                 <button
                   type="button"
                   className="btn btn-primary"
-                  onClick={() => showBetweenMatchAd(() => onAction({ type: 'new_match' }))}
+                  onClick={() => onAction({ type: 'new_match' })}
                 >
                   Play New Match
                 </button>
@@ -1411,7 +1409,6 @@ export const TwentyEightTable: React.FC<TwentyEightTableProps> = ({
             </div>
 
             <div style={{ marginTop: 12 }}>
-              <AdSlot placement="roundSummary" compact />
             </div>
 
             {COMMUNITY_LINKS.patreon && view.phase === 'match_over' && (

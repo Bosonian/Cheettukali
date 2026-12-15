@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { AnyGameAction, AnyPlayerView } from '../shared/games/index.js';
 import { RegionLocale } from '../shared/regions.js';
 import { CallbreakTable } from './components/CallbreakTable.js';
@@ -19,19 +19,9 @@ import { usePwaInstall } from './hooks/usePwaInstall.js';
 import { useRegionLocale } from './hooks/useRegionLocale.js';
 import { useTableOrientation } from './hooks/useTableOrientation.js';
 import { EmoteEvent, useWifiClient } from './hooks/useWifiClient.js';
-import {
-  initAnalytics,
-  setAnalyticsUserContext,
-  trackEvent,
-  trackScreenView,
-} from './utils/analytics.js';
-import {
-  CookieConsent,
-  applyGoogleConsentUpdate,
-  getSavedConsent,
-  isEuConsentCountry,
-  saveConsent,
-} from './utils/consent.js';
+import { landing, setLanguage, syncAnalytics, trackEvent } from './utils/analytics.js';
+import { CookieConsent, getSavedConsent, isEuConsentCountry, saveConsent } from './utils/consent.js';
+import { useMatchEvents } from './hooks/useMatchEvents.js';
 
 const NAME_STORAGE_KEY = 'cardtable_player_name';
 
@@ -82,58 +72,34 @@ export const App: React.FC = () => {
   const pwa = usePwaInstall();
 
   const isEuVisitor = isEuConsentCountry(region.detectedCountry);
-  const shouldShowConsentBanner = showConsentModal || (isEuVisitor && consent === null);
+  const shouldShowConsentBanner = showConsentModal || (consent === null && !initialParams.roomCode && !window.__TURUP_TABLE_INVITE__);
 
   const showToast = useCallback((msg: string, isError = false) => {
     setToast({ msg, isError });
   }, []);
 
   useEffect(() => {
-    // Default safely to denied until region/consent resolves (Consent Mode v2)
-    initAnalytics(true);
-    const saved = getSavedConsent();
-    if (saved) {
-      applyGoogleConsentUpdate(saved);
-    }
-  }, []);
+    setLanguage(region.profile.locale);
+    document.documentElement.lang = region.profile.locale;
+  }, [region.profile.locale]);
 
-  // Once Cloudflare geo returns non-EU country and no explicit refusal saved, grant analytics/ads defaults
   useEffect(() => {
-    if (region.detectedCountry && !isEuConsentCountry(region.detectedCountry) && !consent) {
-      applyGoogleConsentUpdate({
-        essential: true,
-        analytics: true,
-        ads: true,
-        updatedAt: Date.now(),
-        version: 1,
-      });
-    }
-  }, [region.detectedCountry, consent]);
+    syncAnalytics();
+    landing(initialParams.roomCode, Boolean(window.__TURUP_TABLE_INVITE__));
+    window.addEventListener('storage',syncAnalytics);
+    return () => window.removeEventListener('storage',syncAnalytics);
+  }, [initialParams]);
 
   const handleSaveConsent = useCallback(
     (analytics: boolean, ads: boolean) => {
       const saved = saveConsent(analytics, ads);
       setConsent(saved);
+      syncAnalytics();
       setShowConsentModal(false);
       showToast(analytics || ads ? 'Privacy preferences saved.' : 'Essential cookies only.');
     },
     [showToast]
   );
-
-  const trackedGeoRef = useRef<string | null>(null);
-  useEffect(() => {
-    setAnalyticsUserContext({
-      locale: region.profile.locale,
-      region: region.detectedRegion,
-    });
-    if (region.detectedRegion && trackedGeoRef.current !== region.detectedRegion) {
-      trackedGeoRef.current = region.detectedRegion;
-      trackEvent('turup_geo_detected', {
-        region: region.detectedRegion,
-        locale: region.profile.locale,
-      });
-    }
-  }, [region.profile.locale, region.detectedRegion]);
 
   useEffect(() => {
     if (!toast) return;
@@ -151,7 +117,7 @@ export const App: React.FC = () => {
   const handleLocaleChange = useCallback(
     (next: RegionLocale) => {
       region.setLocale(next);
-      trackEvent('turup_locale_changed', { locale: next });
+      trackEvent('language_changed', { selected_language: next });
     },
     [region]
   );
@@ -165,8 +131,8 @@ export const App: React.FC = () => {
     }
   };
 
-  const wifi = useWifiClient(showToast);
   const offline = useOfflineMatch(showToast);
+  const wifi = useWifiClient(showToast, offline.active);
 
   const activeScreen: 'home' | 'lobby' | 'table' =
     offline.active && offline.view
@@ -200,14 +166,6 @@ export const App: React.FC = () => {
         ? 'multiplayer'
         : undefined;
 
-  useEffect(() => {
-    trackScreenView(activeScreen, {
-      gameId: activeGameId,
-      mode: activeMode,
-      locale: region.profile.locale,
-    });
-  }, [activeScreen, activeGameId, activeMode, region.profile.locale]);
-
   const activeView: AnyPlayerView | null =
     offline.active && offline.view
       ? offline.view
@@ -215,38 +173,16 @@ export const App: React.FC = () => {
         ? wifi.gameView
         : null;
 
-  const prevPhaseRef = useRef<string | null>(null);
-  useEffect(() => {
-    if (!activeView) {
-      prevPhaseRef.current = null;
-      return;
-    }
-    const phase = activeView.phase;
-    if (phase !== prevPhaseRef.current) {
-      if (phase === 'round_over') {
-        trackEvent('turup_round_completed', {
-          game_id: activeView.gameId,
-          round_number: activeView.roundNumber,
-          play_mode: activeMode ?? 'multiplayer',
-        });
-      } else if (phase === 'match_over') {
-        trackEvent('turup_match_completed', {
-          game_id: activeView.gameId,
-          rounds_played: activeView.roundNumber,
-          play_mode: activeMode ?? 'multiplayer',
-        });
-      }
-      prevPhaseRef.current = phase;
-    }
-  }, [activeView, activeMode]);
+  const match = useMatchEvents(activeView, activeMode, wifi.room, wifi.playerId, offline.active ? offline.startedAt : wifi.startedAt);
 
   const handleCopyLink = async (url: string) => {
-    trackEvent('turup_invite_shared', {
-      game_id: wifi.room?.gameId ?? 'unknown',
-      method: 'copy',
+    trackEvent('invitation_share_clicked', {
+      game_type: wifi.room?.gameId,
+      invitation_source: 'copy',
     });
     try {
       await navigator.clipboard.writeText(url);
+      trackEvent('invitation_share_completed', {game_type:wifi.room?.gameId,invitation_source:'copy'});
       showToast('Join link copied!');
     } catch {
       showToast('Share the URL shown above with your friends.');
@@ -266,7 +202,7 @@ export const App: React.FC = () => {
   const openRules = useCallback((gameId?: string) => {
     const id = gameId ?? 'twenty-eight';
     setRulesGameId(id);
-    trackEvent('turup_rules_opened', { game_id: id });
+    trackEvent('game_rules_opened', { game_type: id });
   }, []);
 
   const renderActiveGameTable = (
@@ -407,7 +343,7 @@ export const App: React.FC = () => {
         <>
           {renderActiveGameTable(offline.view, {
             onAction: offline.dispatchAction,
-            onLeave: offline.exitOfflineGame,
+            onLeave: () => { match.leave(); offline.exitOfflineGame(); },
           })}
           {offline.mode === 'pass_and_play' && offline.privacyShieldName && (
             <div className="privacy-curtain">
@@ -438,8 +374,8 @@ export const App: React.FC = () => {
           emotesBySeat: wifi.emotesBySeat,
           onAction: wifi.sendAction,
           onSendEmote: wifi.sendEmote,
-          onReturnToLobby: wifi.returnToLobby,
-          onLeave: wifi.leaveRoom,
+          onReturnToLobby: () => { match.leave(); wifi.returnToLobby(); },
+          onLeave: () => { match.leave(); wifi.leaveRoom(); },
         })
       ) : wifi.room ? (
         <LobbyScreen
@@ -457,12 +393,6 @@ export const App: React.FC = () => {
           onToggleBot={wifi.toggleBot}
           onUpdateSettings={wifi.updateSettings}
           onStartGame={() => {
-            trackEvent('turup_match_started', {
-              game_id: wifi.room?.gameId ?? 'unknown',
-              play_mode: 'multiplayer',
-              seat_count: wifi.room?.seats.length ?? 4,
-              human_count: wifi.room?.seats.filter((s) => s.occupantType === 'human').length ?? 1,
-            });
             wifi.startGame();
           }}
           onLeaveRoom={wifi.leaveRoom}
@@ -522,24 +452,16 @@ export const App: React.FC = () => {
           onOpenCookieSettings={() => setShowConsentModal(true)}
           onChangePlayerName={handleNameChange}
           onCreateWifiRoom={(gameId) => {
-            trackEvent('turup_room_created', { game_id: gameId, locale: region.profile.locale });
             wifi.createRoom(effectiveName, gameId);
           }}
           onJoinWifiRoom={(code) => {
-            trackEvent('turup_room_joined', { locale: region.profile.locale });
             wifi.joinRoom(code, effectiveName);
           }}
           onDismissRejoin={wifi.dismissRejoinRoom}
           onStartSolo={(gameId) => {
-            trackEvent('turup_solo_started', { game_id: gameId, locale: region.profile.locale });
             offline.startOfflineGame(gameId, 'solo', [effectiveName]);
           }}
           onStartPassAndPlay={(gameId, names) => {
-            trackEvent('turup_pass_play_started', {
-              game_id: gameId,
-              seat_count: names.length,
-              locale: region.profile.locale,
-            });
             offline.startOfflineGame(gameId, 'pass_and_play', names);
           }}
           onShowRules={(gameId) => openRules(gameId)}
@@ -567,7 +489,7 @@ export const App: React.FC = () => {
         <ConsentBanner
           isEuVisitor={isEuVisitor}
           initialConsent={consent}
-          onAcceptAll={() => handleSaveConsent(true, true)}
+          onAcceptAll={() => handleSaveConsent(true, false)}
           onEssentialOnly={() => handleSaveConsent(false, false)}
           onSaveCustom={(a, ad) => handleSaveConsent(a, ad)}
           onClose={() => setShowConsentModal(false)}

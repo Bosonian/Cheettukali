@@ -4,8 +4,13 @@ import { RoomSeatSlot, RoomSnapshot } from '../../shared/protocol.js';
 import { RegionProfile } from '../../shared/regions.js';
 import { trackEvent } from '../utils/analytics.js';
 import { buildRoomInviteText, buildSavedTableInviteText, nativeOrCopyShare, openWhatsAppShare } from '../utils/share.js';
-import { AdSlot } from './AdSlot.js';
 import { QrCodeBox } from './QrCodeBox.js';
+
+function qrInvite(link: string) {
+  const url = new URL(link);
+  url.searchParams.set('via','qr');
+  return url.href;
+}
 
 interface LobbyScreenProps {
   room: RoomSnapshot;
@@ -332,7 +337,7 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
           </h2>
 
           <QrCodeBox
-            value={joinUrl || `${window.location.origin}/?room=${room.roomCode}`}
+            value={joinUrl ? qrInvite(joinUrl) : `${window.location.origin}/?via=qr&room=${room.roomCode}`}
             fallbackSvg={qrSvg}
             label="Room QR Code"
           />
@@ -356,7 +361,7 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
                 className="btn btn-whatsapp"
                 style={{ width: '100%' }}
                 onClick={() => {
-                  trackEvent('turup_invite_shared', { game_id: room.gameId, method: 'whatsapp' });
+                  trackEvent('invitation_share_clicked', { game_type: room.gameId, invitation_source: 'whatsapp' });
                   openWhatsAppShare(inviteText);
                 }}
               >
@@ -368,13 +373,13 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
                   className="btn btn-secondary btn-sm"
                   style={{ flex: 1 }}
                   onClick={async () => {
-                    trackEvent('turup_invite_shared', { game_id: room.gameId, method: 'native' });
+                    trackEvent('invitation_share_clicked', { game_type: room.gameId, invitation_source: 'native' });
                     const res = await nativeOrCopyShare(
                       savedTable?.name ?? `Join Turup ${shortLabel} Table`,
                       inviteText,
                       joinUrl
                     );
-                    if (res === 'copied') onCopyLink(joinUrl);
+                    if (res !== 'failed') trackEvent('invitation_share_completed', {game_type:room.gameId, invitation_source:res==='copied'?'copy':'native'});
                   }}
                 >
                   Share Link
@@ -398,7 +403,6 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
       </div>
 
       {savedControls}
-      <AdSlot placement="lobby" />
     </div>
   );
 };

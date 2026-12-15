@@ -174,3 +174,22 @@ describe('Saved Tables through GameHub', () => {
     expect(guest.last('room_update').room.hostPlayerId).toBe(guest.last('joined').playerId);
   });
 });
+
+it('protects disconnected hands and rejects duplicate starts and stale actions',async()=>{
+  const server=startHub(),host=player('owner'),guest=player('guest'),other=player('other');
+  await server.send(host,{type:'create_room',gameId:'twenty-eight'});
+  const roomCode=host.last('joined').room.roomCode;
+  await server.send(guest,{type:'join_room',roomCode});
+  await server.send(host,{type:'start_game'});
+  const first=host.last('game_state');
+  await server.send(host,{type:'start_game'});
+  expect(host.last('game_state')).toEqual(first);
+  await server.send(host,{type:'game_action',action:{type:'pass'},revision:-1});
+  expect(host.last('error').message).toContain('changed');
+  server.hub.handleDisconnect(guest.socket);
+  await server.send(other,{type:'join_room',roomCode,playerName:'guest'});
+  expect(other.last('error').code).toBe('GAME_IN_PROGRESS');
+  expect(other.last('game_state')).toBeUndefined();
+  await server.send(guest,{type:'reconnect_room',roomCode});
+  expect(guest.last('game_state').view.viewerSeat).toBe(1);
+});

@@ -20,7 +20,7 @@ export const ConsentBanner: React.FC<ConsentBannerProps> = ({
 }) => {
   const [expanded, setExpanded] = useState(false);
   const [analyticsOn, setAnalyticsOn] = useState(initialConsent?.analytics ?? false);
-  const [adsOn, setAdsOn] = useState(initialConsent?.ads ?? false);
+  
 
   return (
     <aside
@@ -48,9 +48,7 @@ export const ConsentBanner: React.FC<ConsentBannerProps> = ({
         </div>
 
         <p className="consent-banner-text">
-          Turup uses essential local storage to remember your seat, name, and language. With your
-          permission, we use optional cookies for <strong>Google Analytics</strong> and{' '}
-          <strong>AdSense</strong> to keep all Indian card games 100% free.{' '}
+          We remember your seat and preferences here. Allow Google Analytics to measure games and returning visits? You can change this anytime.{' '}
           <a href="/privacy" target="_blank" rel="noopener noreferrer">
             Privacy Policy
           </a>
@@ -72,7 +70,7 @@ export const ConsentBanner: React.FC<ConsentBannerProps> = ({
               <div>
                 <strong>Analytics (Google Analytics 4)</strong>
                 <div className="muted" style={{ fontSize: '0.74rem' }}>
-                  Anonymous game popularity &amp; performance metrics (IP anonymized).
+                  Measure play using a browser identifier.
                 </div>
               </div>
               <input
@@ -82,19 +80,6 @@ export const ConsentBanner: React.FC<ConsentBannerProps> = ({
               />
             </label>
 
-            <label className="consent-option-row">
-              <div>
-                <strong>Advertising (Google AdSense)</strong>
-                <div className="muted" style={{ fontSize: '0.74rem' }}>
-                  Allows relevant display ads between matches so Turup remains free forever.
-                </div>
-              </div>
-              <input
-                type="checkbox"
-                checked={adsOn}
-                onChange={(e) => setAdsOn(e.target.checked)}
-              />
-            </label>
           </div>
         )}
 
@@ -111,7 +96,7 @@ export const ConsentBanner: React.FC<ConsentBannerProps> = ({
             <button
               type="button"
               className="btn btn-primary btn-sm"
-              onClick={() => onSaveCustom(analyticsOn, adsOn)}
+              onClick={() => onSaveCustom(analyticsOn, false)}
             >
               Save Preferences
             </button>
@@ -127,10 +112,10 @@ export const ConsentBanner: React.FC<ConsentBannerProps> = ({
 
           <button
             type="button"
-            className="btn btn-primary btn-sm"
+            className="btn btn-secondary btn-sm"
             onClick={onAcceptAll}
           >
-            Accept All
+            Allow analytics
           </button>
         </div>
       </div>

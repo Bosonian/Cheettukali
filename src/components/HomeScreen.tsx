@@ -6,7 +6,6 @@ import { OpenRoomItem } from '../hooks/useWifiClient.js';
 import { trackEvent } from '../utils/analytics.js';
 import { openWhatsAppShare } from '../utils/share.js';
 import { soundEngine } from '../utils/sound.js';
-import { AdSlot } from './AdSlot.js';
 
 interface HomeScreenProps {
   wsConnected: boolean;
@@ -158,7 +157,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   const handleSelectGame = (gameId: string) => {
     setSelectedGameId(gameId);
     setShowPassSetup(false);
-    trackEvent('turup_game_selected', { game_id: gameId, locale: regionProfile.locale });
+    trackEvent('game_selected', { game_type: gameId });
   };
 
   const handleJoinSubmit = (e: React.FormEvent) => {
@@ -564,7 +563,6 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         </section>
       )}
 
-      <AdSlot placement="home" />
 
       {/* Clean Minimal Footer with Share, Privacy & Crawlable SEO Guides */}
       <footer className="clean-footer">
@@ -573,7 +571,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             type="button"
             className="clean-footer-pill"
             onClick={() => {
-              trackEvent('turup_invite_shared', { game_id: selectedMeta.id, method: 'whatsapp' });
+              trackEvent('invitation_share_clicked', { game_type: selectedMeta.id, invitation_source: 'whatsapp' });
               openWhatsAppShare(
                 `Play ${selectedLabel.name} free on Turup — private hands on every phone, zero download:\n${shareUrl}`
               );
