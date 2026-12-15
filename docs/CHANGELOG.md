@@ -12,3 +12,7 @@
 | 5 · 2464882 | Support, publishing tests, editorial.js, policies, cost model | 43 tests. Review gated UI in source | Owner decisions required before any paid or publisher activity |
 | 6 · ca47dcb | ClubHistory, club.ts, SavedTableControls, Worker and voice feasibility | 45 tests. Saved Tables → private history | Device-local stats. No server identities or microphone |
 | Integration · 53a7039 onward | Vitest lockfile, release metadata, recovery, timing, Rummy penalty display, storage retry and QA scripts | All 46 tests and browser checks passed on combined code | No push, merge, production deployment, fee or approval request |
+
+## Follow-up · private preview
+
+45dded7 adds direct table voice, opt-in and moderation controls, ephemeral signalling, privacy changes and native audio tests. 615c2de adds the English and Malayalam release dialog, migration of returning browsers and replay via the lobby footer. See TEST_RESULTS.md for the audio validation boundary and DEPLOYMENT.md for release note maintenance. No new required environment variables, paid relay or infrastructure purchases. Public rollout remains subject to device testing and owner approval.

@@ -29,7 +29,7 @@ Free browser games for friends and families. No registration, downloads or money
 - Play solo, pass a shared phone or invite friends to a table. Use Save games offline before going offline.
 - Switch games as a group in a temporary lobby. On the Worker, Saved Tables support repeat invites and optional host-device history.
 - Choose one of seven regional profiles. Some controls are still English. The interactive 28 lessons support English and Malayalam.
-- Share a result with names hidden by default. Audio reactions, voice, ads and checkout are disabled.
+- Share a result with names hidden by default. Optional direct voice is in private testing. Recorded reactions, ads and checkout are disabled. Returning browsers can reopen What’s new in the lobby footer.
 
 ---
 

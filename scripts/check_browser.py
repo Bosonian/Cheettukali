@@ -64,9 +64,12 @@ def run(browser, name):
     p.close()
     q.close()
     p=page()
-    p.goto(base)
+    # Open each deep link directly. Loading a throwaway homepage first cancelled
+    # its two in-flight lookups when WebKit immediately navigated away.
     for game in games:
-        p.goto(base+'/?game='+game)
+        with p.expect_response(base+'/api/geo') as geo, p.expect_response(base+'/api/network-info') as info:
+            p.goto(base+'/?game='+game)
+        assert geo.value.ok and info.value.ok, (name,game,geo.value.status,info.value.status)
         p.locator('.clean-cta-btn:not(.clean-cta-host)').click()
         p.locator('.table-screen,.social-table').wait_for()
         assert p.evaluate('localStorage.turup_recent')==game,game

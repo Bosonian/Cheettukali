@@ -23,7 +23,7 @@ Run scripts/check_routes.py with Python 3 and the other scripts/check_*.py with 
 
 ## Configuration
 
-- shared/features.ts holds reviewed build switches. Keep ads, audioReactions, support and voiceChat off. Use the same commit for UI and Worker. Drain rooms before disabling a game. For a permanent retirement also update static editorial links and sitemap. Feature flags do not replace server validation.
+- shared/features.ts holds reviewed build switches. Keep ads, audioReactions and support off. The branch enables voiceChat and whatsNew for preview. Keep voice off for a public build until physical calls and privacy review pass. See VOICE_CHAT_FEASIBILITY.md. Use the same commit for UI and Worker. Drain rooms before disabling a game. For a permanent retirement also update static editorial links and sitemap. Feature flags do not replace server validation.
 - No required new environment variables. Optional public build values in .env.example are VITE_GA_MEASUREMENT_ID (absent uses existing meta ID, empty disables), VITE_CHAYA_1, VITE_CHAYA_3, VITE_CHAYA_5, VITE_ADSENSE_CLIENT, VITE_ADSENSE_SLOT_GUIDE. Never put secrets into Vite values. PORT and CLIENT_PORT apply to LAN. Wrangler binds ASSETS and the existing GAME_HUB. Keep the v1 SQLite migration intact.
 - No credentials, account changes, separate database, paid plan or payment integration are required for the proposed preview.
 
@@ -35,3 +35,7 @@ Run scripts/check_routes.py with Python 3 and the other scripts/check_*.py with 
 4. Obtain owner legal/contact review, regional language and game rule review, and explicit production approval. Check account limits and protections, log redaction, GA4 settings per ANALYTICS.md and lack of external script injection. Keep advertising, payments and voice off. Recheck all dependencies.
 5. Schedule a quiet window. Notify testers that existing sockets may reconnect. Only with explicit authorisation merge the reviewed SHA to the production branch and allow the configured Workers Builds production job to run once. Verify the configured production command is npx wrangler deploy. Do not run a second manual deployment.
 6. Verify the active version in Cloudflare. Check home, manifest, SW update, guides, sitemap, 404, APIs, WebSocket upgrade, two-device game and saved-table restoration. Confirm analytics silence on refusal and validate opted-in Realtime counts separately. Watch errors, reconnect failures, persistence failures and DO writes. Follow ROLLBACK.md for regressions. Record the actual release date only after verification. AdSense resubmission is a separate owner decision.
+
+## Release notes
+
+Change the release string in src/utils/updates.ts and update the reviewed English and Malayalam highlights in src/components/WhatsNew.tsx together for a meaningful update. Keep that ID stable during build-only changes. Test clean storage, an existing player, standalone mode, direct links and recovery. No push permissions, notification service, forced reload or deployment date inference. Each browser remembers the last note it saw. Existing installs see it on a normal home visit after loading the new build. The footer reopens it. Clear the feature via shared/features.ts if needed.
