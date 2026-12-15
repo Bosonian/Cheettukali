@@ -1,6 +1,7 @@
 import {mkdirSync,readFileSync,writeFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
-import { defineConfig } from 'vite';
+import {features} from './shared/features.js';
+import { defineConfig,loadEnv } from 'vite';
 import react from '@vitejs/plugin-react';
 
 export default defineConfig({
@@ -8,6 +9,13 @@ export default defineConfig({
     name:'offline-manifest',
     writeBundle(_,bundle){
       const assets=Object.keys(bundle).filter(file=>file.startsWith('assets/')).map(file=>'/'+file);
+      const env=loadEnv('production',process.cwd());
+      const client=env.VITE_ADSENSE_CLIENT,slot=env.VITE_ADSENSE_SLOT_GUIDE;
+      if(features.ads && /^ca-pub-\d{16}$/.test(client) && /^\d+$/.test(slot)){
+        const guide='dist/games/28-card-game.html';
+        const ad='<aside data-guide-slot="'+slot+'" data-client="'+client+'" style="margin:64px 0"></aside><script defer src="/editorial.js"></script>';
+        writeFileSync(guide,readFileSync(guide,'utf8').replace('<h2>Pro 28',ad+'<h2>Pro 28'));
+      }
       const html=readFileSync('dist/index.html','utf8');
       for(const [path,title,description] of [
         ['learn/28','Learn 28 at the table','Practise bidding, hidden trump and scoring through twelve decisions in English and Malayalam.'],

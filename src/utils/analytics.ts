@@ -92,7 +92,7 @@ export function trackEvent(event:EventName,props:Props={}){
 
 let seen=false;
 export function landing(room:string,saved:boolean){
-  if(seen)return;
+  try{if(seen||!allowed())return}catch{return}
   seen=true;
   const query=new URLSearchParams(location.search);
   source=room||saved ? query.get('via')==='qr'?'qr':saved?'saved':'link':undefined;

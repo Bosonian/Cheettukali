@@ -76,7 +76,7 @@ export const App: React.FC = () => {
   const pwa = usePwaInstall();
 
   const isEuVisitor = isEuConsentCountry(region.detectedCountry);
-  const shouldShowConsentBanner = showConsentModal || (consent === null && !initialParams.roomCode && !window.__TURUP_TABLE_INVITE__);
+  const shouldShowConsentBanner = showConsentModal || consent === null;
 
   const showToast = useCallback((msg: string, isError = false) => {
     setToast({ msg, isError });
@@ -99,6 +99,7 @@ export const App: React.FC = () => {
       const saved = saveConsent(analytics, ads);
       setConsent(saved);
       syncAnalytics();
+      if(analytics)landing(initialParams.roomCode,Boolean(window.__TURUP_TABLE_INVITE__));
       setShowConsentModal(false);
       showToast(analytics || ads ? 'Privacy preferences saved.' : 'Essential cookies only.');
     },

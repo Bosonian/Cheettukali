@@ -1,3 +1,4 @@
+import {Support} from './Support.js';
 import {features} from '../../shared/features.js';
 import {GameSettingsPanel} from './GameSettingsPanel.js';
 import type {TableChange} from '../../shared/tableSettings.js';
@@ -530,6 +531,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
 
       {/* Clean Minimal Footer with Share, Privacy & Crawlable SEO Guides */}
       <footer className="clean-footer">
+        <Support/>
         <div className="clean-footer-actions">
           {!isStandalone && <button className="clean-footer-pill" onClick={onInstallApp}>Install app</button>}
           <button

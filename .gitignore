@@ -5,3 +5,7 @@ dist-server/
 .dev.vars
 *.log
 .DS_Store
+
+.env
+.env.local
+.env.*.local

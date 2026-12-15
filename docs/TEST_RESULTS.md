@@ -19,3 +19,7 @@ Typecheck, Worker build and 33 tests passed. scripts/check_social.py used two Ch
 ## Milestone 4
 
 41 tests passed, including UTC boundary and arithmetic checks. Typecheck and Worker build passed. scripts/check_learning.py exercised hint, undo, Malayalam, tutorial resume, five daily answers and read-only reload in Chromium. Local Wrangler returned 404 for an unknown URL. The lesson path consists of decision scenes with worked examples, not a fully simulated eight-trick deal. Daily puzzles rotate from the same 12 reviewed-by-code prompts, with no streak counter or account.
+
+## Milestone 5
+
+43 tests passed including disabled flags, checkout allowlist, canonical links and JSON-LD parse checks. Typecheck and Worker build passed. npm audit --omit=dev reported zero production advisories in this environment. No payments, external analytics ingestion, CMP or ad traffic tested. The earlier full-install warning included development tooling, which still needs independent review.
