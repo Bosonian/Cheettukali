@@ -16,3 +16,7 @@
 ## Follow-up · private preview
 
 45dded7 adds direct table voice, opt-in and moderation controls, ephemeral signalling, privacy changes and native audio tests. 615c2de adds the English and Malayalam release dialog, migration of returning browsers and replay via the lobby footer. See TEST_RESULTS.md for the audio validation boundary and DEPLOYMENT.md for release note maintenance. No new required environment variables, paid relay or infrastructure purchases. Public rollout remains subject to device testing and owner approval.
+
+## Optional TURN · unreleased
+
+Private voice can use Cloudflare TURN when configured. The Worker issues short-lived credentials for opted-in players and keeps the key server-side. The feature is off by default. Local tests include direct and relay-only audio meshes plus Chromium automatic route selection. No provider account or production changes.

@@ -19,3 +19,5 @@ Future experiments could include cosmetic themes, card backs, group customisatio
 ## Private voice and release notices
 
 Review the updated public/privacy.html before publishing. Participation reveals network addresses to peers and STUN infrastructure. Treat microphone permission separately from a decision to join a call. No call recordings, IP analytics or signalling logs. Peers could record independently. Check requirements for younger users, notices, abuse reports, STUN provider terms and cross-border transfer obligations. turup_last_update is a local release identifier, independent of analytics and never uploaded. Clearing storage resets the installation history.
+
+With TURN enabled, Cloudflare can receive connection metadata during route discovery and transport encrypted voice traffic. TURN does not hide addresses from peers when direct candidates are also offered. The Worker sends the credential service a lifetime, with no room, nickname or player identifiers. Keep temporary credentials and signalling out of logs. Review Cloudflare processing terms, retention, transfers and the user-facing notice before activation.

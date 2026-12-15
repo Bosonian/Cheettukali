@@ -39,3 +39,11 @@ Run scripts/check_routes.py with Python 3 and the other scripts/check_*.py with 
 ## Release notes
 
 Change the release string in src/utils/updates.ts and update the reviewed English and Malayalam highlights in src/components/WhatsNew.tsx together for a meaningful update. Keep that ID stable during build-only changes. Test clean storage, an existing player, standalone mode, direct links and recovery. No push permissions, notification service, forced reload or deployment date inference. Each browser remembers the last note it saw. Existing installs see it on a normal home visit after loading the new build. The footer reopens it. Clear the feature via shared/features.ts if needed.
+
+## Optional Cloudflare TURN trial
+
+1. Keep the relay disabled unless the owner approves provider use, cost exposure and privacy terms. No Cloudflare settings are needed for direct calls or local QA. Verify the isolated test Worker and Durable Object namespace, HTTPS, microphone permissions and voice flag. Do not expose a test key to untrusted preview builds.
+2. After approval, create a dedicated **Realtime → TURN Server** key for that environment. In its Worker secrets set `TURN_KEY_ID` to the 32-character key ID and `TURN_KEY_API_TOKEN` to that key’s secret. Use only a TURN key secret here. Keep both out of source, browser variables, build logs, screenshots and chat. See [Cloudflare’s instructions](https://developers.cloudflare.com/realtime/turn/generate-credentials/).
+3. Set the Worker runtime variable `TURN_ENABLED` to the string `true` for that environment only. Leave it absent elsewhere. Verify account pricing and configure usage alerts. Publish only to the approved test environment.
+4. Use two real devices, iOS Safari and Android Chrome, on different networks. Check both direct audio and a restricted network where WebRTC stats confirm a selected candidate of type `relay`. Verify two-way speech, mute, removal, background return, microphone teardown and continued gameplay with a failed call. Repeat with four and six participants. Verify aggregate TURN usage in Cloudflare. Do not share full WebRTC diagnostics.
+5. Turn the flag off and verify fresh calls still work directly where networks permit. Extended calls can require a voice rejoin as credentials expire. Resolve any device or privacy issues before requesting a separate public release.

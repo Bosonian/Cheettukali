@@ -1,6 +1,8 @@
 # Resume Turup
 
-Branch **dev/game-night** in /workspace/Cheettukali. Started from Bosonian/Cheettukali 4ec967f. Local commits only. No PR, push, production release, external invitations, account changes, payments, secrets or AdSense submission. See CHANGELOG.md for the milestone map. Run git status and git log --oneline 4ec967f..HEAD before changing anything. To recover outside this machine use git clone -b dev/game-night turup-game-night.bundle Turup in a new directory. That clone has a local bundle remote. Verify the upstream and compare main before any future publication.
+Branch **feat/turn-fallback**, based on main at a106574 after PR #4. PR #5 remains separate. Do not merge or deploy without owner approval. See CHANGELOG.md for the milestone map.
+
+TURN is off by default. See worker/turn.ts, worker/voice.ts, shared/voice.ts, src/utils/voice.ts, tests/turn.test.ts, scripts/check_turn.sh and DEPLOYMENT.md. Only after owner approval configure TURN_ENABLED, TURN_KEY_ID and TURN_KEY_API_TOKEN on an isolated Worker. No new required variables, account changes or purchases. Check provider usage and relay expiry before public testing.
 
 ## Last milestone
 
@@ -8,11 +10,11 @@ Milestone 6 development pass complete, then integrated QA. Playable lobby and ni
 
 ## Start here
 
-1. **Next action** — test voice in a private, authorised multi-device preview on iPhone Safari and Android Chrome across two networks. Check incoming intelligible audio, background return, microphone teardown and connection failure. The Cloud browser did not provide usable ICE candidates. See TEST_RESULTS.md for independent decoded-audio tests. Then extend the failure tests in tests/savedTables.test.mjs to an isolated local Worker restart during the retry interval, and test the alarm and delete paths. A rejected snapshot put now retries once and warns connected seats if it still fails. A process reset can prevent warning delivery. Keep payloads out of logs.
+1. **Next action** — test voice in a private, authorised multi-device preview on iPhone Safari and Android Chrome across two networks. Check incoming intelligible audio, background return, microphone teardown and connection failure. Local Chromium selected the test TCP relay and exchanged audio after direct and UDP-only attempts failed. Cloudflare credentials and physical devices remain untested. See TEST_RESULTS.md for independent decoded-audio tests. Then extend the failure tests in tests/savedTables.test.mjs to an isolated local Worker restart during the retry interval, and test the alarm and delete paths. A rejected snapshot put now retries once and warns connected seats if it still fails. A process reset can prevent warning delivery. Keep payloads out of logs.
 2. Run an upgrade rehearsal from the existing PWA to this build, including stale JS chunks, two tabs, incompatible protocol versions, slow reconnect and device sleep. Test four and six physical players in Android Chrome, iOS Safari and WhatsApp. Exercise full games, old and new, all Ludo rule combinations including timed takeover, final Bluff challenges, background return and rematches. Browser smoke tests cannot cover every path.
-3. Review human feedback on mobile layouts, translations, 28 lessons, Bluff and Ludo variants. Extend the guided decision scenes into a continuous deal if useful. No secondary Ludo rankings, avatars, cloud leaderboard, TURN fallback or native recordings. Some UI remains English. Expand the small puzzle bank by editorial review.
+3. Review human feedback on mobile layouts, translations, 28 lessons, Bluff and Ludo variants. Extend the guided decision scenes into a continuous deal if useful. No secondary Ludo rankings, avatars, cloud leaderboard or native recordings. Some UI remains English. Expand the small puzzle bank by editorial review.
 4. Complete privacy and contact review with owner. Verify crawler access, Search Console, GA4 settings, actual account plan, usage limits and Workers Builds preview isolation. After a separately approved release measure real game_action cohorts. Do not equate requests to active players.
-5. Check upstream changes. Only after owner authorisation publish the branch for review, verify remote CI and follow DEPLOYMENT.md and ROLLBACK.md. Production, monetisation, additional processing and real contact data need owner decisions. Keep ads and payments disabled until separately approved. No paid voice provider enabled.
+5. Check upstream changes. Verify remote CI and follow DEPLOYMENT.md and ROLLBACK.md. Production, monetisation, additional processing and real contact data need owner decisions. Keep ads and payments disabled until separately approved. No paid voice provider enabled.
 
 ## Commands and design constraints
 
