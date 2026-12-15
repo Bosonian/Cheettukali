@@ -1,3 +1,4 @@
+import {saveHistory} from '../utils/club.js';
 import {receiveReaction} from '../components/ReactionTray.js';
 import type {RegionLocale} from '../../shared/regions.js';
 import {trackEvent} from '../utils/analytics.js';
@@ -386,6 +387,7 @@ export function useWifiClient(onToast: (msg: string, isError?: boolean) => void,
               onToastRef.current('Table invite link updated.');
               break;
             case 'saved_table_deleted':
+              saveHistory(msg.tableId,null);
               setSavedRequestPending(false);
               setSavedTableOwner(null);
               setSavedTables((previous) => previous.filter((table) => table.id !== msg.tableId));

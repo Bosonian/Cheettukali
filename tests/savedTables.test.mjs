@@ -248,3 +248,18 @@ it('arbitrates competing challenges and never sends another hand',async()=>{
  expect(result.seats[1].cardCount).toBe(18);
  expect(result.seats[2].cardCount).toBe(17);
 });
+it('limits removal to hosts, revokes old access and keeps remaining guests',async()=>{
+ const server=startHub(),host=player('leader'),one=player('one'),two=player('two');
+ const {invite,roomCode}=await createTable(server,host);
+ await server.send(one,guestJoin(invite,1));await server.send(two,guestJoin(invite,2));
+ const remove={type:'manage_saved_table',change:{kind:'remove_guest',playerId:one.last('joined').playerId}};
+ await server.send(two,remove);
+ expect(two.last('error').code).toBe('SAVED_TABLE_ERROR');
+ await server.send(host,remove);
+ expect(one.last('left_room')).toBeDefined();
+ expect(two.last('saved_table_link').joinUrl).not.toContain(invite);
+ await server.send(one,guestJoin(invite,1));
+ expect(one.last('error').code).toBe('SAVED_TABLE_ERROR');
+ await server.send(one,{type:'reconnect_room',roomCode});
+ expect(one.last('error').code).toBe('SESSION_EXPIRED');
+});

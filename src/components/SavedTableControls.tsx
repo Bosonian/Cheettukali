@@ -1,7 +1,10 @@
+import {features} from '../../shared/features.js';
+import {ClubHistory} from './ClubHistory.js';
 import { useState } from 'react';
 import { RoomSeatSlot, SavedLineup, SavedTableChange } from '../../shared/protocol.js';
 
 interface Props {
+  tableId:string;
   lineups: SavedLineup[];
   activeLineupId: string | null;
   seats: RoomSeatSlot[];
@@ -11,7 +14,7 @@ interface Props {
   onManage: (change: SavedTableChange) => void;
 }
 
-export function SavedTableControls({ lineups, activeLineupId, seats, recoveryKey, busy, error, onManage }: Props) {
+export function SavedTableControls({ tableId, lineups, activeLineupId, seats, recoveryKey, busy, error, onManage }: Props) {
   const [editor, setEditor] = useState<{ lineupId?: string; name: string; seatLabels: string[] } | null>(null);
   const [confirmation, setConfirmation] = useState<'rotate_link' | 'delete_table' | null>(null);
   const [keyCopied, setKeyCopied] = useState(false);
@@ -19,6 +22,12 @@ export function SavedTableControls({ lineups, activeLineupId, seats, recoveryKey
 
   return (
     <section className="panel stack saved-table-controls">
+      {features.privateClubs&&<>
+        <ClubHistory key={tableId} id={tableId}/>
+        {seats.filter(s=>s.occupantType==='human'&&!s.isHost).map(s=><button type="button" className="btn btn-secondary" key={s.playerId} disabled={busy} onClick={()=>{
+          if(s.playerId && confirm('Remove this guest and replace the link for everyone? Saved labels stay until you edit them.'))onManage({kind:'remove_guest',playerId:s.playerId})
+        }}>Remove {s.name} and rotate link</button>)}
+      </>}
       <h2 className="panel-title">Saved lineups</h2>
       {error && <p className="saved-table-error" role="alert">{error}</p>}
       <div className="saved-table-actions">

@@ -56,6 +56,7 @@ export type SavedTableChange =
   | { kind: 'apply_lineup'; lineupId: string | null }
   | { kind: 'delete_lineup'; lineupId: string }
   | { kind: 'rotate_link' }
+  | { kind: 'remove_guest'; playerId:string }
   | { kind: 'delete_table' };
 
 export interface NetworkInfoResponse {

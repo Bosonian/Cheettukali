@@ -675,6 +675,21 @@ export class GameHub implements DurableObject {
         table.lineups = table.lineups.filter((lineup) => lineup.id !== change.lineupId);
         if (table.activeLineupId === change.lineupId) table.activeLineupId = null;
         break;
+      case 'remove_guest': {
+        if(!features.privateClubs)throw Error('Guest removal disabled.');
+        const guest=Array.from(room.playersByToken.values()).find(p=>p.playerId===change.playerId);
+        if(!guest||guest.playerId===room.hostPlayerId)throw Error('Choose a guest in this lobby.');
+        table.inviteSecret=newSavedTableSecret();
+        await this.state.storage.put(key,table);
+        room.playersByToken.delete(guest.clientToken);
+        room.seats[guest.seat]=this.createEmptySeats(room.seats.length,getGameDefinition(room.gameId)?.meta.teamBased)[guest.seat];
+        if(guest.ws){
+          this.socketContext.delete(guest.ws);
+          this.send(guest.ws,{type:'left_room'});
+          this.send(guest.ws,{type:'error',message:'The host removed this seat and replaced the invitation.'});
+        }
+        break;
+      }
       case 'rotate_link':
         table.inviteSecret = newSavedTableSecret();
         break;
@@ -685,7 +700,6 @@ export class GameHub implements DurableObject {
         for (const player of room.playersByToken.values()) {
           if (!player.ws) continue;
           this.socketContext.delete(player.ws);
-      this.send(player.ws,{type:"left_room"});
           this.send(player.ws, { type: 'saved_table_deleted', tableId: table.id });
           this.send(player.ws, { type: 'left_room' });
         }
@@ -694,12 +708,12 @@ export class GameHub implements DurableObject {
         throw new Error('Unsupported saved table action.');
     }
 
-    await this.state.storage.put(key, table);
+    if(change.kind!=='remove_guest')await this.state.storage.put(key, table);
     saved.seatLabels = activeSeatLabels(table);
     saved.inviteSecret = table.inviteSecret;
     room.lastActivityAt = Date.now();
     this.broadcastRoomUpdate(room);
-    if (change.kind === 'rotate_link') {
+    if (change.kind === 'rotate_link'||change.kind==='remove_guest') {
       for (const player of room.playersByToken.values()) {
         if (player.ws) this.send(player.ws, { type: 'saved_table_link', joinUrl: this.buildJoinUrl(room) });
       }

@@ -1,3 +1,4 @@
+import {recordFinish} from '../utils/club.js';
 import {useEffect,useRef} from 'react';
 import type {AnyPlayerView} from '../../shared/games/index.js';
 import type {RoomSnapshot} from '../../shared/protocol.js';
@@ -42,6 +43,7 @@ export function useMatchEvents(view:AnyPlayerView|null,mode:string|undefined,roo
       trackEvent('round_completed',{...props,completed_rounds});
       if(finished){
         match.finished=true;
+        if(multi&&host&&room?.savedTable)recordFinish(room.savedTable,view,start);
         trackEvent('game_completed',{...props,completed_rounds,match_duration_seconds:Math.max(0,Math.floor((Date.now()-start)/1000))});
       }
     }

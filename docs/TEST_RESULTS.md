@@ -23,3 +23,7 @@ Typecheck, Worker build and 33 tests passed. scripts/check_social.py used two Ch
 ## Milestone 5
 
 43 tests passed including disabled flags, checkout allowlist, canonical links and JSON-LD parse checks. Typecheck and Worker build passed. npm audit --omit=dev reported zero production advisories in this environment. No payments, external analytics ingestion, CMP or ad traffic tested. The earlier full-install warning included development tooling, which still needs independent review.
+
+## Milestone 6
+
+45 tests passed, including revocation and statistics. Typecheck and both builds passed. scripts/check_club.py joined a saved table from a second browser context, finished a two-seat Rummy game, verified the local result, erased history and removed the guest. The design keeps the history on the observing host device. Voice feasibility only, with no microphone access or relay added.

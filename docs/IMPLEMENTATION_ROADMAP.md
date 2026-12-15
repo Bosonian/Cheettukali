@@ -6,6 +6,6 @@
 - [x] 3 Bluff then Ludo. Require deterministic tests, simulations, redaction and multi-browser runs
 - [x] 4 Bilingual 28 lessons, reviewed UTC daily challenges and guide exercises
 - [x] 5 Support controls, policy checks, cost modelling
-- [ ] 6 Private group continuity and voice feasibility
+- [x] 6 Private group continuity and voice feasibility
 
 Require checks before promotion. Measure active players from accepted actions. Initial hypotheses are 50 then 100 daily players, completion above 60%, rematch above 25%, D7 above 15% and eventually €30 then €100 gross monthly. Review opt-in cohorts weekly and reconsider additions without sustained use. No observed conversion, retention or revenue figures are available.

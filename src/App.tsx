@@ -411,6 +411,7 @@ export const App: React.FC = () => {
           savedControls={savedTableOwner && wifi.room.savedTable?.id === savedTableOwner.id
             && wifi.playerId === wifi.room.hostPlayerId && (
               <SavedTableControls
+                tableId={savedTableOwner.id}
                 key={savedTableOwner.id}
                 lineups={savedTableOwner.lineups}
                 activeLineupId={savedTableOwner.activeLineupId}

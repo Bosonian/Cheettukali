@@ -13,3 +13,12 @@ it('uses generic winners by default and actual bid history',()=>{
  expect(resultLines(view)).toEqual(['Team B wins','6 – 2','Highest winning bid · 18']);
  expect(resultLines(view,true)[0]).toBe('private wins');
 });
+import {standings} from '../src/utils/club.js';
+it('computes private streaks and excludes teammates from head to head',()=>{
+ const rows=[[1,3],[0,2],[0,2]].map((winners,at)=>({labels:['A','B','C','D'],teams:[0,1,0,1],winners,at}));
+ const [first]=standings(rows);
+ expect(first.streak).toBe(2);
+ expect(first.games).toBe(3);
+ expect(first.against.has('C')).toBe(false);
+ expect(first.against.get('D')).toEqual([2,1]);
+});
