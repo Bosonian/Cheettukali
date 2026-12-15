@@ -1,3 +1,4 @@
+import {features} from '../../shared/features.js';
 import {GameSettingsPanel} from './GameSettingsPanel.js';
 import type {TableChange} from '../../shared/tableSettings.js';
 import React, { useMemo, useRef, useState } from 'react';
@@ -470,6 +471,10 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         )}
       </section>
 
+      <div className="night-actions study-links">
+        {features.daily&&<a href="/daily/">Daily 28 · 5 puzzles →</a>}
+        {features.tutorials&&<a href="/learn/28/">Learn 28 · മലയാളം →</a>}
+      </div>
       {/* Active Open Rooms (only shown if at least 1 live room exists) */}
       {openRooms.length > 0 && (
         <section className="panel stack">
@@ -572,7 +577,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           <span>•</span>
           <a href="/games/56-card-game">56 Guide</a>
           <span>•</span>
-          <a href="/about">About</a>
+          <a href="/changelog">Changelog</a> · <a href="/contact">Help</a> · <a href="/about">About</a>
           <span>•</span>
           <a href="/privacy">Privacy</a>
         </nav>

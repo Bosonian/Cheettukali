@@ -11,8 +11,10 @@ if ('serviceWorker' in navigator && import.meta.env.PROD) {
   });
 }
 
+const Root = /^\/(learn\/28|daily)\/?$/.test(location.pathname)
+  ? React.lazy(async()=>({default:(await import('./Study.js')).Study})) : App;
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
-    <App />
+    <React.Suspense fallback={<p>Turup…</p>}><Root /></React.Suspense>
   </React.StrictMode>
 );

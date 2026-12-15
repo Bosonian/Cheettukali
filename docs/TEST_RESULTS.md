@@ -15,3 +15,7 @@ Typecheck, Worker build and 33 tests passed. scripts/check_social.py used two Ch
 ## Milestone 3
 
 39 tests and type checking passed after removing an unused destructuring binding. Worker build passed. Seeded simulations covered 12 Bluff runs (seat counts 3–6, all bot levels), card conservation, final claims, competing calls, 256 Ludo/Quick runs across 128 movement rule masks, and path uniqueness. Seat counts and bot levels varied across masks, not every Cartesian product. Dedicated Worker tests include full/invalid joins, private hands, simultaneous calls, forged die, stale roll, storage restoration and switch. scripts/check_games.py exercised two isolated Chromium contexts for a Quick Ludo roll, refresh, moving, group switch into Bluff and calling, plus local Ludo handoff and a solo Bluff turn. No duration estimates. Network outages, physical phone sleep and every configurable combination are not fully tested.
+
+## Milestone 4
+
+41 tests passed, including UTC boundary and arithmetic checks. Typecheck and Worker build passed. scripts/check_learning.py exercised hint, undo, Malayalam, tutorial resume, five daily answers and read-only reload in Chromium. Local Wrangler returned 404 for an unknown URL. The lesson path consists of decision scenes with worked examples, not a fully simulated eight-trick deal. Daily puzzles rotate from the same 12 reviewed-by-code prompts, with no streak counter or account.
