@@ -1,18 +1,10 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { AnyGameAction, AnyPlayerView } from '../shared/games/index.js';
 import { RegionLocale } from '../shared/regions.js';
-import { CallbreakTable } from './components/CallbreakTable.js';
 import { ConsentBanner } from './components/ConsentBanner.js';
-import { DonkeyTable } from './components/DonkeyTable.js';
-import { FiftySixTable } from './components/FiftySixTable.js';
 import { HomeScreen } from './components/HomeScreen.js';
 import { InstallAppModal } from './components/InstallAppModal.js';
-import { LobbyScreen } from './components/LobbyScreen.js';
-import { RummyTable } from './components/RummyTable.js';
-import { RulesModal } from './components/RulesModal.js';
 import { SavedTableControls } from './components/SavedTableControls.js';
-import { SavedTablesScreen } from './components/SavedTablesScreen.js';
-import { TwentyEightTable } from './components/TwentyEightTable.js';
 import { useFullscreen } from './hooks/useFullscreen.js';
 import { useOfflineMatch } from './hooks/useOfflineMatch.js';
 import { usePwaInstall } from './hooks/usePwaInstall.js';
@@ -22,6 +14,15 @@ import { EmoteEvent, useWifiClient } from './hooks/useWifiClient.js';
 import { landing, setLanguage, syncAnalytics, trackEvent } from './utils/analytics.js';
 import { CookieConsent, getSavedConsent, isEuConsentCountry, saveConsent } from './utils/consent.js';
 import { useMatchEvents } from './hooks/useMatchEvents.js';
+
+const TwentyEightTable=React.lazy(async()=>({default:(await import('./components/TwentyEightTable.js')).TwentyEightTable}));
+const CallbreakTable=React.lazy(async()=>({default:(await import('./components/CallbreakTable.js')).CallbreakTable}));
+const FiftySixTable=React.lazy(async()=>({default:(await import('./components/FiftySixTable.js')).FiftySixTable}));
+const DonkeyTable=React.lazy(async()=>({default:(await import('./components/DonkeyTable.js')).DonkeyTable}));
+const RummyTable=React.lazy(async()=>({default:(await import('./components/RummyTable.js')).RummyTable}));
+const LobbyScreen=React.lazy(async()=>({default:(await import('./components/LobbyScreen.js')).LobbyScreen}));
+const SavedTablesScreen=React.lazy(async()=>({default:(await import('./components/SavedTablesScreen.js')).SavedTablesScreen}));
+const RulesModal=React.lazy(async()=>({default:(await import('./components/RulesModal.js')).RulesModal}));
 
 const NAME_STORAGE_KEY = 'cardtable_player_name';
 
@@ -333,12 +334,13 @@ export const App: React.FC = () => {
         <div ref={tableOrientation.hintRef} className="table-rotation-hint">
           <span role="status">Rotate your phone for more room.</span>
           {tableOrientation.canEnterLandscape && (
-            <button type="button" className="btn btn-secondary btn-sm" onClick={tableOrientation.enterLandscape}>
-              Play in landscape
+            <button type="button" className="btn btn-primary" onClick={tableOrientation.enterLandscape}>
+              ↻ Rotate to landscape
             </button>
           )}
         </div>
       )}
+      <React.Suspense fallback={<p role="status">Opening table…</p>}>
       {offline.active && offline.view ? (
         <>
           {renderActiveGameTable(offline.view, {
@@ -474,6 +476,7 @@ export const App: React.FC = () => {
         <RulesModal initialGameId={rulesGameId} onClose={() => setRulesGameId(null)} />
       )}
 
+      </React.Suspense>
       {pwa.showGuideModal && (
         <InstallAppModal
           initialTab={pwa.guideInitialTab}
@@ -485,8 +488,9 @@ export const App: React.FC = () => {
         />
       )}
 
-      {shouldShowConsentBanner && !isInTable && (
+      {shouldShowConsentBanner && !isInTable && (showConsentModal || (activeScreen==="home" && !showSavedTables && !wifi.pendingTableInvite)) && (
         <ConsentBanner
+          inline={!showConsentModal}
           isEuVisitor={isEuVisitor}
           initialConsent={consent}
           onAcceptAll={() => handleSaveConsent(true, false)}

@@ -1,11 +1,10 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { GAME_CATALOG } from '../../shared/games/index.js';
+import React, { useMemo, useRef, useState } from 'react';
+import { GAME_CATALOG } from '../../shared/games/catalog.js';
 import { NetworkInfoResponse } from '../../shared/protocol.js';
 import { REGION_PROFILES, RegionLocale, RegionProfile } from '../../shared/regions.js';
 import { OpenRoomItem } from '../hooks/useWifiClient.js';
 import { trackEvent } from '../utils/analytics.js';
 import { openWhatsAppShare } from '../utils/share.js';
-import { soundEngine } from '../utils/sound.js';
 
 interface HomeScreenProps {
   wsConnected: boolean;
@@ -75,14 +74,12 @@ const PREVIEW_CARDS: Record<string, [MiniFanCard, MiniFanCard, MiniFanCard]> = {
   ],
 };
 
-const GAME_SUIT: Record<string, { sym: string; red?: boolean }> = {
-  'twenty-eight': { sym: '♠' },
-  rummy: { sym: '♥', red: true },
-  'twenty-nine': { sym: '♦', red: true },
-  donkey: { sym: '♣' },
-  callbreak: { sym: '♠' },
-  'fifty-six': { sym: '♦', red: true },
+const subtitles:Record<string,string>={
+ 'twenty-eight':'Find the hidden trump', 'twenty-nine':'Take the last trick', donkey:'Escape the pile', rummy:'Make two sequences', callbreak:'Meet your bid', 'fifty-six':'Bid with two decks'
 };
+function preference(key:string){
+ try{return localStorage.getItem('turup_'+key)??''}catch{return ''}
+}
 
 export const HomeScreen: React.FC<HomeScreenProps> = ({
   wsConnected,
@@ -110,12 +107,15 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   onRefreshRooms,
   onSavedTables,
 }) => {
+  const [recent]=useState(()=>GAME_CATALOG.find(g=>g.id===preference('recent'))?.id);
+  const [stars,setStars]=useState(()=>preference('stars').split(',').filter(id=>GAME_CATALOG.some(g=>g.id===id)));
+  const [filter,setFilter]=useState('all');
+  const [download,setDownload]=useState('Save games offline');
   const [selectedGameId, setSelectedGameId] = useState<string>(
-    initialGameId ?? regionProfile.featuredOrder[0] ?? 'twenty-eight'
+    initialGameId ?? recent ?? regionProfile.featuredOrder[0] ?? 'twenty-eight'
   );
   const [joinCode, setJoinCode] = useState(initialRoomCode);
   const [showPassSetup, setShowPassSetup] = useState(false);
-  const [centerFlipped, setCenterFlipped] = useState(false);
   const [passNames, setPassNames] = useState<string[]>([
     playerName || 'Player 1',
     'Player 2',
@@ -126,15 +126,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   ]);
   const launcherRef = useRef<HTMLElement | null>(null);
 
-  useEffect(() => {
-    if (!initialGameId && regionProfile.featuredOrder[0]) {
-      setSelectedGameId(regionProfile.featuredOrder[0]);
-    }
-  }, [regionProfile.locale, initialGameId, regionProfile.featuredOrder]);
 
-  useEffect(() => {
-    setCenterFlipped(false);
-  }, [selectedGameId]);
 
   const orderedGames = useMemo(() => {
     const order = regionProfile.featuredOrder;
@@ -145,6 +137,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
     });
   }, [regionProfile.featuredOrder]);
 
+  const visible=(category:string)=>orderedGames.filter(g=>category==='all'||(category==='stars'?stars.includes(g.id):g.minPlayers===2));
   const selectedMeta = orderedGames.find((g) => g.id === selectedGameId) ?? orderedGames[0];
   const selectedLabel = regionProfile.gameLabels[selectedMeta.id] ?? {
     name: selectedMeta.name,
@@ -152,7 +145,6 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
     tagline: selectedMeta.tagline,
   };
   const passSeatCount = selectedMeta.exactPlayers ?? 4;
-  const fanCards = PREVIEW_CARDS[selectedMeta.id] ?? PREVIEW_CARDS['twenty-eight'];
 
   const handleSelectGame = (gameId: string) => {
     setSelectedGameId(gameId);
@@ -169,7 +161,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   const shareUrl = networkInfo?.primaryUrl || 'https://turup.app';
 
   return (
-    <div className="home-container clean-home">
+    <main className="home-container clean-home">
       {/* Compact Single-Row Top Bar */}
       <header className="clean-topbar">
         <div className="clean-brand">
@@ -244,12 +236,16 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                 <path d="m7 11 5 5 5-5" />
                 <path d="M5 20h14" />
               </svg>
-              <span>Install App</span>
+              <span>Install</span>
             </button>
           )}
         </div>
       </header>
 
+      <div className="game-night">
+        <h2>India’s Game Night. <em>Anywhere.</em></h2>
+        <p>Old friends. Familiar games. No distance.</p>
+      </div>
       {/* Contextual Invite or Mid-Game Rejoin Card (only shown when relevant) */}
       {initialRoomCode && (
         <section className="clean-invite-card">
@@ -267,7 +263,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             <input
               className="text-input"
               maxLength={18}
-              placeholder="Your name..."
+              aria-label="Your name" placeholder="Your name..."
               value={playerName}
               onChange={(e) => onChangePlayerName(e.target.value)}
               autoFocus
@@ -312,18 +308,14 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
 
       {/* STEP 1: Single Unmistakable Game Picker */}
       <section className="clean-section" aria-label="Select a card game">
-        <div className="clean-section-head">
-          <h2 className="step-heading step-heading-select">
-            <span className="step-num-badge step-num-1" aria-hidden="true">1</span>
-            <span>Select Game</span>
-          </h2>
-          <span className="step-count-pill">6 Free Games</span>
+        <div className="night-tabs">
+          {['all',...(stars.length?['stars']:[]),'two'].map(key=><button type="button" key={key} aria-pressed={filter===key} onClick={()=>{
+            setFilter(key);if(!visible(key).some(g=>g.id===selectedGameId))handleSelectGame(visible(key)[0].id);
+          }}>{key==='stars'?'★ Favourites':key==='all'?'All games':'Two players'}</button>)}
         </div>
-
-        <div className="clean-game-grid" role="tablist" aria-label="Select card game">
-          {orderedGames.map((game) => {
+        <div className="clean-game-grid">
+          {visible(filter).map((game) => {
             const loc = regionProfile.gameLabels[game.id];
-            const suit = GAME_SUIT[game.id] ?? { sym: '♠' };
             const isSelected = selectedGameId === game.id;
             const playersBadge = game.exactPlayers
               ? `${game.exactPlayers}P ${game.teamBased ? (game.exactPlayers === 6 ? '3v3' : '2v2') : 'FFA'}`
@@ -333,19 +325,15 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
               <button
                 key={game.id}
                 type="button"
-                role="tab"
-                aria-selected={isSelected}
+                data-game={game.id}
+                aria-pressed={isSelected}
                 className={`clean-game-tile ${isSelected ? 'is-selected' : ''}`}
                 onClick={() => handleSelectGame(game.id)}
               >
-                <div className="clean-tile-top">
-                  <span className={`clean-tile-suit ${suit.red ? 'is-red' : ''}`} aria-hidden="true">
-                    {suit.sym}
-                  </span>
-                  <span className="clean-tile-players">{playersBadge}</span>
-                </div>
-                <div className="clean-tile-name">{loc?.shortName ?? game.shortName}</div>
-                <div className="clean-tile-sub">{game.id === 'rummy' ? '13-Card • Jokers' : game.id === 'twenty-eight' ? 'Hidden Turup' : game.id === 'twenty-nine' ? '29 pts • +1 Last' : game.id === 'donkey' ? 'Escape / Vettu' : game.id === 'callbreak' ? '♠ Always Trump' : 'Double Deck'}</div>
+                <span className="clean-tile-name">{loc?.shortName ?? game.shortName}</span>
+                <span className="clean-tile-sub">{playersBadge} · {game.id==='donkey'?'Easy':game.id==='fifty-six'?'Advanced':'Medium'}</span>
+                <span className="clean-tile-sub">{subtitles[game.id]}</span>
+                <span aria-hidden="true" className="tile-art">{PREVIEW_CARDS[game.id]?.map(({rank,suit,red},i)=><i key={i} style={{color:red?'#a82e39':'#103528'}}>{rank}<br/>{suit}</i>)}</span>
               </button>
             );
           })}
@@ -354,58 +342,20 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
 
       {/* STEP 2: Single Clear Play Launcher Card */}
       <section ref={launcherRef} className="clean-launcher-card" aria-label={`Play ${selectedLabel.name}`}>
-        <div className="clean-launcher-step-bar">
-          <h2 className="step-heading step-heading-play">
-            <span className="step-num-badge step-num-2" aria-hidden="true">2</span>
-            <span>Start Playing</span>
-          </h2>
-          <span className="step-selected-chip">{selectedLabel.shortName}</span>
+        <div className="night-selected">
+          <h3 className="clean-launcher-title">{selectedLabel.name}</h3>
+          <button type="button" className="star-game" aria-label="Favourite" aria-pressed={stars.includes(selectedMeta.id)} onClick={()=>{
+            const next=stars.includes(selectedMeta.id)?stars.filter(id=>id!==selectedMeta.id):[...stars,selectedMeta.id];
+            setStars(next);
+            if(filter==='stars')setFilter('all');
+            try{localStorage.setItem('turup_stars',next.join(','))}catch{}
+          }}>{stars.includes(selectedMeta.id)?'★':'☆'}</button>
         </div>
-
-        <div className="clean-launcher-head">
-          <div className="clean-launcher-info">
-            <h3 className="clean-launcher-title">{selectedLabel.name}</h3>
-            <p className="clean-launcher-desc">{selectedLabel.tagline}</p>
-            <button
-              type="button"
-              className="clean-text-link"
-              onClick={() => onShowRules(selectedMeta.id)}
-            >
-              How to play {selectedLabel.shortName} →
-            </button>
-          </div>
-
-          {/* Tasteful Interactive 3-Card Fan Preview (tap center card to flip) */}
-          <button
-            type="button"
-            className={`clean-mini-fan ${centerFlipped ? 'is-flipped' : ''}`}
-            onClick={() => {
-              setCenterFlipped((v) => !v);
-              soundEngine.playCardSelect();
-            }}
-            title="Tap to flip trump card"
-            aria-label="Interactive card fan preview"
-          >
-            <span className={`cmf-card cmf-left ${fanCards[0].red ? 'is-red' : ''}`}>
-              <span className="cmf-rank">{fanCards[0].rank}</span>
-              <span className="cmf-suit">{fanCards[0].suit}</span>
-            </span>
-            <span className="cmf-card cmf-center">
-              <span className="cmf-inner">
-                <span className="cmf-face cmf-back">♠</span>
-                <span className={`cmf-face cmf-front ${fanCards[1].red ? 'is-red' : ''}`}>
-                  <span className="cmf-rank">{fanCards[1].rank}</span>
-                  <span className="cmf-suit">{fanCards[1].suit}</span>
-                </span>
-              </span>
-            </span>
-            <span className={`cmf-card cmf-right ${fanCards[2].red ? 'is-red' : ''}`}>
-              <span className="cmf-rank">{fanCards[2].rank}</span>
-              <span className="cmf-suit">{fanCards[2].suit}</span>
-            </span>
-          </button>
+        <p className="clean-launcher-desc">{selectedLabel.tagline}</p>
+        <div className="night-actions">
+          <button type="button" className="clean-text-link" onClick={()=>onShowRules(selectedMeta.id)}>How to play →</button>
+          {recent===selectedMeta.id && <small>Last played</small>}
         </div>
-
         {/* Name Input */}
         <div className="clean-name-row">
           <label className="clean-field-label" htmlFor="player-name-input">
@@ -415,7 +365,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             id="player-name-input"
             className="text-input clean-input"
             maxLength={18}
-            placeholder="Enter your name (optional)..."
+            placeholder="Nickname (optional)"
             value={playerName}
             onChange={(e) => onChangePlayerName(e.target.value)}
           />
@@ -425,21 +375,21 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         <div className="clean-cta-grid">
           <button
             type="button"
-            className="btn btn-primary clean-cta-btn"
+            className="btn btn-secondary clean-cta-btn"
             onClick={() => onStartSolo(selectedMeta.id)}
           >
-            <span>Play Solo vs AI</span>
-            <span className="clean-cta-sub">Instant • Works Offline</span>
+            <span>Play solo</span>
+            <span className="clean-cta-sub">Against AI</span>
           </button>
 
           <button
             type="button"
-            className="btn btn-secondary clean-cta-btn clean-cta-host"
+            className="btn btn-primary clean-cta-btn clean-cta-host"
             disabled={!wsConnected}
             onClick={() => onCreateWifiRoom(selectedMeta.id)}
           >
-            <span>Host Friends Table</span>
-            <span className="clean-cta-sub">Room Code • WhatsApp &amp; QR</span>
+            <span>Play with friends</span>
+            <span className="clean-cta-sub">Create a table</span>
           </button>
         </div>
 
@@ -454,7 +404,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
               id="room-code-input"
               className="text-input clean-code-input"
               maxLength={6}
-              placeholder="Room code (e.g. ABCD)"
+              placeholder="Room code"
               value={joinCode}
               onChange={(e) => setJoinCode(e.target.value.toUpperCase())}
               aria-label="Enter room code"
@@ -526,7 +476,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           {openRooms.map((rm) => {
             const canRejoinPlaying =
               rm.status === 'playing' &&
-              ((rm.disconnectedCount ?? 0) > 0 || rm.roomCode === rejoinRoomCode);
+              rm.roomCode === rejoinRoomCode;
             const rmLabel =
               regionProfile.gameLabels[rm.gameId]?.shortName ??
               GAME_CATALOG.find((g) => g.id === rm.gameId)?.shortName ??
@@ -567,6 +517,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
       {/* Clean Minimal Footer with Share, Privacy & Crawlable SEO Guides */}
       <footer className="clean-footer">
         <div className="clean-footer-actions">
+          {!isStandalone && <button className="clean-footer-pill" onClick={onInstallApp}>Install app</button>}
           <button
             type="button"
             className="clean-footer-pill"
@@ -588,7 +539,16 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           </button>
         </div>
 
-        <nav className="site-legal-links" aria-label="Game guides and legal">
+        {'serviceWorker' in navigator && <button className="clean-footer-pill" type="button" onClick={async()=>{
+          setDownload('Saving…');
+          try{
+            const res=await fetch('/offline.json');
+            const {cache,assets}=await res.json();
+            await (await caches.open(cache)).addAll(assets);
+            setDownload('Games saved on this device');
+          }catch{setDownload('Connect and retry saving games')}
+        }}>{download}</button>}
+        <nav className="site-legal-links"  aria-label="Game guides and legal">
           <a href="/games/">All Guides</a>
           <span>•</span>
           <a href="/games/28-card-game">28 Guide</a>
@@ -612,6 +572,6 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           Turup (turup.app) • 100% Free Social Card Games • Zero Real Money
         </div>
       </footer>
-    </div>
+    </main>
   );
 };

@@ -6,9 +6,18 @@ import {
   AnyGameAction,
   AnyGameState,
   AnyPlayerView,
-  getGameDefinition,
+  type getGameDefinition,
 } from '../../shared/games/index.js';
-import { getTeamForSeat } from '../../shared/games/twentyEight.js';
+type Definition=NonNullable<ReturnType<typeof getGameDefinition>>;
+const loaders:Record<string,()=>Promise<Definition>>={
+  'callbreak': async()=> (await import('../../shared/games/callbreak.js')).callbreakGame,
+  'donkey': async()=> (await import('../../shared/games/donkey.js')).donkeyGame,
+  'fifty-six': async()=> (await import('../../shared/games/fiftySix.js')).fiftySixGame,
+  'rummy': async()=> (await import('../../shared/games/rummy.js')).rummyGame,
+  'twenty-eight': async()=> (await import('../../shared/games/twentyEight.js')).twentyEightGame,
+  'twenty-nine': async()=> (await import('../../shared/games/twentyNine.js')).twentyNineGame,
+};
+
 
 export type OfflineModeType = 'solo' | 'pass_and_play';
 
@@ -23,6 +32,7 @@ const OFFLINE_BOT_NAMES = [
 
 export function useOfflineMatch(onToast: (msg: string, isError?: boolean) => void) {
   const [startedAt,setStartedAt]=useState(0);
+  const [game,setGame]=useState<Definition>();
   const [active, setActive] = useState(false);
   const [gameId, setGameId] = useState<string>('twenty-eight');
   const [mode, setMode] = useState<OfflineModeType>('solo');
@@ -31,21 +41,21 @@ export function useOfflineMatch(onToast: (msg: string, isError?: boolean) => voi
   const [privacyShieldForSeat, setPrivacyShieldForSeat] = useState<number | null>(null);
 
   const startOfflineGame = useCallback(
-    (
+    async (
       selectedGameId: string,
       selectedMode: OfflineModeType,
       playerNames: string[],
       targetScore = 6
     ) => {
-      const game = getGameDefinition(selectedGameId);
-      if (!game) {
-        onToast(`Game "${selectedGameId}" is not available yet.`, true);
+      let game:Definition;
+      try{game=await loaders[selectedGameId]()}catch{
+        onToast('Connect once to download this game. If you just updated, reload the page.',true);
         return;
       }
-
+      setGame(game);
       const seatCount = game.meta.exactPlayers ?? 4;
       const players: SeatMeta[] = Array.from({ length: seatCount }, (_, seat) => {
-        const team = game.meta.teamBased ? getTeamForSeat(seat) : seat;
+        const team = game.meta.teamBased ? seat % 2 : seat;
         if (selectedMode === 'solo') {
           if (seat === 0) {
             return { seat: 0, name: playerNames[0] || 'You', isBot: false, connected: true, team };
@@ -102,7 +112,7 @@ export function useOfflineMatch(onToast: (msg: string, isError?: boolean) => voi
   const dispatchAction = useCallback(
     (action: AnyGameAction) => {
       if (!state) return;
-      const game = getGameDefinition(gameId);
+
       if (!game) return;
 
       const activeSeat = game.getActiveSeat(state);
@@ -131,12 +141,12 @@ export function useOfflineMatch(onToast: (msg: string, isError?: boolean) => voi
         }
       }
     },
-    [state, gameId, mode, viewerSeat, onToast]
+    [state, game, gameId, mode, viewerSeat, onToast]
   );
 
   useEffect(() => {
     if (!active || !state) return;
-    const game = getGameDefinition(gameId);
+
     if (!game) return;
 
     if (game.hasPendingTransition?.(state)) {
@@ -168,9 +178,9 @@ export function useOfflineMatch(onToast: (msg: string, isError?: boolean) => voi
       }, delay);
       return () => window.clearTimeout(timer);
     }
-  }, [active, state, gameId, mode, viewerSeat]);
+  }, [active, state, game, gameId, mode, viewerSeat]);
 
-  const game = getGameDefinition(gameId);
+
   const view: AnyPlayerView | null =
     active && state && game ? game.getPlayerView(state, viewerSeat) : null;
 

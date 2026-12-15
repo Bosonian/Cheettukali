@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { CookieConsent } from '../utils/consent.js';
 
 interface ConsentBannerProps {
-  isEuVisitor: boolean;
+  inline?:boolean; isEuVisitor: boolean;
   initialConsent: CookieConsent | null;
   onAcceptAll: () => void;
   onEssentialOnly: () => void;
@@ -11,7 +11,7 @@ interface ConsentBannerProps {
 }
 
 export const ConsentBanner: React.FC<ConsentBannerProps> = ({
-  isEuVisitor,
+  inline, isEuVisitor,
   initialConsent,
   onAcceptAll,
   onEssentialOnly,
@@ -24,7 +24,7 @@ export const ConsentBanner: React.FC<ConsentBannerProps> = ({
 
   return (
     <aside
-      className="consent-banner-shell"
+      className={inline?"consent-banner-shell inline":"consent-banner-shell"}
       role="dialog"
       aria-label="Cookie and Privacy Preferences"
       aria-live="polite"
@@ -35,7 +35,7 @@ export const ConsentBanner: React.FC<ConsentBannerProps> = ({
             <span style={{ fontSize: '1.15rem' }} aria-hidden="true">🍪</span>
             <strong>Privacy &amp; Cookie Settings {isEuVisitor ? '(EU / GDPR)' : ''}</strong>
           </div>
-          {onClose && initialConsent && (
+          {onClose && !inline && (
             <button
               type="button"
               className="btn btn-secondary btn-sm"

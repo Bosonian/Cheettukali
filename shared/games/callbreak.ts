@@ -1,3 +1,5 @@
+import {CALLBREAK_META} from './catalog.js';
+export {CALLBREAK_META};
 import {
   Card,
   Rank,
@@ -7,7 +9,7 @@ import {
   shuffleCards,
   sortHand,
 } from '../cards.js';
-import { ActionResult, CardGameCatalogEntry, CardGameDefinition, SeatMeta } from '../engine.js';
+import { ActionResult, CardGameDefinition, SeatMeta } from '../engine.js';
 
 export const CALLBREAK_RANK_ORDER: readonly Rank[] = [
   'A', 'K', 'Q', 'J', '10', '9', '8', '7', '6', '5', '4', '3', '2',
@@ -348,44 +350,7 @@ function computeCallbreakBotMove(state: CallbreakState, seat: number): Callbreak
   return null;
 }
 
-export const CALLBREAK_META: CardGameCatalogEntry = {
-  id: 'callbreak',
-  name: 'Callbreak (Lakdi)',
-  shortName: 'Callbreak',
-  tagline: 'India & Nepal’s #1 4-player Spades-trump trick bidding game',
-  description:
-    'Call 1 to 8 tricks with Spades (♠) always as Trump! Beat the highest card on the table whenever you can—make your call across 5 rounds to win.',
-  minPlayers: 4,
-  maxPlayers: 4,
-  exactPlayers: 4,
-  teamBased: false,
-  playable: true,
-  badge: 'Playable Now',
-  rules: [
-    {
-      title: 'Setup & Bidding (1–8 Tricks)',
-      bullets: [
-        '4 players (Free-for-all), 52-card deck (13 cards each, Ace highest).',
-        'Spades (♠) are ALWAYS Trump (Turup).',
-        'Before play, each player bids 1 to 8 tricks they expect to win.',
-      ],
-    },
-    {
-      title: 'Forced Beat & Trump Rules',
-      bullets: [
-        'You must follow the led suit AND play a higher card than the current winner if you can.',
-        'If void in the led suit, you must play a winning Spade (♠) if you hold one.',
-      ],
-    },
-    {
-      title: 'Scoring (5 Rounds)',
-      bullets: [
-        'Make your call: +Bid (plus +0.1 per extra overtrick).',
-        'Miss your call: −Bid penalty! Highest total after 5 rounds wins.',
-      ],
-    },
-  ],
-};
+
 
 export const callbreakGame: CardGameDefinition<
   CallbreakState,

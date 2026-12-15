@@ -1,5 +1,7 @@
+import {FIFTY_SIX_META} from './catalog.js';
+export {FIFTY_SIX_META};
 import { Card, Rank, Suit, SUITS, SUIT_SYMBOL, shuffleCards, sortHand } from '../cards.js';
-import { ActionResult, CardGameCatalogEntry, CardGameDefinition, SeatMeta } from '../engine.js';
+import { ActionResult, CardGameDefinition, SeatMeta } from '../engine.js';
 import {
   CARD_POINTS,
   CompletedTrick,
@@ -507,45 +509,7 @@ function computeFiftySixBotMove(state: FiftySixState, seat: number): FiftySixAct
   return null;
 }
 
-export const FIFTY_SIX_META: CardGameCatalogEntry = {
-  id: 'fifty-six',
-  name: '56 (Fifty-Six)',
-  shortName: '56',
-  tagline: '6-player double-deck Kerala 3v3 classic with hidden trump',
-  description:
-    'The high-stakes big brother of 28! Two 24-card decks (48 cards, 56 points), 3v3 alternating partnerships, bidding from 28 to 56, and first-played tiebreaks.',
-  minPlayers: 6,
-  maxPlayers: 6,
-  exactPlayers: 6,
-  teamBased: true,
-  playable: true,
-  badge: 'Playable Now',
-  rules: [
-    {
-      title: 'Double Deck & 3v3 Partnerships (56 Points)',
-      bullets: [
-        '48 cards total: TWO copies of J, 9, A, 10, K, Q in all 4 suits (8 cards per player).',
-        'Points: Jack = 3 • Nine = 2 • Ace = 1 • Ten = 1 • K, Q = 0 (14 pts per suit × 4 = 56 total).',
-        '6 players sit alternating around the mat: Team A (Seats 1, 3, 5) vs Team B (Seats 2, 4, 6).',
-      ],
-    },
-    {
-      title: 'Bidding (28 to 56) & Hidden Trump',
-      bullets: [
-        'All 8 cards are dealt before bidding begins (counter-clockwise).',
-        'Minimum opening bid is 28 (up to 56). The highest bidder hides 1 card face-down as തുറുപ്പ് (Trump).',
-        'Identical-Card Rule: If two identical cards (e.g. both J♠) are played in the same trick, the FIRST one played wins!',
-      ],
-    },
-    {
-      title: 'Stakes & Match Scoring',
-      bullets: [
-        'Bid 28–39 = 1 pt • 40–47 = 2 pts • 48–55 = 3 pts • Full 56 = 4 pts.',
-        'First partnership to reach the target match score (default 6) wins!',
-      ],
-    },
-  ],
-};
+
 
 export const fiftySixGame: CardGameDefinition<FiftySixState, FiftySixAction, FiftySixPlayerView> = {
   meta: FIFTY_SIX_META,

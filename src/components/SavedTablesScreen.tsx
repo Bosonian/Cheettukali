@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { GAME_CATALOG, getGameDefinition } from '../../shared/games/index.js';
+import { GAME_CATALOG, getMeta } from '../../shared/games/catalog.js';
 import { SavedTablePreview, SavedTableSettings } from '../../shared/protocol.js';
 import { RegionProfile } from '../../shared/regions.js';
 import { SavedTableAccess } from '../utils/savedTables.js';
@@ -25,7 +25,7 @@ interface Props {
 const playableGames = GAME_CATALOG.filter((game) => game.playable);
 
 function defaultSeatCount(gameId: string): number {
-  const game = getGameDefinition(gameId)?.meta;
+  const game = getMeta(gameId);
   return game?.exactPlayers ?? Math.min(4, game?.maxPlayers ?? 4);
 }
 
@@ -39,11 +39,11 @@ export function SavedTablesScreen({
   const [targetScore, setTargetScore] = useState(6);
   const [selectedSeat, setSelectedSeat] = useState<number | null>(null);
   const [recoveryKey, setRecoveryKey] = useState('');
-  const game = getGameDefinition(gameId)?.meta;
+  const game = getMeta(gameId);
   const min = game?.exactPlayers ?? game?.minPlayers ?? 4;
   const max = game?.exactPlayers ?? game?.maxPlayers ?? 4;
   const labels = regionProfile.gameLabels;
-  const previewGame = preview && getGameDefinition(preview.gameId)?.meta;
+  const previewGame = preview && getMeta(preview.gameId);
   const availableSeats = preview?.seats.filter((seat) => seat.available) ?? [];
   const seat = availableSeats.some((slot) => slot.seat === selectedSeat)
     ? selectedSeat
@@ -116,7 +116,7 @@ export function SavedTablesScreen({
                 <li key={table.id}>
                   <div>
                     <strong>{table.name}</strong>
-                    <div className="muted">{labels[table.gameId]?.name ?? getGameDefinition(table.gameId)?.meta.name}</div>
+                    <div className="muted">{labels[table.gameId]?.name ?? getMeta(table.gameId)?.name}</div>
                   </div>
                   <button type="button" className="btn btn-secondary" disabled={disabled} aria-label={`Open as host for ${table.name}`} onClick={() => onOpen(table.recoveryKey)}>
                     Open as host

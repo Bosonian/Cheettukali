@@ -1,7 +1,7 @@
 # Implementation checklist
 
 - [x] 0 Inventory, clean baseline, mobile measurement and two-browser smoke test
-- [ ] 1 Opt-in event pipeline and reports, safe reconnection, quieter discovery, crawlable lobby, favourites, accessibility and offline cache
+- [x] 1 Opt-in event pipeline and reports, safe reconnection, quieter discovery, crawlable lobby, favourites, accessibility and offline cache
 - [ ] 2 Reactions, private-by-default results and rematches
 - [ ] 3 Bluff then Ludo. Require deterministic tests, simulations, redaction and multi-browser runs
 - [ ] 4 Bilingual 28 lessons, reviewed UTC daily challenges and guide exercises

@@ -1,3 +1,5 @@
+import {DONKEY_META} from './catalog.js';
+export {DONKEY_META};
 import {
   Card,
   Rank,
@@ -8,7 +10,7 @@ import {
   shuffleCards,
   sortHand,
 } from '../cards.js';
-import { ActionResult, CardGameCatalogEntry, CardGameDefinition, SeatMeta } from '../engine.js';
+import { ActionResult, CardGameDefinition, SeatMeta } from '../engine.js';
 
 export const DONKEY_RANK_ORDER: readonly Rank[] = [
   'A', 'K', 'Q', 'J', '10', '9', '8', '7', '6', '5', '4', '3', '2',
@@ -349,43 +351,7 @@ function computeDonkeyBotMove(state: DonkeyState, seat: number): DonkeyAction | 
   return { type: 'play_card', cardId: isLastToPlay ? sorted[sorted.length - 1].id : sorted[0].id };
 }
 
-export const DONKEY_META: CardGameCatalogEntry = {
-  id: 'donkey',
-  name: 'Kazhutha (Donkey)',
-  shortName: 'Donkey',
-  tagline: 'Fast, chaotic 3–6 player Kerala classic — empty your hand & avoid being Kazhutha!',
-  description:
-    'Follow suit or hit the leader with an off-suit Vettu! Empty your hand to escape safe—the last cousin left holding cards becomes the Kazhutha (Donkey).',
-  minPlayers: 3,
-  maxPlayers: 6,
-  teamBased: false,
-  playable: true,
-  badge: 'Playable Now',
-  rules: [
-    {
-      title: 'Setup & First Move',
-      bullets: [
-        'Full 52-card deck dealt evenly to 3–6 players (Ace is highest: A > K > Q > J > 10 ... > 2).',
-        'Whoever holds the Ace of Spades (A♠) leads Trick 1 with A♠.',
-      ],
-    },
-    {
-      title: 'Follow Suit or Vettu (Cut!)',
-      bullets: [
-        'Players must follow the led suit if they hold any card of that suit.',
-        'If every active player follows suit, the trick is discarded out of play and the highest card leads next.',
-        'VETTU (Hit!): If you have NO cards of the led suit, play any card of another suit! The trick stops immediately, and whoever played the highest card of the led suit must PICK UP ALL CARDS on the table!',
-      ],
-    },
-    {
-      title: 'Escaping Safe & Becoming Kazhutha',
-      bullets: [
-        'As soon as your hand reaches 0 cards after a trick resolves, you are SAFE!',
-        'The last player left holding cards is crowned the Kazhutha (Donkey 🫏) for that round.',
-      ],
-    },
-  ],
-};
+
 
 export const donkeyGame: CardGameDefinition<DonkeyState, DonkeyAction, DonkeyPlayerView> = {
   meta: DONKEY_META,

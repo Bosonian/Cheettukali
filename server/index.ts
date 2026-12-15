@@ -94,6 +94,7 @@ const distDir = distCandidates.find((dir) => fs.existsSync(path.join(dir, 'index
 if (distDir) {
   app.use(
     express.static(distDir, {
+      extensions:['html'],
       setHeaders: (res, filePath) => {
         if (filePath.endsWith('sw.js') || filePath.endsWith('manifest.webmanifest')) {
           res.setHeader('Cache-Control', 'no-cache');
@@ -102,7 +103,7 @@ if (distDir) {
     })
   );
   app.get('*', (_req, res) => {
-    res.sendFile(path.join(distDir, 'index.html'));
+    res.status(404).sendFile(path.join(distDir, '404.html'));
   });
 }
 

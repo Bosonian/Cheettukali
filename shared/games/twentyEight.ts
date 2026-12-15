@@ -1,3 +1,5 @@
+import {TWENTY_EIGHT_META} from './catalog.js';
+export {TWENTY_EIGHT_META};
 import {
   Card,
   Rank,
@@ -9,7 +11,7 @@ import {
   shuffleCards,
   sortHand,
 } from '../cards.js';
-import { ActionResult, CardGameCatalogEntry, CardGameDefinition, SeatMeta } from '../engine.js';
+import { ActionResult, CardGameDefinition, SeatMeta } from '../engine.js';
 
 export const CARD_POINTS: Record<Rank, number> = {
   J: 3,
@@ -687,55 +689,7 @@ function computeBotMove(state: TwentyEightState, seat: number): TwentyEightActio
 // Game Catalog Metadata & Plugin Definition
 // ============================================================================
 
-export const TWENTY_EIGHT_META: CardGameCatalogEntry = {
-  id: 'twenty-eight',
-  name: '28 (Twenty-Eight)',
-  shortName: '28',
-  tagline: 'Classic 4-player partnership trick-taking with hidden trump',
-  description:
-    'Bid for the contract after seeing 4 cards, hide your trump suit face-down, and work with your partner across the table to capture enough points.',
-  minPlayers: 4,
-  maxPlayers: 4,
-  exactPlayers: 4,
-  teamBased: true,
-  playable: true,
-  badge: 'Playable Now',
-  rules: [
-    {
-      title: 'Card Ranks & Points (28 Total)',
-      bullets: [
-        '32-card deck: J, 9, A, 10, K, Q, 8, 7 of each suit (ranked highest to lowest).',
-        'Jack = 3 pts • Nine = 2 pts • Ace = 1 pt • Ten = 1 pt • K, Q, 8, 7 = 0 pts.',
-        '2 fixed partnerships sit opposite each other: South + North (Team A) vs East + West (Team B).',
-      ],
-    },
-    {
-      title: 'Two-Stage Deal & Bidding',
-      bullets: [
-        '4 cards are dealt to each player first. Turn order moves counter-clockwise.',
-        'Players bid between 14 and 28 (or Pass) on how many points their team can win.',
-        'The highest bidder secretly selects one of their 4 cards to place face-down as the Hidden Trump.',
-        'Then 4 more cards are dealt to everyone (8 cards total).',
-      ],
-    },
-    {
-      title: 'Hidden Trump & Trick Play',
-      bullets: [
-        'Players must follow the led suit if they can. Before trump is revealed, the bidder cannot lead their hidden trump suit unless holding only that suit.',
-        'When you have no cards of the led suit, you may either Discard (keeping trump hidden) or Reveal Trump.',
-        'Revealing trump flips the face-down card open and returns it to the bidder. The player who asked to reveal must play a trump card if they hold one.',
-        'Only trump cards played from the moment of reveal onward count as trumps.',
-      ],
-    },
-    {
-      title: 'Scoring',
-      bullets: [
-        'If the bidding team captures at least their bid, they win the round; otherwise the defenders win.',
-        'Stakes: 14–19 = 1 pt • 20–23 = 2 pts • 24–28 = 3 pts. First team to 6 match points wins!',
-      ],
-    },
-  ],
-};
+
 
 export const twentyEightGame: CardGameDefinition<
   TwentyEightState,

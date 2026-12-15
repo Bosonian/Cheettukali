@@ -1,0 +1,7 @@
+# Room protocol
+
+shared/protocol.ts defines JSON frames. useWifiClient negotiates capabilities, joins via code or saved invite, and retains a device token and temporary room pointer. A seat is bound to the current socket. Both backends now require the original token to reconnect during a game. A nickname cannot restore a seat. A newer tab supersedes the earlier one. Losing the device without a saved host key requires waiting for the lobby. A room code is a temporary invitation, never a saved-table key.
+
+Only hosts start matches. Empty seats fill with bots. Each server applies actions, runs timers and serializes getPlayerView separately per recipient. Clients echo the revision to reject stale double taps. Legacy clients lack this protection. action_accepted records validation, game_state carries authoritative match time. Room snapshots omit the token map.
+
+GameHub stores rooms on broadcast, restores disconnected seats at construction and schedules cleanup for idle offline rooms. Storage failure at startup must fail closed. Active WebSockets use accept(), not hibernation. Further work includes surfacing failed writes, version negotiation, global abuse limits and verified recovery during edge outages. LAN uses process memory only. Saved Tables use a random guest capability and separate hashed recovery key. Only the owner can rotate or delete. A forwarded invite grants admission until revoked. Never log payloads.

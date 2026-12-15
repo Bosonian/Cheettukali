@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { getGameDefinition } from '../../shared/games/index.js';
+import { getMeta } from '../../shared/games/catalog.js';
 import { RoomSeatSlot, RoomSnapshot } from '../../shared/protocol.js';
 import { RegionProfile } from '../../shared/regions.js';
 import { trackEvent } from '../utils/analytics.js';
@@ -61,8 +61,7 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
   savedControls,
 }) => {
   const [swapSourceSeat, setSwapSourceSeat] = useState<number | null>(null);
-  const game = getGameDefinition(room.gameId);
-  const meta = game?.meta;
+  const meta=getMeta(room.gameId);
   const isHost = playerId !== null && room.hostPlayerId === playerId;
   const humanCount = room.seats.filter((s) => s.occupantType === 'human').length;
   const emptyCount = room.seats.filter((s) => s.occupantType === 'empty').length;

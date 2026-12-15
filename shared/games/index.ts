@@ -1,40 +1,35 @@
-import { CardGameCatalogEntry, CardGameDefinition } from '../engine.js';
+import { CardGameDefinition } from '../engine.js';
 import {
-  CALLBREAK_META,
   CallbreakAction,
   CallbreakPlayerView,
   CallbreakState,
   callbreakGame,
 } from './callbreak.js';
 import {
-  DONKEY_META,
   DonkeyAction,
   DonkeyPlayerView,
   DonkeyState,
   donkeyGame,
 } from './donkey.js';
 import {
-  FIFTY_SIX_META,
   FiftySixAction,
   FiftySixPlayerView,
   FiftySixState,
   fiftySixGame,
 } from './fiftySix.js';
 import {
-  RUMMY_META,
   RummyAction,
   RummyPlayerView,
   RummyState,
   rummyGame,
 } from './rummy.js';
 import {
-  TWENTY_EIGHT_META,
   TwentyEightAction,
   TwentyEightPlayerView,
   TwentyEightState,
   twentyEightGame,
 } from './twentyEight.js';
-import { TWENTY_NINE_META, twentyNineGame } from './twentyNine.js';
+import { twentyNineGame } from './twentyNine.js';
 
 export type AnyGameState =
   | TwentyEightState
@@ -68,17 +63,9 @@ export const GAME_REGISTRY: Record<
   'fifty-six': fiftySixGame,
 };
 
-export const GAME_CATALOG: CardGameCatalogEntry[] = [
-  TWENTY_EIGHT_META,
-  RUMMY_META,
-  TWENTY_NINE_META,
-  DONKEY_META,
-  CALLBREAK_META,
-  FIFTY_SIX_META,
-];
-
+export {GAME_CATALOG} from './catalog.js';
 export function getGameDefinition(
   gameId: string
 ): CardGameDefinition<AnyGameState, AnyGameAction, AnyPlayerView> | null {
-  return GAME_REGISTRY[gameId] ?? null;
+  return Object.hasOwn(GAME_REGISTRY,gameId)?GAME_REGISTRY[gameId]:null;
 }
