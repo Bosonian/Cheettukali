@@ -1,4 +1,4 @@
-import {ResultContext} from './components/ResultShare.js';
+import { ResultContext } from './components/ResultShare.js';
 import React, { useCallback, useEffect, useState } from 'react';
 import { AnyGameAction, AnyPlayerView } from '../shared/games/index.js';
 import { RegionLocale } from '../shared/regions.js';
@@ -16,15 +16,33 @@ import { landing, setLanguage, syncAnalytics, trackEvent } from './utils/analyti
 import { CookieConsent, getSavedConsent, isEuConsentCountry, saveConsent } from './utils/consent.js';
 import { useMatchEvents } from './hooks/useMatchEvents.js';
 
-const SocialTable=React.lazy(async()=>({default:(await import('./components/SocialTable.js')).SocialTable}));
-const TwentyEightTable=React.lazy(async()=>({default:(await import('./components/TwentyEightTable.js')).TwentyEightTable}));
-const CallbreakTable=React.lazy(async()=>({default:(await import('./components/CallbreakTable.js')).CallbreakTable}));
-const FiftySixTable=React.lazy(async()=>({default:(await import('./components/FiftySixTable.js')).FiftySixTable}));
-const DonkeyTable=React.lazy(async()=>({default:(await import('./components/DonkeyTable.js')).DonkeyTable}));
-const RummyTable=React.lazy(async()=>({default:(await import('./components/RummyTable.js')).RummyTable}));
-const LobbyScreen=React.lazy(async()=>({default:(await import('./components/LobbyScreen.js')).LobbyScreen}));
-const SavedTablesScreen=React.lazy(async()=>({default:(await import('./components/SavedTablesScreen.js')).SavedTablesScreen}));
-const RulesModal=React.lazy(async()=>({default:(await import('./components/RulesModal.js')).RulesModal}));
+const SocialTable = React.lazy(async () => ({
+  default: (await import('./components/SocialTable.js')).SocialTable,
+}));
+const TwentyEightTable = React.lazy(async () => ({
+  default: (await import('./components/TwentyEightTable.js')).TwentyEightTable,
+}));
+const CallbreakTable = React.lazy(async () => ({
+  default: (await import('./components/CallbreakTable.js')).CallbreakTable,
+}));
+const FiftySixTable = React.lazy(async () => ({
+  default: (await import('./components/FiftySixTable.js')).FiftySixTable,
+}));
+const DonkeyTable = React.lazy(async () => ({
+  default: (await import('./components/DonkeyTable.js')).DonkeyTable,
+}));
+const RummyTable = React.lazy(async () => ({
+  default: (await import('./components/RummyTable.js')).RummyTable,
+}));
+const LobbyScreen = React.lazy(async () => ({
+  default: (await import('./components/LobbyScreen.js')).LobbyScreen,
+}));
+const SavedTablesScreen = React.lazy(async () => ({
+  default: (await import('./components/SavedTablesScreen.js')).SavedTablesScreen,
+}));
+const RulesModal = React.lazy(async () => ({
+  default: (await import('./components/RulesModal.js')).RulesModal,
+}));
 
 const NAME_STORAGE_KEY = 'cardtable_player_name';
 
@@ -34,7 +52,9 @@ function getInitialParamsFromUrl(): { roomCode: string; gameId: string | null } 
     const roomCode = (params.get('room') ?? '').trim().toUpperCase().slice(0, 6);
     const rawGame = (params.get('game') ?? '').trim().toLowerCase();
     const gameMap: Record<string, string> = {
-      bluff:'bluff',ludo:'ludo','quick-ludo':'quick-ludo',
+      bluff: 'bluff',
+      ludo: 'ludo',
+      'quick-ludo': 'quick-ludo',
       '28': 'twenty-eight',
       'twenty-eight': 'twenty-eight',
       rummy: 'rummy',
@@ -50,7 +70,7 @@ function getInitialParamsFromUrl(): { roomCode: string; gameId: string | null } 
       '56': 'fifty-six',
       'fifty-six': 'fifty-six',
     };
-    return { roomCode, gameId: Object.hasOwn(gameMap,rawGame)?gameMap[rawGame]:null };
+    return { roomCode, gameId: Object.hasOwn(gameMap, rawGame) ? gameMap[rawGame] : null };
   } catch {
     return { roomCode: '', gameId: null };
   }
@@ -90,8 +110,8 @@ export const App: React.FC = () => {
   useEffect(() => {
     syncAnalytics();
     landing(initialParams.roomCode, Boolean(window.__TURUP_TABLE_INVITE__));
-    window.addEventListener('storage',syncAnalytics);
-    return () => window.removeEventListener('storage',syncAnalytics);
+    window.addEventListener('storage', syncAnalytics);
+    return () => window.removeEventListener('storage', syncAnalytics);
   }, [initialParams]);
 
   const handleSaveConsent = useCallback(
@@ -99,11 +119,11 @@ export const App: React.FC = () => {
       const saved = saveConsent(analytics, ads);
       setConsent(saved);
       syncAnalytics();
-      if(analytics)landing(initialParams.roomCode,Boolean(window.__TURUP_TABLE_INVITE__));
+      if (analytics) landing(initialParams.roomCode, Boolean(window.__TURUP_TABLE_INVITE__));
       setShowConsentModal(false);
       showToast(analytics || ads ? 'Privacy preferences saved.' : 'Essential cookies only.');
     },
-    [showToast]
+    [showToast],
   );
 
   useEffect(() => {
@@ -124,7 +144,7 @@ export const App: React.FC = () => {
       region.setLocale(next);
       trackEvent('language_changed', { selected_language: next });
     },
-    [region]
+    [region],
   );
 
   const handleNameChange = (next: string) => {
@@ -137,7 +157,7 @@ export const App: React.FC = () => {
   };
 
   const offline = useOfflineMatch(showToast);
-  const wifi = useWifiClient(showToast, offline.active,region.locale);
+  const wifi = useWifiClient(showToast, offline.active, region.locale);
 
   const activeScreen: 'home' | 'lobby' | 'table' =
     offline.active && offline.view
@@ -155,21 +175,15 @@ export const App: React.FC = () => {
         ? wifi.gameView.gameId
         : wifi.room?.gameId;
 
-  const compactGameId = activeScreen === 'table' && activeGameId !== 'twenty-eight'
-    ? activeGameId
-    : undefined;
+  const compactGameId =
+    activeScreen === 'table' && activeGameId !== 'twenty-eight' ? activeGameId : undefined;
   const tableOrientation = useTableOrientation(
     compactGameId,
     fullscreen.canNativeFullscreen,
     fullscreen.isStandalone,
   );
 
-  const activeMode =
-    offline.active && offline.mode
-      ? offline.mode
-      : wifi.room
-        ? 'multiplayer'
-        : undefined;
+  const activeMode = offline.active && offline.mode ? offline.mode : wifi.room ? 'multiplayer' : undefined;
 
   const activeView: AnyPlayerView | null =
     offline.active && offline.view
@@ -178,7 +192,14 @@ export const App: React.FC = () => {
         ? wifi.gameView
         : null;
 
-  const match = useMatchEvents(activeView, activeMode, wifi.room, wifi.playerId, offline.active ? offline.startedAt : wifi.startedAt, offline.active?undefined:wifi.finishedAt);
+  const match = useMatchEvents(
+    activeView,
+    activeMode,
+    wifi.room,
+    wifi.playerId,
+    offline.active ? offline.startedAt : wifi.startedAt,
+    offline.active ? undefined : wifi.finishedAt,
+  );
 
   const handleCopyLink = async (url: string) => {
     trackEvent('invitation_share_clicked', {
@@ -187,7 +208,7 @@ export const App: React.FC = () => {
     });
     try {
       await navigator.clipboard.writeText(url);
-      trackEvent('invitation_share_completed', {game_type:wifi.room?.gameId,invitation_source:'copy'});
+      trackEvent('invitation_share_completed', { game_type: wifi.room?.gameId, invitation_source: 'copy' });
       showToast('Join link copied!');
     } catch {
       showToast('Share the URL shown above with your friends.');
@@ -222,10 +243,12 @@ export const App: React.FC = () => {
       onSendEmote?: (emote: string) => void;
       onReturnToLobby?: () => void;
       onLeave: () => void;
-    }
+    },
   ) => {
-    if(view.gameId==='bluff'||'positions' in view){
-      return <SocialTable view={view} {...props} locale={region.locale} rules={()=>openRules(view.gameId)}/>;
+    if (view.gameId === 'bluff' || 'positions' in view) {
+      return (
+        <SocialTable view={view} {...props} locale={region.locale} rules={() => openRules(view.gameId)} />
+      );
     }
     if (view.gameId === 'rummy') {
       return (
@@ -347,145 +370,161 @@ export const App: React.FC = () => {
           )}
         </div>
       )}
-      <ResultContext.Provider value={{finishedAt:offline.active?undefined:wifi.finishedAt,start:offline.active?offline.startedAt:wifi.startedAt,link:offline.active?undefined:wifi.joinUrl,locale:region.locale}}>
-      <React.Suspense fallback={<p role="status">Opening table…</p>}>
-      {offline.active && offline.view ? (
-        <>
-          {renderActiveGameTable(offline.view, {
-            onAction: offline.dispatchAction,
-            onLeave: () => { match.leave(); offline.exitOfflineGame(); },
-          })}
-          {offline.mode === 'pass_and_play' && offline.privacyShieldName && (
-            <div className="privacy-curtain">
-              <div className="panel stack" style={{ maxWidth: 380, width: '100%', alignItems: 'center' }}>
-                <div style={{ fontSize: '2.2rem' }}>🃏</div>
-                <h2 style={{ margin: 0 }}>Pass Device to {offline.privacyShieldName}</h2>
-                <p className="muted" style={{ margin: 0 }}>
-                  Cards are hidden so other players can&apos;t peek.
-                </p>
-                <button
-                  type="button"
-                  className="btn btn-primary"
-                  style={{ width: '100%' }}
-                  onClick={offline.revealPassAndPlaySeat}
-                >
-                  I&apos;m {offline.privacyShieldName} — Show My Turn
-                </button>
-              </div>
-            </div>
+      <ResultContext.Provider
+        value={{
+          finishedAt: offline.active ? undefined : wifi.finishedAt,
+          start: offline.active ? offline.startedAt : wifi.startedAt,
+          link: offline.active ? undefined : wifi.joinUrl,
+          locale: region.locale,
+        }}
+      >
+        <React.Suspense fallback={<p role="status">Opening table…</p>}>
+          {offline.active && offline.view ? (
+            <>
+              {renderActiveGameTable(offline.view, {
+                onAction: offline.dispatchAction,
+                onLeave: () => {
+                  match.leave();
+                  offline.exitOfflineGame();
+                },
+              })}
+              {offline.mode === 'pass_and_play' && offline.privacyShieldName && (
+                <div className="privacy-curtain">
+                  <div className="panel stack" style={{ maxWidth: 380, width: '100%', alignItems: 'center' }}>
+                    <div style={{ fontSize: '2.2rem' }}>🃏</div>
+                    <h2 style={{ margin: 0 }}>Pass Device to {offline.privacyShieldName}</h2>
+                    <p className="muted" style={{ margin: 0 }}>
+                      Cards are hidden so other players can&apos;t peek.
+                    </p>
+                    <button
+                      type="button"
+                      className="btn btn-primary"
+                      style={{ width: '100%' }}
+                      onClick={offline.revealPassAndPlaySeat}
+                    >
+                      I&apos;m {offline.privacyShieldName} — Show My Turn
+                    </button>
+                  </div>
+                </div>
+              )}
+            </>
+          ) : wifi.room && wifi.room.status === 'playing' && wifi.gameView ? (
+            renderActiveGameTable(wifi.gameView, {
+              roomCode: wifi.room.roomCode,
+              joinUrl: wifi.joinUrl,
+              savedTableName: wifi.room.savedTable?.name,
+              isHost: wifi.playerId !== null && wifi.room.hostPlayerId === wifi.playerId,
+              emotesBySeat: wifi.emotesBySeat,
+              onAction: wifi.sendAction,
+              onSendEmote: wifi.sendEmote,
+              onReturnToLobby: () => {
+                match.leave();
+                wifi.returnToLobby();
+              },
+              onLeave: () => {
+                match.leave();
+                wifi.leaveRoom();
+              },
+            })
+          ) : wifi.room ? (
+            <LobbyScreen
+              room={wifi.room}
+              regionProfile={region.profile}
+              playerId={wifi.playerId}
+              mySeat={wifi.mySeat}
+              joinUrl={wifi.joinUrl}
+              qrSvg={wifi.qrSvg}
+              isFullscreen={fullscreen.isFullscreen}
+              onToggleFullscreen={handleToggleFullscreen}
+              onClaimSeat={wifi.claimSeat}
+              onSwapSeats={wifi.swapSeats}
+              onShuffleTeams={wifi.shuffleTeams}
+              onToggleBot={wifi.toggleBot}
+              onUpdateSettings={wifi.updateSettings}
+              onStartGame={() => {
+                wifi.startGame();
+              }}
+              onLeaveRoom={wifi.leaveRoom}
+              onShowRules={() => openRules(wifi.room?.gameId ?? 'twenty-eight')}
+              onCopyLink={handleCopyLink}
+              savedControls={
+                savedTableOwner &&
+                wifi.room.savedTable?.id === savedTableOwner.id &&
+                wifi.playerId === wifi.room.hostPlayerId && (
+                  <SavedTableControls
+                    tableId={savedTableOwner.id}
+                    key={savedTableOwner.id}
+                    lineups={savedTableOwner.lineups}
+                    activeLineupId={savedTableOwner.activeLineupId}
+                    seats={wifi.room.seats}
+                    recoveryKey={savedTableAccess?.recoveryKey}
+                    busy={!wifi.wsConnected || wifi.savedTableBusy}
+                    error={wifi.savedTableError}
+                    onManage={wifi.manageSavedTable}
+                  />
+                )
+              }
+            />
+          ) : showSavedTables || wifi.pendingTableInvite ? (
+            <SavedTablesScreen
+              tables={wifi.savedTables}
+              isInvite={Boolean(wifi.pendingTableInvite)}
+              supported={wifi.networkInfo ? wifi.networkInfo.savedTables === true : null}
+              preview={wifi.savedTablePreview}
+              connected={wifi.wsConnected}
+              busy={wifi.savedTableBusy}
+              error={wifi.savedTableError}
+              playerName={playerName}
+              regionProfile={region.profile}
+              onChangeName={handleNameChange}
+              onCreate={(settings) => wifi.createSavedTable(settings, effectiveName)}
+              onOpen={(key) => wifi.openSavedTable(key, effectiveName)}
+              onJoin={(seat) => wifi.joinSavedTable(effectiveName, seat)}
+              onRefresh={wifi.refreshSavedTable}
+              onBack={() => {
+                setShowSavedTables(false);
+                wifi.clearSavedTableInvite();
+              }}
+            />
+          ) : (
+            <HomeScreen
+              wsConnected={wifi.wsConnected}
+              networkInfo={wifi.networkInfo}
+              openRooms={wifi.openRooms}
+              playerName={playerName}
+              initialRoomCode={initialParams.roomCode}
+              initialGameId={initialParams.gameId}
+              rejoinRoomCode={wifi.rejoinRoomCode}
+              regionProfile={region.profile}
+              detectedRegion={region.detectedRegion}
+              isFullscreen={fullscreen.isFullscreen}
+              isStandalone={pwa.isStandalone}
+              onToggleFullscreen={handleToggleFullscreen}
+              onChangeLocale={handleLocaleChange}
+              onInstallApp={() => void pwa.triggerInstall()}
+              onOpenCookieSettings={() => setShowConsentModal(true)}
+              onChangePlayerName={handleNameChange}
+              onCreateWifiRoom={(gameId) => {
+                wifi.createRoom(effectiveName, gameId);
+              }}
+              onJoinWifiRoom={(code) => {
+                wifi.joinRoom(code, effectiveName);
+              }}
+              onDismissRejoin={wifi.dismissRejoinRoom}
+              onStartSolo={(gameId, options) => {
+                offline.startOfflineGame(gameId, 'solo', [effectiveName], options);
+              }}
+              onStartPassAndPlay={(gameId, names, options) => {
+                offline.startOfflineGame(gameId, 'pass_and_play', names, options);
+              }}
+              onShowRules={(gameId) => openRules(gameId)}
+              onRefreshRooms={wifi.refreshDiscovery}
+              onSavedTables={wifi.networkInfo?.savedTables ? () => setShowSavedTables(true) : undefined}
+            />
           )}
-        </>
-      ) : wifi.room && wifi.room.status === 'playing' && wifi.gameView ? (
-        renderActiveGameTable(wifi.gameView, {
-          roomCode: wifi.room.roomCode,
-          joinUrl: wifi.joinUrl,
-          savedTableName: wifi.room.savedTable?.name,
-          isHost: wifi.playerId !== null && wifi.room.hostPlayerId === wifi.playerId,
-          emotesBySeat: wifi.emotesBySeat,
-          onAction: wifi.sendAction,
-          onSendEmote: wifi.sendEmote,
-          onReturnToLobby: () => { match.leave(); wifi.returnToLobby(); },
-          onLeave: () => { match.leave(); wifi.leaveRoom(); },
-        })
-      ) : wifi.room ? (
-        <LobbyScreen
-          room={wifi.room}
-          regionProfile={region.profile}
-          playerId={wifi.playerId}
-          mySeat={wifi.mySeat}
-          joinUrl={wifi.joinUrl}
-          qrSvg={wifi.qrSvg}
-          isFullscreen={fullscreen.isFullscreen}
-          onToggleFullscreen={handleToggleFullscreen}
-          onClaimSeat={wifi.claimSeat}
-          onSwapSeats={wifi.swapSeats}
-          onShuffleTeams={wifi.shuffleTeams}
-          onToggleBot={wifi.toggleBot}
-          onUpdateSettings={wifi.updateSettings}
-          onStartGame={() => {
-            wifi.startGame();
-          }}
-          onLeaveRoom={wifi.leaveRoom}
-          onShowRules={() => openRules(wifi.room?.gameId ?? 'twenty-eight')}
-          onCopyLink={handleCopyLink}
-          savedControls={savedTableOwner && wifi.room.savedTable?.id === savedTableOwner.id
-            && wifi.playerId === wifi.room.hostPlayerId && (
-              <SavedTableControls
-                tableId={savedTableOwner.id}
-                key={savedTableOwner.id}
-                lineups={savedTableOwner.lineups}
-                activeLineupId={savedTableOwner.activeLineupId}
-                seats={wifi.room.seats}
-                recoveryKey={savedTableAccess?.recoveryKey}
-                busy={!wifi.wsConnected || wifi.savedTableBusy}
-                error={wifi.savedTableError}
-                onManage={wifi.manageSavedTable}
-              />
-            )}
-        />
-      ) : showSavedTables || wifi.pendingTableInvite ? (
-        <SavedTablesScreen
-          tables={wifi.savedTables}
-          isInvite={Boolean(wifi.pendingTableInvite)}
-          supported={wifi.networkInfo ? wifi.networkInfo.savedTables === true : null}
-          preview={wifi.savedTablePreview}
-          connected={wifi.wsConnected}
-          busy={wifi.savedTableBusy}
-          error={wifi.savedTableError}
-          playerName={playerName}
-          regionProfile={region.profile}
-          onChangeName={handleNameChange}
-          onCreate={(settings) => wifi.createSavedTable(settings, effectiveName)}
-          onOpen={(key) => wifi.openSavedTable(key, effectiveName)}
-          onJoin={(seat) => wifi.joinSavedTable(effectiveName, seat)}
-          onRefresh={wifi.refreshSavedTable}
-          onBack={() => {
-            setShowSavedTables(false);
-            wifi.clearSavedTableInvite();
-          }}
-        />
-      ) : (
-        <HomeScreen
-          wsConnected={wifi.wsConnected}
-          networkInfo={wifi.networkInfo}
-          openRooms={wifi.openRooms}
-          playerName={playerName}
-          initialRoomCode={initialParams.roomCode}
-          initialGameId={initialParams.gameId}
-          rejoinRoomCode={wifi.rejoinRoomCode}
-          regionProfile={region.profile}
-          detectedRegion={region.detectedRegion}
-          isFullscreen={fullscreen.isFullscreen}
-          isStandalone={pwa.isStandalone}
-          onToggleFullscreen={handleToggleFullscreen}
-          onChangeLocale={handleLocaleChange}
-          onInstallApp={() => void pwa.triggerInstall()}
-          onOpenCookieSettings={() => setShowConsentModal(true)}
-          onChangePlayerName={handleNameChange}
-          onCreateWifiRoom={(gameId) => {
-            wifi.createRoom(effectiveName, gameId);
-          }}
-          onJoinWifiRoom={(code) => {
-            wifi.joinRoom(code, effectiveName);
-          }}
-          onDismissRejoin={wifi.dismissRejoinRoom}
-          onStartSolo={(gameId,options) => {
-            offline.startOfflineGame(gameId, 'solo', [effectiveName],options);
-          }}
-          onStartPassAndPlay={(gameId, names,options) => {
-            offline.startOfflineGame(gameId, 'pass_and_play', names,options);
-          }}
-          onShowRules={(gameId) => openRules(gameId)}
-          onRefreshRooms={wifi.refreshDiscovery}
-          onSavedTables={wifi.networkInfo?.savedTables ? () => setShowSavedTables(true) : undefined}
-        />
-      )}
 
-      {rulesGameId && (
-        <RulesModal initialGameId={rulesGameId} onClose={() => setRulesGameId(null)} />
-      )}
-
-      </React.Suspense>
+          {rulesGameId && <RulesModal initialGameId={rulesGameId} onClose={() => setRulesGameId(null)} />}
+        </React.Suspense>
       </ResultContext.Provider>
       {pwa.showGuideModal && (
         <InstallAppModal
@@ -498,17 +537,19 @@ export const App: React.FC = () => {
         />
       )}
 
-      {shouldShowConsentBanner && !isInTable && (showConsentModal || (activeScreen==="home" && !showSavedTables && !wifi.pendingTableInvite)) && (
-        <ConsentBanner
-          inline={!showConsentModal}
-          isEuVisitor={isEuVisitor}
-          initialConsent={consent}
-          onAcceptAll={() => handleSaveConsent(true, false)}
-          onEssentialOnly={() => handleSaveConsent(false, false)}
-          onSaveCustom={(a, ad) => handleSaveConsent(a, ad)}
-          onClose={() => setShowConsentModal(false)}
-        />
-      )}
+      {shouldShowConsentBanner &&
+        !isInTable &&
+        (showConsentModal || (activeScreen === 'home' && !showSavedTables && !wifi.pendingTableInvite)) && (
+          <ConsentBanner
+            inline={!showConsentModal}
+            isEuVisitor={isEuVisitor}
+            initialConsent={consent}
+            onAcceptAll={() => handleSaveConsent(true, false)}
+            onEssentialOnly={() => handleSaveConsent(false, false)}
+            onSaveCustom={(a, ad) => handleSaveConsent(a, ad)}
+            onClose={() => setShowConsentModal(false)}
+          />
+        )}
 
       {toast && (
         <div className={`toast ${toast.isError ? 'error' : ''}`} role="status">

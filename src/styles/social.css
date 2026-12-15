@@ -1,30 +1,208 @@
-.social-table {width:100%;margin:auto;max-width:950px;overflow:auto;min-height:0;padding:8px 12px 18px;text-align:center}
-.social-table header,.claims,.social-seats,.pile,.bluff-hand {display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px}
-.social-table header {justify-content:space-between}
-.social-table header strong {color:#ffd980;font: bold 1.35rem Georgia}
-.social-table header button,.claims button,.claims select {min-height:44px;min-width:44px}
-.social-table header>button {color:#fff3d4;font-weight:650}
-.social-seats {margin:8px 0 15px}
-.social-seats span {position:relative;background:#fffae9;color:#102e27;padding:5px 8px;border-radius:8px;overflow-wrap:anywhere;font-size:.86rem}
-.social-seats .turn {box-shadow:0 0 0 3px #efa842}
-.social-seats em {position:absolute;background:#fff0bf;inset:0;min-width:100%;width:max-content;z-index:2;border-radius:8px;padding:5px}
-.social-end {max-width:390px;margin:5vh auto;animation:openTable .45s}
-.bluff-hand {margin:22px auto 0;max-width:690px}
-.bluff-hand .pcard {flex:none}
-.pile {min-height:105px;animation:openTable .24s}
-.claims select,.house select,.local-options select {background:#fff7e2;color:#132e27;border-radius:8px;padding:5px}
-.race {display:flex;align-items:center;flex-direction:column;justify-content:center;gap:14px}
-.board {position:relative;width:min(100%,56dvh,520px);aspect-ratio:1;background:#fdf0cd;border-radius:5%;border:5px solid #e4c589;box-shadow:0 12px 40px #001c1977;container-type:inline-size}
-.board :is(.yard,.square,.board-heart,.piece,.destination){position:absolute;display:grid;place-items:center;transform:translate(-50%,-50%);line-height:1;font-style:normal}
-.yard {width:37%;height:37%;border-radius:11%;font-size:10cqw;color:#fffae8cc;box-shadow:inset 0 0 0 1.7cqw #ffffff33}
-.square {width:6.3%;height:6.3%;border:1px solid #cabf9e;background:#fffdf6;border-radius:16%;font-size:4cqw}
-.board-heart {left:50%;top:50%;font-size:6cqw;color:#945013}
-.board .piece {width:5.8%;height:5.8%;padding:0;border-radius:50%;font-size:3cqw;color:white;opacity:1;border:1px solid white;box-shadow:0 2px 2px #19140f88,inset 0 2px 1px #ffffff50;transition:top .32s,left .32s}
-.board .piece.movable {box-shadow:0 0 0 .55cqw #19332b,0 0 0 1.2cqw #ffd148;cursor:pointer;z-index:4}
-.destination {height:7%;width:7%;border-radius:50%;border:3px dashed #233735;z-index:3;pointer-events:none}
-.dice-panel p {margin:6px 0;min-height:1.4em}
-.die {background:#fff7e3;font-size:44px;border-radius:10px;color:#114238;line-height:1;width:50px;height:50px;animation:tumble .35s}
-.capture {animation:openTable .3s;color:#ffdc8a}
-@keyframes tumble {from{transform:rotate(-120deg) scale(.8)}}
-@keyframes openTable {from{transform:translateY(-8px);opacity:.2}}
-@media(orientation:landscape) and (max-height:650px){.race {flex-direction:row}.board {width: min(60vw,70dvh);flex:none}.dice-panel {max-width:36vw}.social-seats {margin:4px 0 9px}}
+.social-table {
+  width: 100%;
+  margin: auto;
+  max-width: 950px;
+  overflow: auto;
+  min-height: 0;
+  padding: 8px 12px 18px;
+  text-align: center;
+}
+.social-table header,
+.claims,
+.social-seats,
+.pile,
+.bluff-hand {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.social-table header {
+  justify-content: space-between;
+}
+.social-table header strong {
+  color: #ffd980;
+  font: bold 1.35rem Georgia;
+}
+.social-table header button,
+.claims button,
+.claims select {
+  min-height: 44px;
+  min-width: 44px;
+}
+.social-table header > button {
+  color: #fff3d4;
+  font-weight: 650;
+}
+.social-seats {
+  margin: 8px 0 15px;
+}
+.social-seats span {
+  position: relative;
+  background: #fffae9;
+  color: #102e27;
+  padding: 5px 8px;
+  border-radius: 8px;
+  overflow-wrap: anywhere;
+  font-size: 0.86rem;
+}
+.social-seats .turn {
+  box-shadow: 0 0 0 3px #efa842;
+}
+.social-seats em {
+  position: absolute;
+  background: #fff0bf;
+  inset: 0;
+  min-width: 100%;
+  width: max-content;
+  z-index: 2;
+  border-radius: 8px;
+  padding: 5px;
+}
+.social-end {
+  max-width: 390px;
+  margin: 5vh auto;
+  animation: openTable 0.45s;
+}
+.bluff-hand {
+  margin: 22px auto 0;
+  max-width: 690px;
+}
+.bluff-hand .pcard {
+  flex: none;
+}
+.pile {
+  min-height: 105px;
+  animation: openTable 0.24s;
+}
+.claims select,
+.house select,
+.local-options select {
+  background: #fff7e2;
+  color: #132e27;
+  border-radius: 8px;
+  padding: 5px;
+}
+.race {
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  justify-content: center;
+  gap: 14px;
+}
+.board {
+  position: relative;
+  width: min(100%, 56dvh, 520px);
+  aspect-ratio: 1;
+  background: #fdf0cd;
+  border-radius: 5%;
+  border: 5px solid #e4c589;
+  box-shadow: 0 12px 40px #001c1977;
+  container-type: inline-size;
+}
+.board :is(.yard, .square, .board-heart, .piece, .destination) {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  transform: translate(-50%, -50%);
+  line-height: 1;
+  font-style: normal;
+}
+.yard {
+  width: 37%;
+  height: 37%;
+  border-radius: 11%;
+  font-size: 10cqw;
+  color: #fffae8cc;
+  box-shadow: inset 0 0 0 1.7cqw #ffffff33;
+}
+.square {
+  width: 6.3%;
+  height: 6.3%;
+  border: 1px solid #cabf9e;
+  background: #fffdf6;
+  border-radius: 16%;
+  font-size: 4cqw;
+}
+.board-heart {
+  left: 50%;
+  top: 50%;
+  font-size: 6cqw;
+  color: #945013;
+}
+.board .piece {
+  width: 5.8%;
+  height: 5.8%;
+  padding: 0;
+  border-radius: 50%;
+  font-size: 3cqw;
+  color: white;
+  opacity: 1;
+  border: 1px solid white;
+  box-shadow:
+    0 2px 2px #19140f88,
+    inset 0 2px 1px #ffffff50;
+  transition:
+    top 0.32s,
+    left 0.32s;
+}
+.board .piece.movable {
+  box-shadow:
+    0 0 0 0.55cqw #19332b,
+    0 0 0 1.2cqw #ffd148;
+  cursor: pointer;
+  z-index: 4;
+}
+.destination {
+  height: 7%;
+  width: 7%;
+  border-radius: 50%;
+  border: 3px dashed #233735;
+  z-index: 3;
+  pointer-events: none;
+}
+.dice-panel p {
+  margin: 6px 0;
+  min-height: 1.4em;
+}
+.die {
+  background: #fff7e3;
+  font-size: 44px;
+  border-radius: 10px;
+  color: #114238;
+  line-height: 1;
+  width: 50px;
+  height: 50px;
+  animation: tumble 0.35s;
+}
+.capture {
+  animation: openTable 0.3s;
+  color: #ffdc8a;
+}
+@keyframes tumble {
+  from {
+    transform: rotate(-120deg) scale(0.8);
+  }
+}
+@keyframes openTable {
+  from {
+    transform: translateY(-8px);
+    opacity: 0.2;
+  }
+}
+@media (orientation: landscape) and (max-height: 650px) {
+  .race {
+    flex-direction: row;
+  }
+  .board {
+    width: min(60vw, 70dvh);
+    flex: none;
+  }
+  .dice-panel {
+    max-width: 36vw;
+  }
+  .social-seats {
+    margin: 4px 0 9px;
+  }
+}

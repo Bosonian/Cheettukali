@@ -1,15 +1,20 @@
-import {GameSettingsPanel} from './GameSettingsPanel.js';
+import { GameSettingsPanel } from './GameSettingsPanel.js';
 import React, { useState } from 'react';
-import { GAME_CATALOG,getMeta } from '../../shared/games/catalog.js';
+import { GAME_CATALOG, getMeta } from '../../shared/games/catalog.js';
 import { RoomSeatSlot, RoomSnapshot } from '../../shared/protocol.js';
 import { RegionProfile } from '../../shared/regions.js';
 import { trackEvent } from '../utils/analytics.js';
-import { buildRoomInviteText, buildSavedTableInviteText, nativeOrCopyShare, openWhatsAppShare } from '../utils/share.js';
+import {
+  buildRoomInviteText,
+  buildSavedTableInviteText,
+  nativeOrCopyShare,
+  openWhatsAppShare,
+} from '../utils/share.js';
 import { QrCodeBox } from './QrCodeBox.js';
 
 function qrInvite(link: string) {
   const url = new URL(link);
-  url.searchParams.set('via','qr');
+  url.searchParams.set('via', 'qr');
   return url.href;
 }
 
@@ -62,7 +67,7 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
   savedControls,
 }) => {
   const [swapSourceSeat, setSwapSourceSeat] = useState<number | null>(null);
-  const meta=getMeta(room.gameId);
+  const meta = getMeta(room.gameId);
   const isHost = playerId !== null && room.hostPlayerId === playerId;
   const humanCount = room.seats.filter((s) => s.occupantType === 'human').length;
   const emptyCount = room.seats.filter((s) => s.occupantType === 'empty').length;
@@ -78,8 +83,10 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
   const savedTable = room.savedTable;
   const inviteText = savedTable
     ? buildSavedTableInviteText(savedTable.name, gameLabel, joinUrl)
-    : buildRoomInviteText(room.roomCode, joinUrl, room.seats.find((seat) => seat.isHost)?.name)
-        .replace('28 (ഇരുപത്തിയെട്ട്)', gameLabel);
+    : buildRoomInviteText(room.roomCode, joinUrl, room.seats.find((seat) => seat.isHost)?.name).replace(
+        '28 (ഇരുപത്തിയെട്ട്)',
+        gameLabel,
+      );
 
   const renderSeatCard = (slot: RoomSeatSlot, posClass = '') => {
     const isMe = mySeat === slot.seat;
@@ -91,7 +98,7 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
         ? 'var(--team-a)'
         : 'var(--team-b)';
     const seatHeader = isFourSeatTeam
-      ? FOUR_SEAT_DIRECTIONS[slot.seat]?.label ?? `Seat ${slot.seat + 1}`
+      ? (FOUR_SEAT_DIRECTIONS[slot.seat]?.label ?? `Seat ${slot.seat + 1}`)
       : isFfa
         ? `Spot ${slot.seat + 1}`
         : `Seat ${slot.seat + 1} • ${slot.team === 0 ? 'Team A' : 'Team B'}`;
@@ -109,7 +116,9 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
 
         <div style={{ fontWeight: 800, fontSize: '0.96rem' }}>
           {slot.occupantType === 'empty'
-            ? hostReserved ? 'Host seat' : preferredName || 'Open Seat'
+            ? hostReserved
+              ? 'Host seat'
+              : preferredName || 'Open Seat'
             : slot.name}
           {slot.isHost ? ' ★' : ''}
         </div>
@@ -125,7 +134,9 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
                   : 'Reconnecting...'
               : slot.occupantType === 'bot'
                 ? 'AI Bot'
-                : hostReserved ? 'Reserved for host' : 'Tap to sit here'}
+                : hostReserved
+                  ? 'Reserved for host'
+                  : 'Tap to sit here'}
         </div>
 
         <div className="row-inline" style={{ justifyContent: 'center', marginTop: 2, flexWrap: 'wrap' }}>
@@ -153,7 +164,11 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
           ) : (
             <>
               {!isMe && !hostReserved && slot.occupantType !== 'human' && (
-                <button type="button" className="btn btn-secondary btn-sm" onClick={() => onClaimSeat(slot.seat)}>
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm"
+                  onClick={() => onClaimSeat(slot.seat)}
+                >
                   Sit Here
                 </button>
               )}
@@ -170,7 +185,11 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
               )}
 
               {isHost && slot.occupantType !== 'human' && (
-                <button type="button" className="btn btn-secondary btn-sm" onClick={() => onToggleBot(slot.seat)}>
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm"
+                  onClick={() => onToggleBot(slot.seat)}
+                >
                   {slot.occupantType === 'bot' ? 'Remove Bot' : '+ Bot'}
                 </button>
               )}
@@ -191,18 +210,24 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
           <div>
             <h1 className="brand-title">
               {savedTable?.name ?? `${shortLabel} Table`}
-              {!savedTable && <span className="room-code-badge" style={{ marginLeft: 8 }}>{room.roomCode}</span>}
+              {!savedTable && (
+                <span className="room-code-badge" style={{ marginLeft: 8 }}>
+                  {room.roomCode}
+                </span>
+              )}
             </h1>
             <p className="brand-subtitle">
-              {['ludo','quick-ludo','bluff'].includes(room.gameId)?meta?.tagline:isRummy
-                ? 'Free 13-Card Indian Rummy (2–6 Players) • Invite friends or add AI bots'
-                : isDonkey
-                  ? `Free-for-all ${shortLabel} • Invite 3–6 friends or fill open spots with AI bots`
-                  : room.gameId === 'callbreak'
-                    ? '4-Player Free-for-All Spades Trump • Invite friends or fill with AI bots'
-                    : room.gameId === 'fifty-six'
-                      ? '3v3 Alternating Partnerships (Seats 1,3,5 vs 2,4,6) • Tap any open seat'
-                      : 'Opposite players are partners • Tap any open spot on the mat to team up'}
+              {['ludo', 'quick-ludo', 'bluff'].includes(room.gameId)
+                ? meta?.tagline
+                : isRummy
+                  ? 'Free 13-Card Indian Rummy (2–6 Players) • Invite friends or add AI bots'
+                  : isDonkey
+                    ? `Free-for-all ${shortLabel} • Invite 3–6 friends or fill open spots with AI bots`
+                    : room.gameId === 'callbreak'
+                      ? '4-Player Free-for-All Spades Trump • Invite friends or fill with AI bots'
+                      : room.gameId === 'fifty-six'
+                        ? '3v3 Alternating Partnerships (Seats 1,3,5 vs 2,4,6) • Tap any open seat'
+                        : 'Opposite players are partners • Tap any open spot on the mat to team up'}
             </p>
           </div>
         </div>
@@ -256,7 +281,14 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
             <div className="lobby-table-map">
               {room.seats.map((slot) => renderSeatCard(slot, FOUR_SEAT_DIRECTIONS[slot.seat]?.posClass))}
               <div className="seat-pos-center">
-                <div style={{ fontSize: '0.84rem', fontWeight: 700, color: 'var(--kasavu-gold-bright)', fontFamily: 'Georgia, serif' }}>
+                <div
+                  style={{
+                    fontSize: '0.84rem',
+                    fontWeight: 700,
+                    color: 'var(--kasavu-gold-bright)',
+                    fontFamily: 'Georgia, serif',
+                  }}
+                >
                   {gameLabel}
                 </div>
                 <div className="muted" style={{ fontSize: '0.72rem', marginTop: 4 }}>
@@ -275,18 +307,43 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
               </div>
             </div>
           ) : (
-            <div className="lobby-multi-grid">
-              {room.seats.map((slot) => renderSeatCard(slot))}
-            </div>
+            <div className="lobby-multi-grid">{room.seats.map((slot) => renderSeatCard(slot))}</div>
           )}
 
-          <div className="row-inline" style={{ justifyContent: 'space-between', flexWrap: 'wrap', paddingTop: 6 }}>
-            {isHost&&!savedTable&&<label>Switch game <select className="text-input" value={room.gameId} onChange={e=>onUpdateSettings({gameId:e.target.value})}>{GAME_CATALOG.map(g=><option disabled={g.maxPlayers<humanCount} key={g.id} value={g.id}>{g.shortName}</option>)}</select></label>}
-            <GameSettingsPanel id={room.gameId} options={room} change={onUpdateSettings} locked={!isHost} online/>
+          <div
+            className="row-inline"
+            style={{ justifyContent: 'space-between', flexWrap: 'wrap', paddingTop: 6 }}
+          >
+            {isHost && !savedTable && (
+              <label>
+                Switch game{' '}
+                <select
+                  className="text-input"
+                  value={room.gameId}
+                  onChange={(e) => onUpdateSettings({ gameId: e.target.value })}
+                >
+                  {GAME_CATALOG.map((g) => (
+                    <option disabled={g.maxPlayers < humanCount} key={g.id} value={g.id}>
+                      {g.shortName}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
+            <GameSettingsPanel
+              id={room.gameId}
+              options={room}
+              change={onUpdateSettings}
+              locked={!isHost}
+              online
+            />
             {!meta?.exactPlayers && meta ? (
               <div className="row-inline" style={{ gap: 6, flexWrap: 'wrap' }}>
                 <span className="muted">Table Size:</span>
-                {Array.from({length:meta.maxPlayers-meta.minPlayers+1},(_,i)=>i+meta.minPlayers).map((cnt) => (
+                {Array.from(
+                  { length: meta.maxPlayers - meta.minPlayers + 1 },
+                  (_, i) => i + meta.minPlayers,
+                ).map((cnt) => (
                   <button
                     key={cnt}
                     type="button"
@@ -323,11 +380,13 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
               <button type="button" className="btn btn-primary" onClick={onStartGame}>
                 {emptyCount > 0
                   ? `Start ${shortLabel} (+${emptyCount} AI Bot${emptyCount > 1 ? 's' : ''})`
-                  : `${room.gameId.endsWith('ludo')?'Start':'Deal Cards & Start'} ${shortLabel}`}
+                  : `${room.gameId.endsWith('ludo') ? 'Start' : 'Deal Cards & Start'} ${shortLabel}`}
               </button>
             ) : (
               <span className="status-pill">
-                {savedTable && !savedTable.hostPresent ? 'Waiting for the host to join…' : 'Waiting for host to deal cards...'}
+                {savedTable && !savedTable.hostPresent
+                  ? 'Waiting for the host to join…'
+                  : 'Waiting for host to deal cards...'}
               </span>
             )}
           </div>
@@ -344,14 +403,16 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
             label="Room QR Code"
           />
 
-          {!savedTable && <div>
-            <div className="muted" style={{ fontSize: '0.76rem', marginBottom: 4 }}>
-              Room Code
+          {!savedTable && (
+            <div>
+              <div className="muted" style={{ fontSize: '0.76rem', marginBottom: 4 }}>
+                Room Code
+              </div>
+              <div className="room-code-badge" style={{ fontSize: '1.35rem', padding: '6px 16px' }}>
+                {room.roomCode}
+              </div>
             </div>
-            <div className="room-code-badge" style={{ fontSize: '1.35rem', padding: '6px 16px' }}>
-              {room.roomCode}
-            </div>
-          </div>}
+          )}
 
           {joinUrl && (
             <>
@@ -363,7 +424,10 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
                 className="btn btn-whatsapp"
                 style={{ width: '100%' }}
                 onClick={() => {
-                  trackEvent('invitation_share_clicked', { game_type: room.gameId, invitation_source: 'whatsapp' });
+                  trackEvent('invitation_share_clicked', {
+                    game_type: room.gameId,
+                    invitation_source: 'whatsapp',
+                  });
                   openWhatsAppShare(inviteText);
                 }}
               >
@@ -375,13 +439,20 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
                   className="btn btn-secondary btn-sm"
                   style={{ flex: 1 }}
                   onClick={async () => {
-                    trackEvent('invitation_share_clicked', { game_type: room.gameId, invitation_source: 'native' });
+                    trackEvent('invitation_share_clicked', {
+                      game_type: room.gameId,
+                      invitation_source: 'native',
+                    });
                     const res = await nativeOrCopyShare(
                       savedTable?.name ?? `Join Turup ${shortLabel} Table`,
                       inviteText,
-                      joinUrl
+                      joinUrl,
                     );
-                    if (res !== 'failed') trackEvent('invitation_share_completed', {game_type:room.gameId, invitation_source:res==='copied'?'copy':'native'});
+                    if (res !== 'failed')
+                      trackEvent('invitation_share_completed', {
+                        game_type: room.gameId,
+                        invitation_source: res === 'copied' ? 'copy' : 'native',
+                      });
                   }}
                 >
                   Share Link
@@ -399,7 +470,8 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
           )}
 
           <p className="muted" style={{ fontSize: '0.78rem', margin: 0 }}>
-            Works on Wi-Fi or 4G/5G mobile data! Cousins scan the QR or tap your WhatsApp link—cards stay private to each phone.
+            Works on Wi-Fi or 4G/5G mobile data! Cousins scan the QR or tap your WhatsApp link—cards stay
+            private to each phone.
           </p>
         </section>
       </div>

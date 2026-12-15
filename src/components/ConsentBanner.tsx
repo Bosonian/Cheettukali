@@ -2,7 +2,8 @@ import React, { useState } from 'react';
 import { CookieConsent } from '../utils/consent.js';
 
 interface ConsentBannerProps {
-  inline?:boolean; isEuVisitor: boolean;
+  inline?: boolean;
+  isEuVisitor: boolean;
   initialConsent: CookieConsent | null;
   onAcceptAll: () => void;
   onEssentialOnly: () => void;
@@ -11,7 +12,8 @@ interface ConsentBannerProps {
 }
 
 export const ConsentBanner: React.FC<ConsentBannerProps> = ({
-  inline, isEuVisitor,
+  inline,
+  isEuVisitor,
   initialConsent,
   onAcceptAll,
   onEssentialOnly,
@@ -20,11 +22,10 @@ export const ConsentBanner: React.FC<ConsentBannerProps> = ({
 }) => {
   const [expanded, setExpanded] = useState(false);
   const [analyticsOn, setAnalyticsOn] = useState(initialConsent?.analytics ?? false);
-  
 
   return (
     <div
-      className={inline?"consent-banner-shell inline":"consent-banner-shell"}
+      className={inline ? 'consent-banner-shell inline' : 'consent-banner-shell'}
       role="dialog"
       aria-label="Cookie and Privacy Preferences"
       aria-live="polite"
@@ -32,7 +33,9 @@ export const ConsentBanner: React.FC<ConsentBannerProps> = ({
       <div className="consent-banner-card">
         <div className="consent-banner-head">
           <div className="consent-title-row">
-            <span style={{ fontSize: '1.15rem' }} aria-hidden="true">🍪</span>
+            <span style={{ fontSize: '1.15rem' }} aria-hidden="true">
+              🍪
+            </span>
             <strong>Privacy &amp; Cookie Settings {isEuVisitor ? '(EU / GDPR)' : ''}</strong>
           </div>
           {onClose && !inline && (
@@ -48,7 +51,8 @@ export const ConsentBanner: React.FC<ConsentBannerProps> = ({
         </div>
 
         <p className="consent-banner-text">
-          We remember your seat and preferences here. Allow Google Analytics to measure games and returning visits? You can change this anytime.{' '}
+          We remember your seat and preferences here. Allow Google Analytics to measure games and returning
+          visits? You can change this anytime.{' '}
           <a href="/privacy" target="_blank" rel="noopener noreferrer">
             Privacy Policy
           </a>
@@ -79,16 +83,11 @@ export const ConsentBanner: React.FC<ConsentBannerProps> = ({
                 onChange={(e) => setAnalyticsOn(e.target.checked)}
               />
             </label>
-
           </div>
         )}
 
         <div className="consent-actions-row">
-          <button
-            type="button"
-            className="btn btn-secondary btn-sm"
-            onClick={onEssentialOnly}
-          >
+          <button type="button" className="btn btn-secondary btn-sm" onClick={onEssentialOnly}>
             Essential Only
           </button>
 
@@ -101,20 +100,12 @@ export const ConsentBanner: React.FC<ConsentBannerProps> = ({
               Save Preferences
             </button>
           ) : (
-            <button
-              type="button"
-              className="btn btn-secondary btn-sm"
-              onClick={() => setExpanded(true)}
-            >
+            <button type="button" className="btn btn-secondary btn-sm" onClick={() => setExpanded(true)}>
               Customize
             </button>
           )}
 
-          <button
-            type="button"
-            className="btn btn-secondary btn-sm"
-            onClick={onAcceptAll}
-          >
+          <button type="button" className="btn btn-secondary btn-sm" onClick={onAcceptAll}>
             Allow analytics
           </button>
         </div>

@@ -1,5 +1,5 @@
-import {features} from '../features.js';
-import type {CardGameCatalogEntry} from '../engine.js';
+import { features } from '../features.js';
+import type { CardGameCatalogEntry } from '../engine.js';
 
 export const CALLBREAK_META: CardGameCatalogEntry = {
   id: 'callbreak',
@@ -245,18 +245,61 @@ export const TWENTY_NINE_META: CardGameCatalogEntry = {
     },
   ],
 };
-export const BLUFF_META:CardGameCatalogEntry={
- id:'bluff',name:'Bluff · Challenge',shortName:'Bluff',tagline:'Shed your hand face down. Can your friends spot a lie?',
- description:'Fixed-rank Bluff for three to six players.',minPlayers:3,maxPlayers:6,teamBased:false,playable:true,
- rules:[{title:'Make a claim',bullets:['Seat 1 leads. Play 1–4 cards face down and declare any rank. Keep claiming this rank clockwise or pass for the rest of the pile.','When everyone else passes, discard the pile and let the last player lead again.']},
- {title:'Call Bluff',bullets:['Anyone else can challenge within 5.5 seconds, even after passing. First call wins priority. On a shared phone the next neighbour decides without a timer.','If any card in the last play differs, the claimant takes the pile. Otherwise the challenger takes it. The correct player leads. Empty your hand and survive the challenge to win.']}]
+export const BLUFF_META: CardGameCatalogEntry = {
+  id: 'bluff',
+  name: 'Bluff · Challenge',
+  shortName: 'Bluff',
+  tagline: 'Shed your hand face down. Can your friends spot a lie?',
+  description: 'Fixed-rank Bluff for three to six players.',
+  minPlayers: 3,
+  maxPlayers: 6,
+  teamBased: false,
+  playable: true,
+  rules: [
+    {
+      title: 'Make a claim',
+      bullets: [
+        'Seat 1 leads. Play 1–4 cards face down and declare any rank. Keep claiming this rank clockwise or pass for the rest of the pile.',
+        'When everyone else passes, discard the pile and let the last player lead again.',
+      ],
+    },
+    {
+      title: 'Call Bluff',
+      bullets: [
+        'Anyone else can challenge within 5.5 seconds, even after passing. First call wins priority. On a shared phone the next neighbour decides without a timer.',
+        'If any card in the last play differs, the claimant takes the pile. Otherwise the challenger takes it. The correct player leads. Empty your hand and survive the challenge to win.',
+      ],
+    },
+  ],
 };
-export const LUDO_META:CardGameCatalogEntry={
- id:'ludo',name:'Ludo',shortName:'Ludo',tagline:'Race four pieces around the board and bring them home.',
- description:'Four pieces, one die and a race home.',minPlayers:2,maxPlayers:4,teamBased:false,playable:true,
- rules:[{title:'Race home',bullets:['Seat 1 opens. Roll a six to enter at your symbol. A six or capture earns another roll. A third six ends your turn.','Move clockwise. Stars and starts protect everyone. Elsewhere landing on rival pieces sends them all back. Reach home exactly with every piece to win.','Check the lobby for house switches. Quick Ludo uses two pieces and any roll to enter.']}]
+export const LUDO_META: CardGameCatalogEntry = {
+  id: 'ludo',
+  name: 'Ludo',
+  shortName: 'Ludo',
+  tagline: 'Race four pieces around the board and bring them home.',
+  description: 'Four pieces, one die and a race home.',
+  minPlayers: 2,
+  maxPlayers: 4,
+  teamBased: false,
+  playable: true,
+  rules: [
+    {
+      title: 'Race home',
+      bullets: [
+        'Seat 1 opens. Roll a six to enter at your symbol. A six or capture earns another roll. A third six ends your turn.',
+        'Move clockwise. Stars and starts protect everyone. Elsewhere landing on rival pieces sends them all back. Reach home exactly with every piece to win.',
+        'Check the lobby for house switches. Quick Ludo uses two pieces and any roll to enter.',
+      ],
+    },
+  ],
 };
-export const QUICK_META:CardGameCatalogEntry={...LUDO_META,id:'quick-ludo',name:'Turup Quick Ludo',shortName:'Quick Ludo',tagline:'Two pieces each. Enter on any roll.'};
+export const QUICK_META: CardGameCatalogEntry = {
+  ...LUDO_META,
+  id: 'quick-ludo',
+  name: 'Turup Quick Ludo',
+  shortName: 'Quick Ludo',
+  tagline: 'Two pieces each. Enter on any roll.',
+};
 export const GAME_CATALOG: CardGameCatalogEntry[] = [
   TWENTY_EIGHT_META,
   RUMMY_META,
@@ -264,9 +307,9 @@ export const GAME_CATALOG: CardGameCatalogEntry[] = [
   DONKEY_META,
   CALLBREAK_META,
   FIFTY_SIX_META,
-  ...(features.bluff?[BLUFF_META]:[]),
-  ...(features.ludo?[LUDO_META]:[]),
-  ...(features.quickLudo?[QUICK_META]:[]),
+  ...(features.bluff ? [BLUFF_META] : []),
+  ...(features.ludo ? [LUDO_META] : []),
+  ...(features.quickLudo ? [QUICK_META] : []),
 ];
 
-export const getMeta=(id:string)=>GAME_CATALOG.find(g=>g.id===id);
+export const getMeta = (id: string) => GAME_CATALOG.find((g) => g.id === id);
