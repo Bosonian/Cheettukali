@@ -1,0 +1,37 @@
+# Preview and release checklist
+
+This branch is for private testing. A local Worker dry run does not publish a version. A GitHub push can trigger Workers Builds. Keep changes local until the owner is ready for public source review.
+
+## Reproduce the preview
+
+Use Node 22.12+ or 24, npm and the checked-in lockfile. Start in the repository root. No private credentials or new infrastructure are necessary for the local tests.
+
+```sh
+npm ci
+npm audit
+npm run typecheck
+npm test
+npm run build
+npm run build:worker
+npx wrangler@4.169.1 deploy --dry-run --outdir /tmp/turup-dry
+npx wrangler@4.169.1 dev --local --ip 127.0.0.1 --port 3000
+```
+
+Open http://127.0.0.1:3000/ in two different browser profiles. Use a fresh local Wrangler state directory for disposable rooms. Do not copy real tables into previews. Restart Wrangler after a rebuild so asset hashes match. For ordinary LAN development use npm run dev instead, with Vite at 5173 proxying to Express at 3000. That server has discoverable rooms and no permanent tables. It is for trusted LANs only.
+
+Run scripts/check_routes.py with Python 3 and the other scripts/check_*.py with Python Playwright, Linux Chromium at /usr/bin/chromium, Firefox and WebKit. Prepare a writable /workspace/shared/turup for screenshots. See TEST_RESULTS.md. Exercise /, /?game=bluff, /?game=ludo, /?game=quick-ludo, /learn/28/, /daily/, /games/, /about and /privacy. Local links only work inside the local environment. A private Cloud preview is limited to its owner. Do not use it as an unrestricted invitation.
+
+## Configuration
+
+- shared/features.ts holds reviewed build switches. Keep ads, audioReactions, support and voiceChat off. Use the same commit for UI and Worker. Drain rooms before disabling a game. For a permanent retirement also update static editorial links and sitemap. Feature flags do not replace server validation.
+- No required new environment variables. Optional public build values in .env.example are VITE_GA_MEASUREMENT_ID (absent uses existing meta ID, empty disables), VITE_CHAYA_1, VITE_CHAYA_3, VITE_CHAYA_5, VITE_ADSENSE_CLIENT, VITE_ADSENSE_SLOT_GUIDE. Never put secrets into Vite values. PORT and CLIENT_PORT apply to LAN. Wrangler binds ASSETS and the existing GAME_HUB. Keep the v1 SQLite migration intact.
+- No credentials, account changes, separate database, paid plan or payment integration are required for the proposed preview.
+
+## Before an authorised release
+
+1. Confirm the base is still current, compare the complete diff, record the current production version ID, build settings and recovery contact. Reconcile upstream changes in a branch. Check that the release and rollback support all active games.
+2. Run the clean checks above. Confirm GitHub CI on a PR once source publication is authorised. In Cloudflare verify the production branch, asset path dist, build command npm run build:worker, separate preview command npx wrangler preview and isolated GAME_HUB preview binding. Check actual remote preview logs. Never substitute production deploy for preview.
+3. Verify on physical iOS and Android phones, a slow connection and WhatsApp. Check join, background return, two tabs, reconnect, removal, every original game, Ludo, Bluff, privacy shield, rematch, switching, offline save and PWA update from the last public build. Run a longer four- and six-person session. Verify no private fields in network metrics or exported results.
+4. Obtain owner legal/contact review, regional language and game rule review, and explicit production approval. Check account limits and protections, log redaction, GA4 settings per ANALYTICS.md and lack of external script injection. Keep advertising, payments and voice off. Recheck all dependencies.
+5. Schedule a quiet window. Notify testers that existing sockets may reconnect. Only with explicit authorisation merge the reviewed SHA to the production branch and allow the configured Workers Builds production job to run once. Verify the configured production command is npx wrangler deploy. Do not run a second manual deployment.
+6. Verify the active version in Cloudflare. Check home, manifest, SW update, guides, sitemap, 404, APIs, WebSocket upgrade, two-device game and saved-table restoration. Confirm analytics silence on refusal and validate opted-in Realtime counts separately. Watch errors, reconnect failures, persistence failures and DO writes. Follow ROLLBACK.md for regressions. Record the actual release date only after verification. AdSense resubmission is a separate owner decision.

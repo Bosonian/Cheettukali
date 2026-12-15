@@ -9,3 +9,11 @@
 - [x] 6 Private group continuity and voice feasibility
 
 Require checks before promotion. Measure active players from accepted actions. Initial hypotheses are 50 then 100 daily players, completion above 60%, rematch above 25%, D7 above 15% and eventually €30 then €100 gross monthly. Review opt-in cohorts weekly and reconsider additions without sustained use. No observed conversion, retention or revenue figures are available.
+
+## Open release checks
+
+- [ ] Run physical phone and embedded-browser sessions, old-client upgrade tests, network-loss and hard-reset rehearsals.
+- [ ] Complete native-language, editorial, accessibility and privacy review, including the legal notice and service contact.
+- [ ] Verify owner-only account configuration, crawl reports, real usage limits and remote CI after publication approval.
+- [ ] Validate GA4 delivery and gameplay-based cohorts after authorised launch.
+- [ ] Decide whether there is evidence for server-synced groups, longer guided deals or a voice pilot. No services authorised.
