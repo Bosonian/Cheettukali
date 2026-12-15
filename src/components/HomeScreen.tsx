@@ -1,3 +1,4 @@
+import { WhatsNew } from './WhatsNew.js';
 import { Support } from './Support.js';
 import { features } from '../../shared/features.js';
 import { GameSettingsPanel } from './GameSettingsPanel.js';
@@ -641,6 +642,14 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           >
             Share on WhatsApp
           </button>
+          {features.whatsNew && (
+            <WhatsNew
+              canShow={
+                !initialRoomCode && !initialGameId && !rejoinRoomCode && !window.__TURUP_TABLE_INVITE__
+              }
+              ml={regionProfile.locale === 'ml'}
+            />
+          )}
           <button type="button" className="clean-footer-pill" onClick={onOpenCookieSettings}>
             🍪 Privacy &amp; Cookies
           </button>
