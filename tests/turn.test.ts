@@ -45,7 +45,7 @@ it('issues scoped credentials once across concurrent requests, reusing for half 
     'https://rtc.live.cloudflare.com/v1/turn/keys/' + env.TURN_KEY_ID + '/credentials/generate-ice-servers',
     expect.objectContaining({
       method: 'POST',
-      redirect: 'error',
+      redirect: 'manual',
       body: JSON.stringify({ ttl: 7200 }),
       signal: expect.any(AbortSignal),
       headers: { Authorization: 'Bearer test-key', 'Content-Type': 'application/json' },
@@ -72,6 +72,7 @@ it('limits new credentials across sockets and resets the per-hub budget', async 
 
 it.each([
   () => Promise.reject(new Error('offline')),
+  () => Response.redirect('https://other.invalid/', 307),
   () => new Response(null, { status: 429 }),
   () => new Response('invalid json'),
   () => Response.json({ iceServers: [{ ...relay, urls: ['turn:other.invalid'] }] }),

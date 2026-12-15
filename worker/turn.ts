@@ -41,7 +41,8 @@ export function createTurnIssuer(env: TurnEnv) {
     try {
       const response = await fetch(endpoint, {
         method: 'POST',
-        redirect: 'error',
+        // Older Workers reject 'error'. Never forward the bearer token through a redirect.
+        redirect: 'manual',
         headers: { Authorization: `Bearer ${TURN_KEY_API_TOKEN}`, 'Content-Type': 'application/json' },
         body: JSON.stringify({ ttl: ttlSeconds }),
         signal: AbortSignal.timeout(2000),
