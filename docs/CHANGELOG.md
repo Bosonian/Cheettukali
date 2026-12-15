@@ -20,3 +20,7 @@
 ## Optional TURN · unreleased
 
 Private voice can use Cloudflare TURN when configured. The Worker issues short-lived credentials for opted-in players and keeps the key server-side. The feature is off by default. Local tests include direct and relay-only audio meshes plus Chromium automatic route selection. No provider account or production changes.
+
+## Returning players · unreleased
+
+The What’s new dialog thanks players in English and Malayalam. A regular lobby visit can greet a saved nickname once per tab session. The greeting adds a local yes/no flag and no analytics. The welcome checks in scripts/check_updates.py cover fresh and returning browsers, invitation and game links, dismissal, manual replay and narrow or landscape screens.
