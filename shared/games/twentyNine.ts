@@ -1,4 +1,6 @@
-import { CardGameCatalogEntry, CardGameDefinition } from '../engine.js';
+import {TWENTY_NINE_META} from './catalog.js';
+export {TWENTY_NINE_META};
+import { CardGameDefinition } from '../engine.js';
 import {
   TwentyEightAction,
   TwentyEightPlayerView,
@@ -10,44 +12,7 @@ import {
 export const TWENTY_NINE_MIN_BID = 16;
 export const TWENTY_NINE_MAX_BID = 29;
 
-export const TWENTY_NINE_META: CardGameCatalogEntry = {
-  id: 'twenty-nine',
-  name: '29 (Twenty-Nine)',
-  shortName: '29',
-  tagline: 'East & North India’s beloved 4-player hidden-trump classic (+1 last trick)',
-  description:
-    'Bid 16–29 after seeing 4 cards, place a secret Turup (trump) face-down, and fight for 28 card points plus +1 bonus point for winning the final 8th trick!',
-  minPlayers: 4,
-  maxPlayers: 4,
-  exactPlayers: 4,
-  teamBased: true,
-  playable: true,
-  badge: 'Playable Now',
-  rules: [
-    {
-      title: '29 Points Total (28 Card Points + 1 Last Trick)',
-      bullets: [
-        '32-card deck: J, 9, A, 10, K, Q, 8, 7 (J=3, 9=2, A=1, 10=1, others=0 = 28 pts).',
-        'Winning the final 8th trick awards +1 bonus point, making 29 total points!',
-        '2 fixed partnerships sit opposite each other: South + North vs East + West.',
-      ],
-    },
-    {
-      title: 'Bidding (16–29) & Hidden Turup',
-      bullets: [
-        '4 cards are dealt first; minimum opening bid is 16 (up to 29).',
-        'Winning bidder hides 1 card face-down as Turup (Trump), then 4 more cards are dealt.',
-        'Void players may Discard silently or Reveal Turup (which returns the hidden card to the bidder and requires playing trump if held).',
-      ],
-    },
-    {
-      title: 'Stakes',
-      bullets: [
-        'Bid 16–21 = 1 pt • 22–25 = 2 pts • 26–29 = 3 pts. First partnership to 6 match points wins!',
-      ],
-    },
-  ],
-};
+
 
 function getTwentyNineStake(bid: number): number {
   if (bid >= 26) return 3;

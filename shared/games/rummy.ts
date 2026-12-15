@@ -1,5 +1,7 @@
+import {RUMMY_META} from './catalog.js';
+export {RUMMY_META};
 import { Card, Rank, STANDARD_RANKS, SUITS, Suit, shuffleCards } from '../cards.js';
-import { ActionResult, CardGameCatalogEntry, CardGameDefinition, SeatMeta } from '../engine.js';
+import { ActionResult, CardGameDefinition, SeatMeta } from '../engine.js';
 
 export interface RummyCard extends Card {
   isPrintedJoker?: boolean;
@@ -635,44 +637,7 @@ function replenishStockIfNeeded(state: RummyState): { stock: RummyCard[]; discar
   };
 }
 
-export const RUMMY_META: CardGameCatalogEntry = {
-  id: 'rummy',
-  name: 'Indian Rummy (13-Card)',
-  shortName: 'Rummy',
-  tagline: 'India’s classic 13-card Points Rummy • Pure Sequence, Jokers & Zero Real Money',
-  description:
-    'Free social 13-Card Indian Rummy for 2–6 players! Form a Pure Sequence, a 2nd Sequence, and valid Sets using Wild & Printed Jokers, then Declare Show for 0 points.',
-  minPlayers: 2,
-  maxPlayers: 6,
-  teamBased: false,
-  playable: true,
-  badge: '2–6 Players • Free',
-  rules: [
-    {
-      title: 'Objective (100% Free Social Rummy)',
-      bullets: [
-        'Every player is dealt 13 cards. One card is flipped as the Wild Joker (all cards of that rank become Jokers).',
-        'Arrange all 13 cards into valid Sequences & Sets, then discard your 14th card onto the Finish Slot to Declare Show!',
-      ],
-    },
-    {
-      title: 'Mandatory Sequences & Valid Sets',
-      bullets: [
-        'Pure Sequence (Mandatory): 3+ consecutive cards of the same suit with NO jokers (e.g., 5♥-6♥-7♥ or Q♠-K♠-A♠).',
-        '2nd Sequence (Mandatory): Another 3+ card same-suit sequence (Pure or Impure with Wild/Printed Jokers).',
-        'Sets: 3 or 4 cards of the same rank in DIFFERENT suits (e.g., 8♠-8♥-8♦), jokers allowed.',
-      ],
-    },
-    {
-      title: 'Turn Flow & Scoring',
-      bullets: [
-        'Draw 1 card from either the Closed Deck or Open Discard Pile, then discard 1 card.',
-        'Winner gets 0 penalty points. Opponents score their ungrouped cards (J/Q/K/A = 10, 2–10 = face value, Jokers = 0, capped at 80 pts).',
-        'First-Turn Drop costs 20 pts; Middle Drop costs 40 pts. Lowest cumulative score leads!',
-      ],
-    },
-  ],
-};
+
 
 export const rummyGame: CardGameDefinition<RummyState, RummyAction, RummyPlayerView> = {
   meta: RUMMY_META,

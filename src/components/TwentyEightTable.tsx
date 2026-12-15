@@ -1,3 +1,4 @@
+import { VoiceButton } from './VoiceControls.js';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Card, SUIT_COLOR, SUIT_LABEL, SUIT_SYMBOL } from '../../shared/cards.js';
 import {
@@ -7,16 +8,14 @@ import {
   TwentyEightPlayerView,
   getTeamForSeat,
 } from '../../shared/games/twentyEight.js';
-import { TABLE_EMOTES } from '../../shared/protocol.js';
+import {ReactionTray} from './ReactionTray.js';
+import {ResultShare} from './ResultShare.js';
 import { RegionProfile } from '../../shared/regions.js';
-import { showBetweenMatchAd } from '../config/ads.js';
 import { useHeroicCutIn } from '../hooks/useHeroicCutIn.js';
 import { useWakeLock } from '../hooks/useWakeLock.js';
 import { EmoteEvent } from '../hooks/useWifiClient.js';
-import { buildMatchResultShareText, openWhatsAppShare } from '../utils/share.js';
 import { COMMUNITY_LINKS } from '../config/community.js';
 import { soundEngine } from '../utils/sound.js';
-import { AdSlot } from './AdSlot.js';
 import { HEROIC_LINES, HeroicCutIn, pickRotatingLine } from './HeroicCutIn.js';
 import { PlayingCard } from './PlayingCard.js';
 import { QrCodeBox } from './QrCodeBox.js';
@@ -99,7 +98,6 @@ export const TwentyEightTable: React.FC<TwentyEightTableProps> = ({
   const [showKanakku, setShowKanakku] = useState(false);
   const [showTableMenu, setShowTableMenu] = useState(false);
   const [showLeaveConfirm, setShowLeaveConfirm] = useState(false);
-  const [showWhispers, setShowWhispers] = useState(false);
   const [muted, setMuted] = useState<boolean>(() => soundEngine.isMuted());
   const [rainAudio, setRainAudio] = useState<boolean>(() => soundEngine.isRainAudioEnabled());
   const [idleAlertSec, setIdleAlertSec] = useState<number>(() => readIdleAlertSeconds());
@@ -354,10 +352,6 @@ export const TwentyEightTable: React.FC<TwentyEightTableProps> = ({
     setMuted(nextMuted);
   };
 
-  const handleReaction = (reaction: string) => {
-    onSendEmote?.(reaction);
-    setShowWhispers(false);
-  };
 
   const confirmCardPlay = (card: Card) => {
     setSelectedCardId(null);
@@ -572,6 +566,7 @@ export const TwentyEightTable: React.FC<TwentyEightTableProps> = ({
         </div>
 
         <div className="header-actions" style={{ gap: 6 }}>
+          <VoiceButton />
           {view.lastCompletedTrick && (
             <button
               type="button"
@@ -846,20 +841,7 @@ export const TwentyEightTable: React.FC<TwentyEightTableProps> = ({
 
       {/* Player Hand Dock with Curved Fan Arc & Soft Turn Rail Glow */}
       <footer className={`hand-dock ${activeTurnGlow ? 'my-turn-glow' : ''}`}>
-        {showWhispers && onSendEmote && (
-          <div className="whisper-tray" role="group" aria-label="Regional table whispers">
-            {regionProfile.whispers.map((phrase) => (
-              <button
-                key={phrase}
-                type="button"
-                className="whisper-tray-btn"
-                onClick={() => handleReaction(phrase)}
-              >
-                {phrase}
-              </button>
-            ))}
-          </div>
-        )}
+
 
         <div className="hand-header-row">
           <div className="row-inline" style={{ gap: 6, flexWrap: 'wrap' }}>
@@ -886,28 +868,7 @@ export const TwentyEightTable: React.FC<TwentyEightTableProps> = ({
           </div>
 
           {onSendEmote && (
-            <div className="emote-bar" aria-label="Quick reactions">
-              {TABLE_EMOTES.map((emoji) => (
-                <button
-                  key={emoji}
-                  type="button"
-                  className="emote-btn"
-                  onClick={() => handleReaction(emoji)}
-                  title={`Send ${emoji}`}
-                >
-                  {emoji}
-                </button>
-              ))}
-              <button
-                type="button"
-                className={`emote-btn whisper-toggle-btn ${showWhispers ? 'active' : ''}`}
-                onClick={() => setShowWhispers((v) => !v)}
-                title="Table whispers"
-                aria-label="Open cousin whispers"
-              >
-                💬
-              </button>
-            </div>
+            <ReactionTray send={onSendEmote} lang={regionProfile.locale}/>
           )}
         </div>
 
@@ -1363,36 +1324,14 @@ export const TwentyEightTable: React.FC<TwentyEightTableProps> = ({
                 <button
                   type="button"
                   className="btn btn-primary"
-                  onClick={() => showBetweenMatchAd(() => onAction({ type: 'new_match' }))}
+                  onClick={() => onAction({ type: 'new_match' })}
                 >
-                  Play New Match
+                  Rematch
                 </button>
               )}
 
               {view.phase === 'match_over' && (
-                <button
-                  type="button"
-                  className="btn btn-whatsapp"
-                  onClick={() => {
-                    const winTeam = view.winnerTeam ?? myTeam;
-                    const loseTeam = (1 - winTeam) as 0 | 1;
-                    const winName = getTeamDisplayName(view.seats, winTeam);
-                    const loseName = getTeamDisplayName(view.seats, loseTeam);
-                    const appUrl =
-                      typeof window !== 'undefined' ? window.location.origin : 'https://cheettukali.bosdeepak.workers.dev';
-                    openWhatsAppShare(
-                      buildMatchResultShareText(
-                        winName,
-                        loseName,
-                        view.matchScores[winTeam],
-                        view.matchScores[loseTeam],
-                        appUrl
-                      )
-                    );
-                  }}
-                >
-                  Share Result on WhatsApp
-                </button>
+                <ResultShare view={view} leave={onLeave}/>
               )}
 
               <button
@@ -1411,7 +1350,6 @@ export const TwentyEightTable: React.FC<TwentyEightTableProps> = ({
             </div>
 
             <div style={{ marginTop: 12 }}>
-              <AdSlot placement="roundSummary" compact />
             </div>
 
             {COMMUNITY_LINKS.patreon && view.phase === 'match_over' && (

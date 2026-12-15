@@ -4,8 +4,9 @@ type LockableOrientation = ScreenOrientation & {
   lock?: (orientation: 'landscape') => Promise<void>;
 };
 
-const phoneViewport = '(max-width: 600px) and (orientation: portrait), '
-  + '(max-width: 1000px) and (max-height: 500px) and (orientation: landscape)';
+const phoneViewport =
+  '(max-width: 600px) and (orientation: portrait), ' +
+  '(max-width: 1000px) and (max-height: 500px) and (orientation: landscape)';
 
 export function useTableOrientation(
   gameId: string | undefined,
@@ -14,6 +15,7 @@ export function useTableOrientation(
 ) {
   const shellRef = useRef<HTMLDivElement>(null);
   const hintRef = useRef<HTMLDivElement>(null);
+  const [loaded, setLoaded] = useState(0);
   const [needsLandscape, setNeedsLandscape] = useState(false);
   const orientation: LockableOrientation | undefined = window.screen.orientation;
   const prefersLandscape = gameId === 'rummy' || gameId === 'callbreak' || gameId === 'donkey';
@@ -22,7 +24,18 @@ export function useTableOrientation(
   );
 
   useEffect(() => {
+    if (gameId === 'bluff' || gameId?.endsWith('ludo')) {
+      setNeedsLandscape(false);
+      return;
+    }
     const table = shellRef.current?.querySelector<HTMLElement>('.table-screen');
+    if (gameId && !table && shellRef.current) {
+      const observer = new MutationObserver(() => {
+        if (shellRef.current?.querySelector('.table-screen')) setLoaded((n) => n + 1);
+      });
+      observer.observe(shellRef.current, { childList: true, subtree: true });
+      return () => observer.disconnect();
+    }
     if (!gameId || !table) {
       setNeedsLandscape(false);
       return;
@@ -32,8 +45,8 @@ export function useTableOrientation(
     const measure = () => {
       const hand = table.querySelector('.hand-dock');
       if (!hand) return;
-      const requiredHeight = hand.getBoundingClientRect().bottom
-        - table.getBoundingClientRect().top + table.scrollTop;
+      const requiredHeight =
+        hand.getBoundingClientRect().bottom - table.getBoundingClientRect().top + table.scrollTop;
       // Measure against the space available before the prompt appeared.
       const availableHeight = table.clientHeight + (hintRef.current?.offsetHeight ?? 0);
       setNeedsLandscape(portraitPhone.matches && (prefersLandscape || requiredHeight > availableHeight + 1));
@@ -50,29 +63,10 @@ export function useTableOrientation(
       observer.disconnect();
       portraitPhone.removeEventListener('change', measure);
     };
-  }, [gameId, prefersLandscape]);
+  }, [gameId, prefersLandscape, loaded]);
 
   useEffect(() => {
-    // A launch tap can authorize fullscreen on browsers that require it for orientation lock.
-    // A remote start or rejoin may have no user activation, so the table also offers a button.
-    if (!prefersLandscape || !canEnterLandscape || isStandalone || document.fullscreenElement
-      || !navigator.userActivation?.isActive || !window.matchMedia(phoneViewport).matches
-      || !window.matchMedia('(pointer: coarse)').matches) {
-      return;
-    }
-
-    const root = document.documentElement;
-    const fullscreenRequest = root.requestFullscreen({ navigationUI: 'hide' });
-    void fullscreenRequest.catch(() => {});
-    return () => {
-      void fullscreenRequest.then(async () => {
-        if (document.fullscreenElement === root) await document.exitFullscreen();
-      }).catch(() => {});
-    };
-  }, [prefersLandscape, canEnterLandscape, isStandalone]);
-
-  useEffect(() => {
-    if (!gameId || !orientation?.lock) return;
+    if (!gameId || !orientation?.lock || (!isStandalone && !document.fullscreenElement)) return;
     const lockIfNeeded = () => {
       if (needsLandscape || (prefersLandscape && window.matchMedia(phoneViewport).matches)) {
         void orientation.lock?.('landscape').catch(() => {
@@ -83,7 +77,7 @@ export function useTableOrientation(
     lockIfNeeded();
     document.addEventListener('fullscreenchange', lockIfNeeded);
     return () => document.removeEventListener('fullscreenchange', lockIfNeeded);
-  }, [gameId, needsLandscape, orientation, prefersLandscape]);
+  }, [isStandalone, gameId, needsLandscape, orientation, prefersLandscape]);
 
   useEffect(() => {
     if (gameId && orientation?.lock) {
@@ -97,13 +91,14 @@ export function useTableOrientation(
     needsLandscape: Boolean(gameId && needsLandscape),
     canEnterLandscape,
     enterLandscape: async () => {
+      const wasFullscreen = !!document.fullscreenElement;
       try {
-        if (!document.fullscreenElement) {
+        if (!wasFullscreen) {
           await document.documentElement.requestFullscreen({ navigationUI: 'hide' });
         }
         await orientation?.lock?.('landscape');
       } catch {
-        // The rotation hint and scrollable table remain available.
+        if (!wasFullscreen && document.fullscreenElement) await document.exitFullscreen().catch(() => {});
       }
     },
   };

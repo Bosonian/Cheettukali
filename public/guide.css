@@ -1,0 +1,8 @@
+:root{color-scheme:dark;font:17px/1.65 system-ui;color:#fff4dc;background:#0b342a}
+body{max-width:43rem;margin:auto;padding:2rem 1rem 5rem}
+h1,h2{font-family:Georgia,serif;line-height:1.13;color:#ffdd93}
+a{color:#93f5dc;text-underline-offset:.2rem}
+nav,footer{display:flex;flex-wrap:wrap;gap:1rem}
+article,details{margin:1rem 0;padding:1.2rem;border:1px solid #47705e;border-radius:1rem;background:#092921}
+summary{cursor:pointer;color:#ffdd93}
+strong{color:#ffdc91}

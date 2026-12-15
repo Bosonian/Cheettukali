@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { CookieConsent } from '../utils/consent.js';
 
 interface ConsentBannerProps {
+  inline?: boolean;
   isEuVisitor: boolean;
   initialConsent: CookieConsent | null;
   onAcceptAll: () => void;
@@ -11,6 +12,7 @@ interface ConsentBannerProps {
 }
 
 export const ConsentBanner: React.FC<ConsentBannerProps> = ({
+  inline,
   isEuVisitor,
   initialConsent,
   onAcceptAll,
@@ -20,11 +22,10 @@ export const ConsentBanner: React.FC<ConsentBannerProps> = ({
 }) => {
   const [expanded, setExpanded] = useState(false);
   const [analyticsOn, setAnalyticsOn] = useState(initialConsent?.analytics ?? false);
-  const [adsOn, setAdsOn] = useState(initialConsent?.ads ?? false);
 
   return (
-    <aside
-      className="consent-banner-shell"
+    <div
+      className={inline ? 'consent-banner-shell inline' : 'consent-banner-shell'}
       role="dialog"
       aria-label="Cookie and Privacy Preferences"
       aria-live="polite"
@@ -32,10 +33,12 @@ export const ConsentBanner: React.FC<ConsentBannerProps> = ({
       <div className="consent-banner-card">
         <div className="consent-banner-head">
           <div className="consent-title-row">
-            <span style={{ fontSize: '1.15rem' }} aria-hidden="true">🍪</span>
+            <span style={{ fontSize: '1.15rem' }} aria-hidden="true">
+              🍪
+            </span>
             <strong>Privacy &amp; Cookie Settings {isEuVisitor ? '(EU / GDPR)' : ''}</strong>
           </div>
-          {onClose && initialConsent && (
+          {onClose && !inline && (
             <button
               type="button"
               className="btn btn-secondary btn-sm"
@@ -48,9 +51,8 @@ export const ConsentBanner: React.FC<ConsentBannerProps> = ({
         </div>
 
         <p className="consent-banner-text">
-          Turup uses essential local storage to remember your seat, name, and language. With your
-          permission, we use optional cookies for <strong>Google Analytics</strong> and{' '}
-          <strong>AdSense</strong> to keep all Indian card games 100% free.{' '}
+          We remember your seat and preferences here. Allow Google Analytics to measure games and returning
+          visits? You can change this anytime.{' '}
           <a href="/privacy" target="_blank" rel="noopener noreferrer">
             Privacy Policy
           </a>
@@ -72,7 +74,7 @@ export const ConsentBanner: React.FC<ConsentBannerProps> = ({
               <div>
                 <strong>Analytics (Google Analytics 4)</strong>
                 <div className="muted" style={{ fontSize: '0.74rem' }}>
-                  Anonymous game popularity &amp; performance metrics (IP anonymized).
+                  Measure play using a browser identifier.
                 </div>
               </div>
               <input
@@ -81,29 +83,11 @@ export const ConsentBanner: React.FC<ConsentBannerProps> = ({
                 onChange={(e) => setAnalyticsOn(e.target.checked)}
               />
             </label>
-
-            <label className="consent-option-row">
-              <div>
-                <strong>Advertising (Google AdSense)</strong>
-                <div className="muted" style={{ fontSize: '0.74rem' }}>
-                  Allows relevant display ads between matches so Turup remains free forever.
-                </div>
-              </div>
-              <input
-                type="checkbox"
-                checked={adsOn}
-                onChange={(e) => setAdsOn(e.target.checked)}
-              />
-            </label>
           </div>
         )}
 
         <div className="consent-actions-row">
-          <button
-            type="button"
-            className="btn btn-secondary btn-sm"
-            onClick={onEssentialOnly}
-          >
+          <button type="button" className="btn btn-secondary btn-sm" onClick={onEssentialOnly}>
             Essential Only
           </button>
 
@@ -111,29 +95,21 @@ export const ConsentBanner: React.FC<ConsentBannerProps> = ({
             <button
               type="button"
               className="btn btn-primary btn-sm"
-              onClick={() => onSaveCustom(analyticsOn, adsOn)}
+              onClick={() => onSaveCustom(analyticsOn, false)}
             >
               Save Preferences
             </button>
           ) : (
-            <button
-              type="button"
-              className="btn btn-secondary btn-sm"
-              onClick={() => setExpanded(true)}
-            >
+            <button type="button" className="btn btn-secondary btn-sm" onClick={() => setExpanded(true)}>
               Customize
             </button>
           )}
 
-          <button
-            type="button"
-            className="btn btn-primary btn-sm"
-            onClick={onAcceptAll}
-          >
-            Accept All
+          <button type="button" className="btn btn-secondary btn-sm" onClick={onAcceptAll}>
+            Allow analytics
           </button>
         </div>
       </div>
-    </aside>
+    </div>
   );
 };

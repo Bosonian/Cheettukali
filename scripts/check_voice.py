@@ -1,0 +1,113 @@
+"""Private Worker preview. Fake microphone only. No external ICE servers on loopback."""
+import os
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+base = "http://127.0.0.1:3000"
+shots = Path("/workspace/shared/turup")
+shots.mkdir(parents=True,exist_ok=True)
+with sync_playwright() as pw:
+    browser = pw.chromium.launch(executable_path='/usr/bin/chromium',
+        args=['--no-sandbox','--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream',
+              '--autoplay-policy=no-user-gesture-required'])
+    errors=[]
+    controls_only = os.getenv('VOICE_CONTROLS_ONLY')=='1'
+    def new():
+        page=browser.new_context(viewport={'width':390,'height':844}).new_page()
+        page.set_default_timeout(10000)
+        page.on("pageerror",lambda e: errors.append(str(e)))
+        page.add_init_script("""window.mics=[];window.peers=[];
+            const capture=navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
+            navigator.mediaDevices.getUserMedia=async c=>{
+                if(window.deny)throw new DOMException('Denied','NotAllowedError');
+                const s=await capture(c);mics.push(...s.getTracks());return s
+            };
+            window.RTCPeerConnection=class extends RTCPeerConnection {
+              constructor(c){super(c);peers.push(this)}
+            };""")
+        return page
+    def click(page,label):
+        page.get_by_role('button',name=label,exact=True).click()
+    def no_capture(page):
+        page.wait_for_function("mics.every(t=>t.readyState==='ended')")
+    def receiving(page):
+        page.wait_for_function("""async()=> {
+            const stats=await peers[0].getStats();
+            return Array.from(stats.values()).some(s=>s.type==='inbound-rtp' && s.kind==='audio' && s.packetsReceived>0 && s.totalAudioEnergy>0)
+        }""")
+    p,q=new(),new()
+    p.goto(base+'/?game=quick-ludo')
+    p.locator('#player-name-input').fill('Nila')
+    p.locator('.clean-cta-host').click()
+    click(p,'2P')
+    code=p.locator('.room-code-badge').first.inner_text()
+    q.goto(base+'/?room='+code)
+    q.get_by_label('Your name',exact=True).fill('Dev')
+    click(q,'Join Now')
+    for page in [p,q]:
+        page.locator('.voice-trigger').click()
+        click(page,'Join with mic off')
+        page.get_by_text('Your microphone is off').wait_for()
+        assert page.evaluate('mics.length')==0
+    if not controls_only:
+        p.get_by_text('Connected · Mic off',exact=True).wait_for()
+    else:
+        p.wait_for_function("peers.length===1 && peers[0].signalingState==='stable' && peers[0].remoteDescription!==null")
+    q.evaluate('window.deny=true')
+    click(q,'Turn mic on')
+    q.get_by_text('Microphone unavailable.',exact=False).wait_for()
+    assert q.evaluate('mics.length')==0
+    q.evaluate('window.deny=false')
+    for page in [p,q]:
+        click(page,'Turn mic on')
+        page.get_by_text('Your microphone is on').wait_for()
+    if not controls_only:
+        receiving(p)
+        receiving(q)
+        print('Two-way browser audio passed')
+    print('Signalling, denial and explicit mic opt-in passed')
+    p.screenshot(path=str(shots/'voice.png'))
+    click(p,'Deafen')
+    p.wait_for_function('document.querySelector("audio").muted')
+    click(p,'Hear others')
+    click(p,'Mute Dev')
+    p.wait_for_function('document.querySelector("audio").muted')
+    click(p,'Hear Dev')
+    p.wait_for_function('!document.querySelector("audio").muted')
+    click(p,'Mute mic')
+    no_capture(p)
+    for page in [p,q]:
+        click(page,'Close voice controls')
+    click(p,'Start Quick Ludo')
+    click(p,'Roll dice')
+    p.locator('.piece.movable').first.click()
+    for page in [p,q]:
+        page.locator('.voice-trigger').click()
+        page.get_by_text('In voice · 2').wait_for()
+    print('Mute, deafen, per-peer mute and call across game start passed')
+    p.on('dialog',lambda d:d.accept())
+    click(p,'Block')
+    p.get_by_text('Blocked',exact=True).wait_for()
+    p.wait_for_function('peers.every(p=>p.signalingState==="closed")')
+    click(p,'Remove')
+    q.get_by_text('The host has removed',exact=False).wait_for()
+    no_capture(q)
+    q.wait_for_function('peers.every(p=>p.signalingState==="closed")')
+    click(p,'Turn mic on')
+    p.get_by_text('Your microphone is on').wait_for()
+    click(p,'Leave voice')
+    no_capture(p)
+    click(p,'Join with mic off')
+    click(p,'Turn mic on')
+    p.get_by_text('Your microphone is on').wait_for()
+    p.evaluate("window.dispatchEvent(new Event('offline'))")
+    no_capture(p)
+    p.get_by_text('Voice stopped',exact=False).wait_for()
+    click(p,'Join with mic off')
+    click(p,'Turn mic on')
+    p.get_by_text('Your microphone is on').wait_for()
+    click(p,'Close voice controls')
+    click(p,'Leave')
+    p.locator('.clean-game-grid').wait_for()
+    no_capture(p)
+    assert not errors,errors
+    print('Host removal, leave voice, game exit and microphone teardown passed')

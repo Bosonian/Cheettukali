@@ -1,15 +1,14 @@
+import { VoiceButton } from './VoiceControls.js';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Card, SUIT_COLOR, SUIT_SYMBOL } from '../../shared/cards.js';
 import { CallbreakAction, CallbreakPlayerView } from '../../shared/games/callbreak.js';
-import { TABLE_EMOTES } from '../../shared/protocol.js';
+import {ReactionTray} from './ReactionTray.js';
+import {ResultShare} from './ResultShare.js';
 import { RegionProfile } from '../../shared/regions.js';
-import { showBetweenMatchAd } from '../config/ads.js';
 import { useHeroicCutIn } from '../hooks/useHeroicCutIn.js';
 import { useWakeLock } from '../hooks/useWakeLock.js';
 import { EmoteEvent } from '../hooks/useWifiClient.js';
-import { openWhatsAppShare } from '../utils/share.js';
 import { soundEngine } from '../utils/sound.js';
-import { AdSlot } from './AdSlot.js';
 import { HeroicCutIn } from './HeroicCutIn.js';
 import { PlayingCard } from './PlayingCard.js';
 import { QrCodeBox } from './QrCodeBox.js';
@@ -66,7 +65,6 @@ export const CallbreakTable: React.FC<CallbreakTableProps> = ({
   const [selectedCardId, setSelectedCardId] = useState<string | null>(null);
   const [showTableMenu, setShowTableMenu] = useState(false);
   const [showLeaveConfirm, setShowLeaveConfirm] = useState(false);
-  const [showWhispers, setShowWhispers] = useState(false);
   const [muted, setMuted] = useState(() => soundEngine.isMuted());
   const [idleAlertSec, setIdleAlertSec] = useState(() => readIdleSec());
   const [turnFlashSeq, setTurnFlashSeq] = useState(0);
@@ -217,6 +215,7 @@ export const CallbreakTable: React.FC<CallbreakTableProps> = ({
         </div>
 
         <div className="header-actions" style={{ gap: 6 }}>
+          <VoiceButton />
           {onToggleFullscreen && (
             <button
               type="button"
@@ -304,23 +303,7 @@ export const CallbreakTable: React.FC<CallbreakTableProps> = ({
       </section>
 
       <footer className={`hand-dock ${isActionTurn ? 'my-turn-glow' : ''}`}>
-        {showWhispers && onSendEmote && (
-          <div className="whisper-tray">
-            {regionProfile.whispers.map((phrase) => (
-              <button
-                key={phrase}
-                type="button"
-                className="whisper-tray-btn"
-                onClick={() => {
-                  onSendEmote(phrase);
-                  setShowWhispers(false);
-                }}
-              >
-                {phrase}
-              </button>
-            ))}
-          </div>
-        )}
+
 
         <div className="hand-header-row">
           <div className="row-inline" style={{ gap: 6 }}>
@@ -328,20 +311,7 @@ export const CallbreakTable: React.FC<CallbreakTableProps> = ({
             <span className="badge">Tricks: {mySeat.tricksWon}/{mySeat.bid ?? '?'}</span>
           </div>
           {onSendEmote && (
-            <div className="emote-bar">
-              {TABLE_EMOTES.map((e) => (
-                <button key={e} type="button" className="emote-btn" onClick={() => onSendEmote(e)}>
-                  {e}
-                </button>
-              ))}
-              <button
-                type="button"
-                className={`emote-btn whisper-toggle-btn ${showWhispers ? 'active' : ''}`}
-                onClick={() => setShowWhispers((v) => !v)}
-              >
-                💬
-              </button>
-            </div>
+            <ReactionTray send={onSendEmote} lang={regionProfile.locale}/>
           )}
         </div>
 
@@ -494,30 +464,17 @@ export const CallbreakTable: React.FC<CallbreakTableProps> = ({
                   <button
                     type="button"
                     className="btn btn-primary"
-                    onClick={() => showBetweenMatchAd(() => onAction({ type: 'new_match' }))}
+                    onClick={() => onAction({ type: 'new_match' })}
                   >
-                    Play New Match
+                    Rematch
                   </button>
-                  <button
-                    type="button"
-                    className="btn btn-whatsapp"
-                    onClick={() => {
-                      const w = view.winnerSeat ?? 0;
-                      const url = typeof window !== 'undefined' ? window.location.origin : 'https://turup.app';
-                      openWhatsAppShare(
-                        `🏆 ${view.seats[w].name} won Callbreak (${view.seats[w].totalScore} pts) on Turup!\n♠ Play free on your phone:\n${url}`
-                      );
-                    }}
-                  >
-                    Share on WhatsApp
-                  </button>
+                  <ResultShare view={view} leave={onLeave}/>
                 </>
               )}
               {isHost && onReturnToLobby && (
                 <button type="button" className="btn btn-secondary" onClick={onReturnToLobby}>Lobby</button>
               )}
             </div>
-            <AdSlot placement="roundSummary" compact />
           </div>
         </div>
       )}

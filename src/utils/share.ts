@@ -17,8 +17,8 @@ export async function nativeOrCopyShare(
     try {
       await navigator.share({ title, text, url });
       return 'shared';
-    } catch {
-      // User dismissed native share sheet or unsupported payload; fall back to clipboard
+    } catch (error) {
+      if (error instanceof Error && error.name === 'AbortError') return 'failed';
     }
   }
 

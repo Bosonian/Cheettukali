@@ -1,22 +1,11 @@
 import React, { useState } from 'react';
-import { CALLBREAK_META } from '../../shared/games/callbreak.js';
-import { DONKEY_META } from '../../shared/games/donkey.js';
-import { FIFTY_SIX_META } from '../../shared/games/fiftySix.js';
-import { TWENTY_EIGHT_META } from '../../shared/games/twentyEight.js';
-import { TWENTY_NINE_META } from '../../shared/games/twentyNine.js';
+import { GAME_CATALOG as RULE_GAMES, TWENTY_EIGHT_META } from '../../shared/games/catalog.js';
+import {trackEvent} from '../utils/analytics.js';
 
 interface RulesModalProps {
   initialGameId?: string;
   onClose: () => void;
 }
-
-const RULE_GAMES = [
-  TWENTY_EIGHT_META,
-  TWENTY_NINE_META,
-  DONKEY_META,
-  CALLBREAK_META,
-  FIFTY_SIX_META,
-];
 
 export const RulesModal: React.FC<RulesModalProps> = ({
   initialGameId = 'twenty-eight',
@@ -45,7 +34,7 @@ export const RulesModal: React.FC<RulesModalProps> = ({
               key={g.id}
               type="button"
               className={`btn btn-sm ${activeId === g.id ? 'btn-primary' : 'btn-secondary'}`}
-              onClick={() => setActiveId(g.id)}
+              onClick={() => {setActiveId(g.id);trackEvent('game_rules_opened',{game_type:g.id})}}
             >
               {g.shortName}
             </button>

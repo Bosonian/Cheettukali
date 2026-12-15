@@ -5,7 +5,12 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#0e3d2b" />
     <link rel="canonical" href="https://turup.app/privacy" />
-    <title>Privacy Policy — Turup (turup.app)</title>
+    <title>Privacy at Turup</title>
+    <meta name="description" content="Find out what Turup saves in your browser and at a table, how optional analytics works, and how to clear your information." />
+    <meta property="og:title" content="Privacy at Turup" />
+    <meta property="og:description" content="Find out what Turup saves in your browser and at a table, how optional analytics works, and how to clear your information." />
+    <meta property="og:url" content="https://turup.app/privacy" />
+    <meta property="og:image" content="https://turup.app/icons/og-turup.jpg" />
     <style>
       body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: radial-gradient(circle at 50% 20%, #144d37 0%, #15100c 100%); color: #fbf6ea; line-height: 1.65; min-height: 100vh; }
       .ribbon { height: 7px; background: linear-gradient(180deg, #d6a335, #fbf3df 50%, #b8821d); }
@@ -15,27 +20,6 @@
       a { color: #38d9c0; }
       .back { display: inline-block; margin-bottom: 18px; padding: 8px 14px; border-radius: 10px; background: rgba(232, 190, 87, 0.16); border: 1px solid rgba(232, 190, 87, 0.4); color: #fbf6ea; text-decoration: none; font-weight: 700; }
     </style>
-    <script>
-      window.dataLayer = window.dataLayer || [];
-      function gtag(){dataLayer.push(arguments);}
-      (function(){
-        var saved = null;
-        try { saved = JSON.parse(localStorage.getItem("turup_cookie_consent_v1") || "null"); } catch (e) {}
-        gtag("consent", "default", {
-          ad_storage: saved && saved.ads ? "granted" : "denied",
-          ad_user_data: saved && saved.ads ? "granted" : "denied",
-          ad_personalization: saved && saved.ads ? "granted" : "denied",
-          analytics_storage: saved && saved.analytics ? "granted" : "denied",
-          functionality_storage: "granted",
-          security_storage: "granted"
-        });
-      })();
-      window.dataLayer.push({ "gtm.start": new Date().getTime(), event: "gtm.js" });
-      gtag("js", new Date());
-      gtag("config", "G-C26T6C0717", { anonymize_ip: true });
-    </script>
-    <script async src="https://www.googletagmanager.com/gtag/js?id=G-C26T6C0717"></script>
-    <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-KLTX5DZF"></script>
   </head>
   <body>
     <div class="ribbon"></div>
@@ -43,17 +27,17 @@
       <a class="back" href="/">← Back to Turup</a>
       <article class="card">
         <h1>Privacy Policy — Turup (turup.app)</h1>
-        <p><strong>Effective Date:</strong> November 2026</p>
+        <p><strong>Effective Date:</strong> December 2026</p>
         <p>
           Turup (<a href="https://turup.app">turup.app</a>) is a free multiplayer Indian card games
-          Progressive Web App offering 28, 29, Bhabhi / Kazhutha (Donkey), Callbreak, and 56. No
+          Progressive Web App offering Indian Rummy, 28, 29, Bhabhi / Kazhutha (Donkey), Callbreak, 56, Bluff, and Ludo. No
           account registration, email, or phone number is required to play.
         </p>
 
         <h2>1. Local Browser Storage &amp; Region Preference</h2>
         <p>
           We store your chosen display name, anonymous reconnection token, preferred regional
-          language, and sound/atmosphere settings locally in your browser (<code>localStorage</code>).
+          language, the last update notice shown, and sound/atmosphere settings locally in your browser (<code>localStorage</code>).
           When you visit Turup, Cloudflare edge geolocation may suggest a default Indian state
           language (which you can change anytime); we do not store your IP address.
         </p>
@@ -62,34 +46,18 @@
         <p>
           Live rooms and game state are stored in Cloudflare Durable Objects and discarded after
           inactivity. Saved Tables keep their name, game settings, invite link, and optional player
-          labels until the host deletes the table. Hosts keep a recovery key in their browser.
+          labels until the host deletes the table. Hosts keep a recovery key in their browser. Hosts can choose to keep up to 50 match outcomes per saved table with seat labels on that device. They can delete the history and disable it in the lobby. Other devices’ copies must be cleared separately.
           Turup stores a hash of the recovery secret and does not ask for WhatsApp contact details.
         </p>
 
-        <h2>3. Analytics (Google Analytics 4 &amp; Cloudflare)</h2>
-        <p>
-          To understand which regional card games and languages players enjoy most, Turup uses
-          privacy-conscious analytics including Google Analytics 4 (with IP anonymization enabled)
-          and Cloudflare Web Analytics. We measure anonymous gameplay events such as game selection,
-          matches started, and install usage—never your personal messages or private card hands.
-          You can opt out of Google Analytics via the
-          <a href="https://tools.google.com/dlpage/gaoptout" target="_blank" rel="noopener noreferrer">Google Analytics Opt-out Add-on</a>.
-        </p>
-
-        <h2>4. Advertising &amp; Third-Party Cookies</h2>
-        <p>
-          To keep Turup 100% free to play across India, we may serve advertisements through Google
-          AdSense and Google H5 Games Ads on non-gameplay screens (Home, Lobby, and between finished
-          matches). Third-party vendors, including Google, use cookies to serve ads based on a
-          user's prior visits to this website or other websites.
-        </p>
-        <p>
-          You may opt out of personalized advertising at
-          <a href="https://www.google.com/settings/ads" target="_blank" rel="noopener noreferrer">Google Ads Settings</a>
-          or <a href="https://www.aboutads.info/choices/" target="_blank" rel="noopener noreferrer">aboutads.info</a>.
-        </p>
-
-        <h2>5. Contact</h2>
+        <h2>3. Optional measurement</h2>
+        <p>Only if you allow analytics, Google Analytics 4 can use browser identifiers to measure game starts, actions, results, connection trouble and returning browsers. We send categories and counts, never names, room codes, hands or invite links as event properties. As with other web requests the provider receives network information including your IP address. See <a href="https://policies.google.com/privacy">Google’s policy</a>. Change or withdraw your choice in Privacy &amp; Cookies on the homepage. Clear site cookies to remove existing identifiers.</p>
+        <h2>4. Storage and sharing</h2>
+        <p>Recent games, favourites, learning progress and display preferences stay on your device until cleared. Keep your saved table recovery key safe before clearing site data. Rooms with no connected players expire on cleanup after two hours on the hosted service. Cloudflare processes network requests to deliver and protect the service. When you choose WhatsApp or another sharing app, that provider handles the text or image you share. Treat private links like keys. Advertising is disabled.</p>
+        <h2>5. Optional voice at private tables</h2>
+        <p>Joining a game does not turn on voice. If you choose Voice, you join muted and can listen. Turning your mic on requests browser permission for audio. Closing the controls leaves the call running. Mute stops microphone capture, Deafen silences incoming sound, and Leave voice ends the call. Leaving the table also stops capture.</p>
+        <p>Only join people you trust. WebRTC connects your browser directly to other voice participants, including people who join later. They may learn your IP address. Cloudflare’s STUN service helps discover a direct connection and receives network information. Turup relays connection details through your room and does not record audio or save those details in game history. Other people can still record what they hear. Block stops voice with one player. The host can remove a player from voice.</p>
+        <h2>6. Contact</h2>
         <p>
           For questions or privacy requests, reach out via
           <a href="https://github.com/Bosonian/Cheettukali" target="_blank" rel="noopener noreferrer">github.com/Bosonian/Cheettukali</a>.

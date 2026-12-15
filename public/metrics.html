@@ -1,0 +1,22 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><title>Turup</title></head>
+<body><script>
+let configured=false;
+window.dataLayer=[];
+function gtag(){dataLayer.push(arguments)}
+addEventListener('message', e=>{
+  if(parent===window || e.source!==parent || e.origin!=='https://turup.app') return;
+  const {id,event,params}=e.data;
+  if(!/^G-[A-Z0-9]+$/.test(id) || localStorage.getItem('turup_exclude')==='1' ||
+     JSON.parse(localStorage.getItem('turup_cookie_consent_v1'))?.analytics!==true)return;
+  if(!configured){
+    configured=true;
+    gtag('consent','default',{analytics_storage:'granted',ad_storage:'denied',ad_personalization:'denied',ad_user_data:'denied'});
+    gtag('js',new Date());
+    gtag('config',id,{send_page_view:false,page_location:'https://turup.app/',page_referrer:'',allow_google_signals:false,allow_ad_personalization_signals:false});
+    const script=document.createElement('script');
+    script.src='https://www.googletagmanager.com/gtag/js?id='+id;
+    document.head.append(script);
+  }
+  gtag('event',event,params);
+});
+</script></body></html>

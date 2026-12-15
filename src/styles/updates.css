@@ -1,0 +1,78 @@
+.release-brand {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font: bold 1.15rem Georgia;
+  color: #ffdf9a;
+}
+.release-brand img {
+  border-radius: 11px;
+}
+.release-note h2 {
+  margin: 14px 0 4px;
+  font-size: clamp(1.38rem, 6.6vw, 1.8rem);
+}
+.release-note section {
+  display: flex;
+  gap: 14px;
+  margin: 0;
+  padding: 16px 0;
+  border-bottom: 1px solid #ffffff1f;
+  align-items: flex-start;
+}
+.release-note section b {
+  flex: 0 0 44px;
+  display: grid;
+  place-items: center;
+  height: 46px;
+  color: #0f473a;
+  background: #ffe4a8;
+  border-radius: 12px;
+  font: 700 1.38rem Georgia;
+}
+.release-note section:nth-of-type(2) b {
+  font-size: 2rem;
+  color: #92363a;
+  background: #fff0d6;
+}
+.release-note section:nth-of-type(3) b {
+  background: #96e6c6;
+}
+.release-note section h3 {
+  margin: 0;
+  color: #fff4db;
+  line-height: 1.35;
+}
+.release-note section p {
+  margin: 4px 0 0;
+  font-size: 0.94rem;
+  color: #d0e7dc;
+}
+.release-note .btn-primary {
+  min-height: 48px;
+  margin-top: 16px;
+}
+
+.release-note section {
+  text-align: left;
+}
+@media (max-width: 360px), (max-height: 700px) {
+  .release-note section {
+    gap: 9px;
+    padding-block: 10px;
+  }
+  .release-note section b {
+    flex-basis: 34px;
+    height: 38px;
+    font-size: 1.08rem;
+  }
+  .release-note section p {
+    font-size: 0.875rem;
+  }
+  .release-note section h3 {
+    font-size: 1rem;
+  }
+  .release-note h2 {
+    margin-top: 6px;
+  }
+}

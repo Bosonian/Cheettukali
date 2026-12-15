@@ -1,3 +1,6 @@
+import {applyOptions,switchSeats,type GameSettings} from '../shared/tableSettings.js';
+import {features} from '../shared/features.js';
+import {isFinished,isRematch} from '../shared/match.js';
 import crypto from 'node:crypto';
 import QRCode from 'qrcode';
 import type { WebSocket } from 'ws';
@@ -23,6 +26,7 @@ const BOT_NAMES = [
 ];
 
 interface ConnectedPlayer {
+  reactionAt?: number;
   playerId: string;
   clientToken: string;
   name: string;
@@ -31,7 +35,7 @@ interface ConnectedPlayer {
   connected: boolean;
 }
 
-interface RoomInstance {
+interface RoomInstance extends GameSettings {
   roomCode: string;
   gameId: string;
   status: 'lobby' | 'playing';
@@ -41,6 +45,9 @@ interface RoomInstance {
   lastActivityAt: number;
   seats: RoomSeatSlot[];
   playersByToken: Map<string, ConnectedPlayer>;
+  startedAt?: number;
+  finishedAt?: number;
+  revision?: number;
   gameState: AnyGameState | null;
   pendingTimer: NodeJS.Timeout | null;
 }
@@ -91,6 +98,11 @@ export class RoomManager {
 
   public async handleMessage(ws: WebSocket, raw: ClientMessage): Promise<void> {
     try {
+      if (['create_room','join_room','reconnect_room'].includes(raw.type) && !('clientToken' in raw)) {
+        this.send(ws,{type:'error',message:'Please reload Turup to refresh your session.'});
+        return;
+      }
+      if ('clientToken' in raw && (typeof raw.clientToken !== 'string'|| !raw.clientToken || raw.clientToken.length>64 || raw.clientToken.trim()!==raw.clientToken)) return;
       switch (raw.type) {
         case 'create_room':
           await this.handleCreateRoom(ws, raw);
@@ -123,7 +135,7 @@ export class RoomManager {
           this.handleReturnToLobby(ws);
           break;
         case 'game_action':
-          this.handleGameAction(ws, raw.action);
+          this.handleGameAction(ws, raw.action, raw.revision);
           break;
         case 'send_emote':
           this.handleEmote(ws, raw.emote);
@@ -177,8 +189,8 @@ export class RoomManager {
   private generateRoomCode(): string {
     for (let attempt = 0; attempt < 50; attempt++) {
       let code = '';
-      for (let i = 0; i < 4; i++) {
-        code += ROOM_CODE_CHARS[Math.floor(Math.random() * ROOM_CODE_CHARS.length)];
+      for (let i = 0; i < 6; i++) {
+        code += ROOM_CODE_CHARS[crypto.getRandomValues(new Uint8Array(1))[0] % ROOM_CODE_CHARS.length];
       }
       if (!this.rooms.has(code)) return code;
     }
@@ -300,49 +312,10 @@ export class RoomManager {
     }
 
     if (room.status !== 'lobby') {
-      // Failsafe: allow a player who accidentally left or switched browser/device
-      // to reclaim their disconnected seat using the same room code!
-      const disconnectedPlayers = Array.from(room.playersByToken.values()).filter(
-        (p) => !p.connected
-      );
-      const requestedName = this.sanitizeName(msg.playerName, '').toLowerCase();
-
-      let reclaimed: ConnectedPlayer | undefined = requestedName
-        ? disconnectedPlayers.find((p) => p.name.toLowerCase() === requestedName)
-        : undefined;
-
-      if (!reclaimed && disconnectedPlayers.length === 1) {
-        reclaimed = disconnectedPlayers[0];
-      }
-
-      if (reclaimed) {
-        const newToken = msg.clientToken || crypto.randomUUID();
-        room.playersByToken.delete(reclaimed.clientToken);
-        reclaimed.clientToken = newToken;
-        room.playersByToken.set(newToken, reclaimed);
-        await this.attachExistingPlayer(ws, room, reclaimed);
-        return;
-      }
-
-      if (disconnectedPlayers.length > 1) {
-        const seatNames = disconnectedPlayers.map((p) => p.name).join(' or ');
-        this.send(ws, {
-          type: 'error',
-          message: `Room "${code}" is in progress. Enter your original name (${seatNames}) to reclaim your seat.`,
-          code: 'GAME_IN_PROGRESS',
-        });
-        return;
-      }
-
-      this.send(ws, {
-        type: 'error',
-        message: `Room "${code}" is already full and playing. Wait for the host to return to the lobby.`,
-        code: 'GAME_IN_PROGRESS',
-      });
+      this.send(ws, {type:'error', code:'GAME_IN_PROGRESS', message:'Game in progress. Rejoin using the original browser and device, or wait for the next game.'});
       return;
     }
 
-    // Prefer empty seat first, otherwise replace a bot seat so real friends can always join
     let targetSeat = room.seats.find((s) => s.occupantType === 'empty');
     if (!targetSeat) {
       targetSeat = room.seats.find((s) => s.occupantType === 'bot');
@@ -419,6 +392,7 @@ export class RoomManager {
   ): Promise<void> {
     if (player.ws && player.ws !== ws) {
       this.socketContext.delete(player.ws);
+      this.send(player.ws,{type:"left_room",superseded:true});
     }
 
     player.ws = ws;
@@ -670,13 +644,22 @@ export class RoomManager {
     }
     if (room.status !== 'lobby') return;
 
+    if(msg.gameId && msg.gameId!==room.gameId){
+      const seats=switchSeats(msg.gameId,room.seats);
+      if(!seats){this.send(ws,{type:'error',message:'Choose a game with enough seats.'});return}
+      room.gameId=msg.gameId;
+      room.rules=undefined;
+      room.seats=seats;
+      for(const player of room.playersByToken.values())player.seat=seats.find(s=>s.playerId===player.playerId)!.seat;
+    }
+    applyOptions(room,msg);
     if (msg.targetScore && msg.targetScore >= 2 && msg.targetScore <= 12) {
       room.targetScore = msg.targetScore;
     }
     const game = getGameDefinition(room.gameId);
     const desiredSeats = msg.seatCount;
     if (
-      desiredSeats &&
+      desiredSeats && Number.isInteger(desiredSeats) &&
       game &&
       !game.meta.exactPlayers &&
       desiredSeats >= game.meta.minPlayers &&
@@ -716,6 +699,7 @@ export class RoomManager {
       return;
     }
 
+    if(room.status!=='lobby')return;
     // Automatically fill any empty seats with AI bots so 1–3 friends on Wi-Fi can start immediately
     for (let i = 0; i < room.seats.length; i++) {
       if (room.seats[i].occupantType === 'empty') {
@@ -740,8 +724,9 @@ export class RoomManager {
     }));
 
     this.clearPendingTimer(room);
+    room.startedAt=Date.now();
     room.status = 'playing';
-    room.gameState = game.createMatch(seatMetas, { targetScore: room.targetScore });
+    room.gameState = game.createMatch(seatMetas, {targetScore:room.targetScore,difficulty:room.difficulty,rules:room.rules});
     room.lastActivityAt = Date.now();
 
     this.broadcastRoomUpdate(room);
@@ -768,7 +753,7 @@ export class RoomManager {
 
   private handleGameAction(
     ws: WebSocket,
-    action: Extract<ClientMessage, { type: 'game_action' }>['action']
+    action: Extract<ClientMessage, { type: 'game_action' }>['action'], revision?: number
   ): void {
     const resolved = this.resolveRoomAndPlayer(ws);
     if (!resolved) return;
@@ -782,12 +767,19 @@ export class RoomManager {
     const game = getGameDefinition(room.gameId);
     if (!game) return;
 
+    if ((revision !== undefined || ['ludo','quick-ludo','bluff'].includes(room.gameId)) && revision !== (room.revision ?? 0)) {
+      this.send(ws, {type:'error', message:'Table changed. Check the latest turn.'});
+      return;
+    }
     const result = game.applyAction(room.gameState, player.seat, action);
     if (!result.ok) {
       this.send(ws, { type: 'error', message: result.error ?? 'Illegal move.' });
       return;
     }
 
+    const rematch = isRematch(room.gameId,action.type);
+    if(rematch)room.startedAt=Date.now();
+    if (action.type !== 'next_round' || rematch) this.send(ws,{type:'action_accepted',gameId:room.gameId,rematch});
     room.gameState = result.state;
     room.lastActivityAt = Date.now();
     this.broadcastGameState(room);
@@ -799,7 +791,9 @@ export class RoomManager {
     if (!resolved) return;
     const { room, player } = resolved;
 
-    if (!ALLOWED_TABLE_REACTIONS.has(emote)) return;
+    if (!features.reactions || room.status!=='playing'|| !ALLOWED_TABLE_REACTIONS.has(emote)) return;
+    if(Date.now()-(player.reactionAt??0)<1500)return;
+    player.reactionAt=Date.now();
 
     const payload: ServerMessage = {
       type: 'emote',
@@ -881,7 +875,7 @@ export class RoomManager {
 
     // 1. Handle completed trick sweep pause
     if (game.hasPendingTransition?.(room.gameState)) {
-      const delay = explicitPauseMs ?? 1450;
+      const delay = room.gameState.phase==='challenge'?Math.max(0,room.gameState.deadline-Date.now()):explicitPauseMs ?? 1450;
       room.pendingTimer = setTimeout(() => {
         if (!room.gameState || !game.advanceTransition) return;
         room.gameState = game.advanceTransition(room.gameState);
@@ -896,8 +890,9 @@ export class RoomManager {
     if (activeSeat === null) return;
 
     const slot = room.seats[activeSeat];
-    if (slot && slot.occupantType === 'bot') {
-      const botDelay = room.gameState.phase === 'bidding' ? 850 : 720;
+    const ludo=room.gameId==='ludo'||room.gameId==='quick-ludo';
+    if (slot && (slot.occupantType === 'bot'||(ludo&&room.rules?.takeover))) {
+      const botDelay = slot.occupantType!=='bot'?60000:room.gameState.phase === 'bidding' ? 850 : 720;
       room.pendingTimer = setTimeout(() => {
         if (room.status !== 'playing' || !room.gameState) return;
         const botAction = game.computeBotAction(room.gameState, activeSeat);
@@ -944,6 +939,7 @@ export class RoomManager {
       roomCode: room.roomCode,
       gameId: room.gameId,
       status: room.status,
+      rules:room.rules, difficulty:room.difficulty,
       targetScore: room.targetScore,
       hostPlayerId: room.hostPlayerId,
       seats: room.seats.map((s) => ({ ...s })),
@@ -962,13 +958,15 @@ export class RoomManager {
 
   private broadcastGameState(room: RoomInstance): void {
     if (!room.gameState) return;
+    room.revision = (room.revision ?? 0) + 1;
+    room.finishedAt = isFinished(room.gameId,room.gameState.phase) ? room.finishedAt ?? Date.now() : undefined;
     const game = getGameDefinition(room.gameId);
     if (!game) return;
 
     for (const player of room.playersByToken.values()) {
       if (player.ws && player.connected) {
         const view = game.getPlayerView(room.gameState, player.seat);
-        this.send(player.ws, { type: 'game_state', view });
+        this.send(player.ws, { type: 'game_state', view, finishedAt:room.finishedAt, startedAt:room.startedAt ?? room.createdAt, revision:room.revision??0 });
       }
     }
   }

@@ -1,16 +1,15 @@
+import { VoiceButton } from './VoiceControls.js';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Card, SUIT_COLOR, SUIT_LABEL, SUIT_SYMBOL } from '../../shared/cards.js';
 import { DonkeyAction, DonkeyPlayerView } from '../../shared/games/donkey.js';
-import { TABLE_EMOTES } from '../../shared/protocol.js';
+import {ReactionTray} from './ReactionTray.js';
+import {ResultShare} from './ResultShare.js';
 import { RegionProfile } from '../../shared/regions.js';
-import { showBetweenMatchAd } from '../config/ads.js';
 import { COMMUNITY_LINKS } from '../config/community.js';
 import { useHeroicCutIn } from '../hooks/useHeroicCutIn.js';
 import { useWakeLock } from '../hooks/useWakeLock.js';
 import { EmoteEvent } from '../hooks/useWifiClient.js';
-import { openWhatsAppShare } from '../utils/share.js';
 import { soundEngine } from '../utils/sound.js';
-import { AdSlot } from './AdSlot.js';
 import { HEROIC_LINES, HeroicCutIn, pickRotatingLine } from './HeroicCutIn.js';
 import { PlayingCard } from './PlayingCard.js';
 import { QrCodeBox } from './QrCodeBox.js';
@@ -72,7 +71,6 @@ export const DonkeyTable: React.FC<DonkeyTableProps> = ({
   const [selectedCardId, setSelectedCardId] = useState<string | null>(null);
   const [showTableMenu, setShowTableMenu] = useState(false);
   const [showLeaveConfirm, setShowLeaveConfirm] = useState(false);
-  const [showWhispers, setShowWhispers] = useState(false);
   const [muted, setMuted] = useState(() => soundEngine.isMuted());
   const [rainAudio, setRainAudio] = useState(() => soundEngine.isRainAudioEnabled());
   const [idleAlertSec, setIdleAlertSec] = useState(() => readIdleSec());
@@ -282,6 +280,7 @@ export const DonkeyTable: React.FC<DonkeyTableProps> = ({
         </div>
 
         <div className="header-actions" style={{ gap: 6 }}>
+          <VoiceButton />
           {onToggleFullscreen && (
             <button
               type="button"
@@ -416,23 +415,7 @@ export const DonkeyTable: React.FC<DonkeyTableProps> = ({
 
       {/* Hand Dock */}
       <footer className={`hand-dock ${isMyTurn ? 'my-turn-glow' : ''}`}>
-        {showWhispers && onSendEmote && (
-          <div className="whisper-tray">
-            {regionProfile.whispers.map((phrase) => (
-              <button
-                key={phrase}
-                type="button"
-                className="whisper-tray-btn"
-                onClick={() => {
-                  onSendEmote(phrase);
-                  setShowWhispers(false);
-                }}
-              >
-                {phrase}
-              </button>
-            ))}
-          </div>
-        )}
+
 
         <div className="hand-header-row">
           <div className="row-inline" style={{ gap: 6 }}>
@@ -445,20 +428,7 @@ export const DonkeyTable: React.FC<DonkeyTableProps> = ({
           </div>
 
           {onSendEmote && (
-            <div className="emote-bar">
-              {TABLE_EMOTES.map((emoji) => (
-                <button key={emoji} type="button" className="emote-btn" onClick={() => onSendEmote(emoji)}>
-                  {emoji}
-                </button>
-              ))}
-              <button
-                type="button"
-                className={`emote-btn whisper-toggle-btn ${showWhispers ? 'active' : ''}`}
-                onClick={() => setShowWhispers((v) => !v)}
-              >
-                💬
-              </button>
-            </div>
+            <ReactionTray send={onSendEmote} lang={regionProfile.locale}/>
           )}
         </div>
 
@@ -658,23 +628,11 @@ export const DonkeyTable: React.FC<DonkeyTableProps> = ({
               <button
                 type="button"
                 className="btn btn-primary"
-                onClick={() => showBetweenMatchAd(() => onAction({ type: 'next_round' }))}
+                onClick={() => onAction({ type: 'next_round' })}
               >
                 Deal Round {view.roundNumber + 1}
               </button>
-              <button
-                type="button"
-                className="btn btn-whatsapp"
-                onClick={() => {
-                  const donkeyName = view.seats[view.lastRoundSummary!.donkeySeat]?.name ?? 'Someone';
-                  const url = typeof window !== 'undefined' ? window.location.origin : 'https://cheettukali.bosdeepak.workers.dev';
-                  openWhatsAppShare(
-                    `🫏 Ha! ${donkeyName} became the Kazhutha (Donkey) in Round ${view.roundNumber} on Cheettukali!\n☕ Join the veranda:\n${url}`
-                  );
-                }}
-              >
-                Share on WhatsApp
-              </button>
+              <ResultShare view={view} leave={onLeave}/>
               {isHost && onReturnToLobby && (
                 <button type="button" className="btn btn-secondary" onClick={onReturnToLobby}>
                   Lobby
@@ -682,7 +640,6 @@ export const DonkeyTable: React.FC<DonkeyTableProps> = ({
               )}
             </div>
 
-            <AdSlot placement="roundSummary" compact />
 
             {COMMUNITY_LINKS.patreon && (
               <a href={COMMUNITY_LINKS.patreon} target="_blank" rel="noopener noreferrer" className="patreon-quiet-link">

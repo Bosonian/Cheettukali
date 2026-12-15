@@ -1,0 +1,18 @@
+# Game night development record
+
+15 December 2026 · dev/game-night · unreleased. The public changelog lists only dated main-branch changes. This is the engineering record. Use git show --stat with a revision below for its exact files. TEST_RESULTS.md covers failures, fixes and test limits. DEPLOYMENT.md covers local preview, variables and approval gates. All work used the existing stack with no new recurring cost or required secret.
+
+| Step | Key files and implementation | Checks and preview | Limits and decisions |
+|---|---|---|---|
+| 0 · 1a41b24 | docs/CURRENT_ARCHITECTURE.md, PRODUCT_AUDIT.md, IMPLEMENTATION_ROADMAP.md and baseline | 26 tests, Express 28, mobile homepage | No private account data |
+| 1 · 1754f41, 02abe32 | src/utils/analytics.ts, hooks, App, HomeScreen, shared catalogue, public/metrics.html, sw.js, vite.config.ts, both servers | 30 tests, lobby, offline, invitation and reconnect | GA4 configuration documented. Verify owner account and field performance |
+| 2 · ff434b4 | shared/reactions.ts, ReactionTray, ResultShare, tables, public/fonts and audio instructions | 33 tests, two-player Rummy, two PNG shapes and rematch | Review translations. No recordings supplied. OS handoff cannot prove delivery |
+| 3 · c2ce32d | shared/games/bluff.ts, ludo.ts, settings, SocialTable, server and Worker | 39 tests plus simulations and multiplayer switch. Choose either game on home | House rules documented. Hosting writes grow with play. Validate device sleep |
+| 4 · c7e3eec | Study, lessons, public/games, guides, About and changelog | 41 tests. /learn/28/ and /daily/ | Decision lessons and small rotating puzzle set. Review with native speakers |
+| 5 · 2464882 | Support, publishing tests, editorial.js, policies, cost model | 43 tests. Review gated UI in source | Owner decisions required before any paid or publisher activity |
+| 6 · ca47dcb | ClubHistory, club.ts, SavedTableControls, Worker and voice feasibility | 45 tests. Saved Tables → private history | Device-local stats. No server identities or microphone |
+| Integration · 53a7039 onward | Vitest lockfile, release metadata, recovery, timing, Rummy penalty display, storage retry and QA scripts | All 46 tests and browser checks passed on combined code | No push, merge, production deployment, fee or approval request |
+
+## Follow-up · private preview
+
+45dded7 adds direct table voice, opt-in and moderation controls, ephemeral signalling, privacy changes and native audio tests. 615c2de adds the English and Malayalam release dialog, migration of returning browsers and replay via the lobby footer. See TEST_RESULTS.md for the audio validation boundary and DEPLOYMENT.md for release note maintenance. No new required environment variables, paid relay or infrastructure purchases. Public rollout remains subject to device testing and owner approval.

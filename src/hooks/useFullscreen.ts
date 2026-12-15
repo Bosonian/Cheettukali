@@ -79,7 +79,7 @@ export function useFullscreen(): FullscreenState {
           } else if (doc.webkitExitFullscreen) {
             await doc.webkitExitFullscreen();
           }
-          trackEvent('turup_fullscreen_toggled', { enabled: false });
+          trackEvent('fullscreen_toggled');
         } catch {
           // ignore
         }
@@ -93,7 +93,7 @@ export function useFullscreen(): FullscreenState {
           } else if (el.webkitRequestFullscreen) {
             await el.webkitRequestFullscreen();
           }
-          trackEvent('turup_fullscreen_toggled', { enabled: true });
+          trackEvent('fullscreen_toggled');
           return;
         } catch {
           // Fall through to iOS / install fullscreen tip

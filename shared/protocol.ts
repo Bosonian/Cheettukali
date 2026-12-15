@@ -1,27 +1,7 @@
+import type {VoiceCommand,VoiceEvent} from './voice.js';
+import type {GameSettings} from './tableSettings.js';
 import { AnyGameAction, AnyPlayerView } from './games/index.js';
-import { ALL_LOCALE_WHISPERS } from './regions.js';
-
-export const TABLE_EMOTES = ['☕', '🔥', '👏', '😂', '😮', '💪'] as const;
-
-export const TABLE_WHISPERS = [
-  'Saadhanam kayyilundo? 🃏',
-  'Pavanayi shavamayi! 💀',
-  'Savari Giri Giri! 😎',
-  'Sense venam! 🧐',
-  'Ithu njan ingu edukkua! 🏆',
-  'Entha mwone! 😏',
-  'Poli saadhanam! 🔥',
-  'Chaya break ☕',
-] as const;
-
-export const ALLOWED_TABLE_REACTIONS = new Set<string>([
-  ...TABLE_EMOTES,
-  ...TABLE_WHISPERS,
-  ...ALL_LOCALE_WHISPERS,
-  '🃏',
-  '👍',
-  '😅',
-]);
+export {reactionIds as ALLOWED_TABLE_REACTIONS} from './reactions.js';
 
 export interface RoomSeatSlot {
   seat: number;
@@ -33,7 +13,8 @@ export interface RoomSeatSlot {
   isHost: boolean;
 }
 
-export interface RoomSnapshot {
+export interface RoomSnapshot extends GameSettings {
+  voiceAvailable?: boolean;
   roomCode: string;
   gameId: string;
   status: 'lobby' | 'playing';
@@ -77,6 +58,7 @@ export type SavedTableChange =
   | { kind: 'apply_lineup'; lineupId: string | null }
   | { kind: 'delete_lineup'; lineupId: string }
   | { kind: 'rotate_link' }
+  | { kind: 'remove_guest'; playerId:string }
   | { kind: 'delete_table' };
 
 export interface NetworkInfoResponse {
@@ -89,6 +71,7 @@ export interface NetworkInfoResponse {
 
 // Client -> Server WebSocket messages
 export type ClientMessage =
+  | VoiceCommand
   | { type: 'create_saved_table'; settings: SavedTableSettings; playerName: string; clientToken: string }
   | { type: 'preview_saved_table'; invite: string; clientToken: string }
   | { type: 'enter_saved_table'; access: 'host' | 'guest'; key: string; playerName: string; clientToken: string; seat?: number }
@@ -129,6 +112,7 @@ export type ClientMessage =
     }
   | {
       type: 'update_settings';
+      difficulty?:GameSettings['difficulty']; rules?:GameSettings['rules'];
       targetScore?: number;
       gameId?: string;
       seatCount?: number;
@@ -141,6 +125,7 @@ export type ClientMessage =
     }
   | {
       type: 'game_action';
+      revision?: number;
       action: AnyGameAction;
     }
   | {
@@ -156,6 +141,8 @@ export type ClientMessage =
 
 // Server -> Client WebSocket messages
 export type ServerMessage =
+  | VoiceEvent
+  | {type:'action_accepted'; gameId:string; rematch:boolean}
   | { type: 'saved_table_preview'; invite: string; table: SavedTablePreview }
   | { type: 'saved_table_owner'; table: SavedTableSettings & { id: string; lineups: SavedLineup[]; activeLineupId: string | null }; recoveryKey?: string }
   | { type: 'saved_table_link'; joinUrl: string }
@@ -174,6 +161,9 @@ export type ServerMessage =
     }
   | {
       type: 'game_state';
+      startedAt?: number;
+      finishedAt?: number;
+      revision?: number;
       view: AnyPlayerView;
     }
   | {
@@ -190,6 +180,7 @@ export type ServerMessage =
     }
   | {
       type: 'left_room';
+      superseded?: boolean;
     }
   | {
       type: 'pong';

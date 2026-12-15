@@ -1,3 +1,7 @@
+import { VoiceHub } from './voice.js';
+import {applyOptions,switchSeats,type GameSettings} from '../shared/tableSettings.js';
+import {features} from '../shared/features.js';
+import {isFinished,isRematch} from '../shared/match.js';
 import { SeatMeta } from '../shared/engine.js';
 import { AnyGameState, getGameDefinition } from '../shared/games/index.js';
 import { DEFAULT_TARGET_SCORE, getTeamForSeat } from '../shared/games/twentyEight.js';
@@ -41,6 +45,7 @@ const BOT_NAMES = [
 ];
 
 interface ConnectedPlayer {
+  reactionAt?: number;
   playerId: string;
   clientToken: string;
   name: string;
@@ -49,7 +54,7 @@ interface ConnectedPlayer {
   connected: boolean;
 }
 
-interface RoomInstance {
+interface RoomInstance extends GameSettings {
   roomCode: string;
   gameId: string;
   status: 'lobby' | 'playing';
@@ -59,6 +64,9 @@ interface RoomInstance {
   lastActivityAt: number;
   seats: RoomSeatSlot[];
   playersByToken: Map<string, ConnectedPlayer>;
+  startedAt?: number;
+  finishedAt?: number;
+  revision?: number;
   gameState: AnyGameState | null;
   pendingTimer: ReturnType<typeof setTimeout> | null;
   savedTable?: SavedRoomTable;
@@ -79,7 +87,7 @@ interface SerializedPlayer {
   seat: number;
 }
 
-interface SerializedRoom {
+interface SerializedRoom extends GameSettings {
   roomCode: string;
   gameId: string;
   status: 'lobby' | 'playing';
@@ -89,6 +97,9 @@ interface SerializedRoom {
   lastActivityAt: number;
   seats: RoomSeatSlot[];
   players: SerializedPlayer[];
+  startedAt?: number;
+  finishedAt?: number;
+  revision?: number;
   gameState: AnyGameState | null;
   savedTable?: SavedRoomTable;
 }
@@ -105,6 +116,13 @@ export class GameHub implements DurableObject {
   private rooms = new Map<string, RoomInstance>();
   private socketContext = new Map<WebSocket, { roomCode: string; clientToken: string }>();
   private socketRates = new Map<WebSocket, { windowStart: number; count: number }>();
+  private voice = new VoiceHub((ws, event) => this.send(ws, event));
+
+  private releaseSocket(ws: WebSocket) {
+    this.voice.leave(ws);
+    this.socketContext.delete(ws);
+  }
+
   private origin = '';
 
   constructor(state: DurableObjectState, _env: Env) {
@@ -186,6 +204,8 @@ export class GameHub implements DurableObject {
           lastActivityAt: data.lastActivityAt,
           seats,
           playersByToken,
+          rules:data.rules,difficulty:data.difficulty,
+          startedAt:data.startedAt, finishedAt:data.finishedAt, revision:data.revision,
           gameState,
           pendingTimer: null,
           savedTable: savedTable && data.savedTable && {
@@ -196,19 +216,23 @@ export class GameHub implements DurableObject {
         });
       }
 
+      this.cleanupEmptyRooms();
       for (let offset = 0; offset < expiredKeys.length; offset += 128) {
         await this.state.storage.delete(expiredKeys.slice(offset, offset + 128));
       }
     } catch {
-      // ignore storage restore errors — start fresh cleanly
+      throw new Error('Temporary table storage outage. Please retry.');
     }
   }
+
+  private latestSave = new WeakMap<RoomInstance, symbol>();
 
   private persistRoom(room: RoomInstance): void {
     const serialized: SerializedRoom = {
       roomCode: room.roomCode,
       gameId: room.gameId,
       status: room.status,
+      rules:room.rules, difficulty:room.difficulty,
       targetScore: room.targetScore,
       hostPlayerId: room.hostPlayerId,
       createdAt: room.createdAt,
@@ -220,10 +244,35 @@ export class GameHub implements DurableObject {
         name: p.name,
         seat: p.seat,
       })),
+      startedAt:room.startedAt, finishedAt:room.finishedAt, revision:room.revision,
       gameState: room.gameState,
       savedTable: room.savedTable,
     };
-    void this.state.storage.put(`${ROOM_STORAGE_PREFIX}${room.roomCode}`, serialized).catch(() => {});
+    // A replay of an older snapshot must never undo a move or resurrect a deleted room.
+    const save = Symbol();
+    this.latestSave.set(room, save);
+    const isCurrent = () => this.rooms.get(room.roomCode) === room && this.latestSave.get(room) === save;
+    const write = async (retry: boolean): Promise<void> => {
+      try {
+        await this.state.storage.put(`${ROOM_STORAGE_PREFIX}${room.roomCode}`, serialized);
+      } catch {
+        if (!isCurrent()) return;
+        if (retry) {
+          await new Promise(resolve => setTimeout(resolve, 250));
+          if (isCurrent()) await write(false);
+          return;
+        }
+        for (const player of room.playersByToken.values()) {
+          if (player.ws && player.connected) {
+            this.send(player.ws, {
+              type: 'error',
+              message: 'We couldn’t save this turn. Stay connected. Rejoining may restore an earlier turn.',
+            });
+          }
+        }
+      }
+    };
+    void write(true);
   }
 
   private deletePersistedRoom(roomCode: string): void {
@@ -253,7 +302,7 @@ export class GameHub implements DurableObject {
       server.addEventListener('message', (event) => {
         try {
           const text = typeof event.data === 'string' ? event.data : '';
-          if (text.length === 0 || text.length > MAX_WS_PAYLOAD_BYTES) {
+          if (text.length === 0 || text.length > 12288) {
             this.send(server, { type: 'error', message: 'Message too large.' });
             return;
           }
@@ -264,6 +313,10 @@ export class GameHub implements DurableObject {
           const parsed = JSON.parse(text) as ClientMessage;
           if (!parsed || typeof parsed !== 'object' || typeof parsed.type !== 'string') {
             this.send(server, { type: 'error', message: 'Invalid message format.' });
+            return;
+          }
+          if (text.length > MAX_WS_PAYLOAD_BYTES && parsed.type !== 'voice_signal') {
+            this.send(server, { type: 'error', message: 'Message too large.' });
             return;
           }
           this.handleMessage(server, parsed);
@@ -306,6 +359,11 @@ export class GameHub implements DurableObject {
 
   private handleMessage(ws: WebSocket, raw: ClientMessage): void {
     try {
+      if (['create_room','join_room','reconnect_room'].includes(raw.type) && !('clientToken' in raw)) {
+        this.send(ws,{type:'error',message:'Please reload Turup to refresh your session.'});
+        return;
+      }
+      if ('clientToken' in raw && (typeof raw.clientToken !== 'string'|| !raw.clientToken || raw.clientToken.length>64 || raw.clientToken.trim()!==raw.clientToken)) return;
       switch (raw.type) {
         case 'create_saved_table':
         case 'preview_saved_table':
@@ -348,8 +406,23 @@ export class GameHub implements DurableObject {
           this.handleReturnToLobby(ws);
           break;
         case 'game_action':
-          this.handleGameAction(ws, raw.action);
+          this.handleGameAction(ws, raw.action, raw.revision);
           break;
+        case 'voice_join':
+        case 'voice_leave':
+        case 'voice_mute':
+        case 'voice_remove':
+        case 'voice_signal': {
+          if (!features.voiceChat) return;
+          const resolved = this.resolveRoomAndPlayer(ws);
+          if (!resolved) return;
+          const { room, player } = resolved;
+          const seat = room.seats[player.seat];
+          if (!player.connected || player.ws !== ws || seat?.occupantType !== 'human' ||
+              seat.playerId !== player.playerId || !seat.connected) return;
+          this.voice.handle(room, ws, player.playerId, room.hostPlayerId === player.playerId, raw);
+          return;
+        }
         case 'send_emote':
           this.handleEmote(ws, raw.emote);
           break;
@@ -375,7 +448,7 @@ export class GameHub implements DurableObject {
   private handleDisconnect(ws: WebSocket): void {
     const ctx = this.socketContext.get(ws);
     if (!ctx) return;
-    this.socketContext.delete(ws);
+    this.releaseSocket(ws);
 
     const room = this.rooms.get(ctx.roomCode);
     if (!room) return;
@@ -408,8 +481,8 @@ export class GameHub implements DurableObject {
   private generateRoomCode(): string {
     for (let attempt = 0; attempt < 50; attempt++) {
       let code = '';
-      for (let i = 0; i < 4; i++) {
-        code += ROOM_CODE_CHARS[Math.floor(Math.random() * ROOM_CODE_CHARS.length)];
+      for (let i = 0; i < 6; i++) {
+        code += ROOM_CODE_CHARS[crypto.getRandomValues(new Uint8Array(1))[0] % ROOM_CODE_CHARS.length];
       }
       if (!this.rooms.has(code)) return code;
     }
@@ -591,7 +664,7 @@ export class GameHub implements DurableObject {
         if (host.clientToken !== msg.clientToken) {
           activeRoom.playersByToken.delete(host.clientToken);
           if (host.ws && host.ws !== ws) {
-            this.socketContext.delete(host.ws);
+            this.releaseSocket(host.ws);
             this.send(host.ws, { type: 'error', code: 'SESSION_EXPIRED', message: 'The host seat was restored on another device.' });
             this.send(host.ws, { type: 'left_room' });
           }
@@ -662,6 +735,21 @@ export class GameHub implements DurableObject {
         table.lineups = table.lineups.filter((lineup) => lineup.id !== change.lineupId);
         if (table.activeLineupId === change.lineupId) table.activeLineupId = null;
         break;
+      case 'remove_guest': {
+        if(!features.privateClubs)throw Error('Guest removal disabled.');
+        const guest=Array.from(room.playersByToken.values()).find(p=>p.playerId===change.playerId);
+        if(!guest||guest.playerId===room.hostPlayerId)throw Error('Choose a guest in this lobby.');
+        table.inviteSecret=newSavedTableSecret();
+        await this.state.storage.put(key,table);
+        room.playersByToken.delete(guest.clientToken);
+        room.seats[guest.seat]=this.createEmptySeats(room.seats.length,getGameDefinition(room.gameId)?.meta.teamBased)[guest.seat];
+        if(guest.ws){
+          this.releaseSocket(guest.ws);
+          this.send(guest.ws,{type:'left_room'});
+          this.send(guest.ws,{type:'error',message:'The host removed this seat and replaced the invitation.'});
+        }
+        break;
+      }
       case 'rotate_link':
         table.inviteSecret = newSavedTableSecret();
         break;
@@ -671,7 +759,7 @@ export class GameHub implements DurableObject {
         this.deletePersistedRoom(room.roomCode);
         for (const player of room.playersByToken.values()) {
           if (!player.ws) continue;
-          this.socketContext.delete(player.ws);
+          this.releaseSocket(player.ws);
           this.send(player.ws, { type: 'saved_table_deleted', tableId: table.id });
           this.send(player.ws, { type: 'left_room' });
         }
@@ -680,12 +768,12 @@ export class GameHub implements DurableObject {
         throw new Error('Unsupported saved table action.');
     }
 
-    await this.state.storage.put(key, table);
+    if(change.kind!=='remove_guest')await this.state.storage.put(key, table);
     saved.seatLabels = activeSeatLabels(table);
     saved.inviteSecret = table.inviteSecret;
     room.lastActivityAt = Date.now();
     this.broadcastRoomUpdate(room);
-    if (change.kind === 'rotate_link') {
+    if (change.kind === 'rotate_link'||change.kind==='remove_guest') {
       for (const player of room.playersByToken.values()) {
         if (player.ws) this.send(player.ws, { type: 'saved_table_link', joinUrl: this.buildJoinUrl(room) });
       }
@@ -712,6 +800,7 @@ export class GameHub implements DurableObject {
     if (room.seats.slice(settings.seatCount).some((slot) => slot.occupantType === 'human')) {
       throw new Error('Move players out of the seats you want to remove first.');
     }
+    applyOptions(room,msg);
     Object.assign(table, settings);
     await this.state.storage.put(key, table);
     const game = getGameDefinition(room.gameId);
@@ -839,45 +928,7 @@ export class GameHub implements DurableObject {
     }
 
     if (room.status !== 'lobby') {
-      // Failsafe: allow a player who accidentally left or switched browser/device
-      // to reclaim their disconnected seat using the same room code!
-      const disconnectedPlayers = Array.from(room.playersByToken.values()).filter(
-        (p) => !p.connected
-      );
-      const requestedName = this.sanitizeName(msg.playerName, '').toLowerCase();
-
-      let reclaimed: ConnectedPlayer | undefined = requestedName
-        ? disconnectedPlayers.find((p) => p.name.toLowerCase() === requestedName)
-        : undefined;
-
-      if (!reclaimed && disconnectedPlayers.length === 1) {
-        reclaimed = disconnectedPlayers[0];
-      }
-
-      if (reclaimed) {
-        const newToken = msg.clientToken || crypto.randomUUID();
-        room.playersByToken.delete(reclaimed.clientToken);
-        reclaimed.clientToken = newToken;
-        room.playersByToken.set(newToken, reclaimed);
-        this.attachExistingPlayer(ws, room, reclaimed);
-        return;
-      }
-
-      if (disconnectedPlayers.length > 1) {
-        const seatNames = disconnectedPlayers.map((p) => p.name).join(' or ');
-        this.send(ws, {
-          type: 'error',
-          message: `Room "${code}" is in progress. Enter your original name (${seatNames}) to reclaim your seat.`,
-          code: 'GAME_IN_PROGRESS',
-        });
-        return;
-      }
-
-      this.send(ws, {
-        type: 'error',
-        message: `Room "${code}" is already full and playing. Wait for the host to return to the lobby.`,
-        code: 'GAME_IN_PROGRESS',
-      });
+      this.send(ws, {type:'error', code:'GAME_IN_PROGRESS', message:'Game in progress. Rejoin using the original browser and device, or wait for the next game.'});
       return;
     }
 
@@ -974,11 +1025,12 @@ export class GameHub implements DurableObject {
     loadSavedOwner = true,
   ): void {
     const currentRoom = this.socketContext.get(ws)?.roomCode;
-    if (room.savedTable && currentRoom && currentRoom !== room.roomCode) {
+    if (currentRoom && currentRoom !== room.roomCode) {
       this.detachSocketFromCurrentRoom(ws);
     }
     if (player.ws && player.ws !== ws) {
-      this.socketContext.delete(player.ws);
+      this.releaseSocket(player.ws);
+      this.send(player.ws,{type:"left_room",superseded:true});
     }
 
     player.ws = ws;
@@ -1236,13 +1288,22 @@ export class GameHub implements DurableObject {
 
     if (room.hostPlayerId !== player.playerId || room.status !== 'lobby') return;
 
+    if(msg.gameId && msg.gameId!==room.gameId){
+      const seats=switchSeats(msg.gameId,room.seats);
+      if(!seats){this.send(ws,{type:'error',message:'Choose a game with enough seats.'});return}
+      room.gameId=msg.gameId;
+      room.rules=undefined;
+      room.seats=seats;
+      for(const player of room.playersByToken.values())player.seat=seats.find(s=>s.playerId===player.playerId)!.seat;
+    }
+    applyOptions(room,msg);
     if (msg.targetScore && msg.targetScore >= 2 && msg.targetScore <= 12) {
       room.targetScore = msg.targetScore;
     }
     const game = getGameDefinition(room.gameId);
     const desiredSeats = msg.seatCount;
     if (
-      desiredSeats &&
+      desiredSeats && Number.isInteger(desiredSeats) &&
       game &&
       !game.meta.exactPlayers &&
       desiredSeats >= game.meta.minPlayers &&
@@ -1275,7 +1336,7 @@ export class GameHub implements DurableObject {
       this.send(ws, { type: 'error', message: 'Only the table host can start the game.' });
       return;
     }
-    if (room.savedTable && room.status !== 'lobby') return;
+    if (room.status !== 'lobby') return;
 
     const game = getGameDefinition(room.gameId);
     if (!game) return;
@@ -1303,8 +1364,9 @@ export class GameHub implements DurableObject {
     }));
 
     this.clearPendingTimer(room);
+    room.startedAt=Date.now();
     room.status = 'playing';
-    room.gameState = game.createMatch(seatMetas, { targetScore: room.targetScore });
+    room.gameState = game.createMatch(seatMetas, {targetScore:room.targetScore,difficulty:room.difficulty,rules:room.rules});
     room.lastActivityAt = Date.now();
 
     this.broadcastRoomUpdate(room);
@@ -1331,7 +1393,7 @@ export class GameHub implements DurableObject {
 
   private handleGameAction(
     ws: WebSocket,
-    action: Extract<ClientMessage, { type: 'game_action' }>['action']
+    action: Extract<ClientMessage, { type: 'game_action' }>['action'], revision?: number
   ): void {
     const resolved = this.resolveRoomAndPlayer(ws);
     if (!resolved) return;
@@ -1345,12 +1407,19 @@ export class GameHub implements DurableObject {
     const game = getGameDefinition(room.gameId);
     if (!game) return;
 
+    if ((revision !== undefined || ['ludo','quick-ludo','bluff'].includes(room.gameId)) && revision !== (room.revision ?? 0)) {
+      this.send(ws, {type:'error', message:'Table changed. Check the latest turn.'});
+      return;
+    }
     const result = game.applyAction(room.gameState, player.seat, action);
     if (!result.ok) {
       this.send(ws, { type: 'error', message: result.error ?? 'Illegal move.' });
       return;
     }
 
+    const rematch = isRematch(room.gameId,action.type);
+    if(rematch)room.startedAt=Date.now();
+    if (action.type !== 'next_round' || rematch) this.send(ws,{type:'action_accepted',gameId:room.gameId,rematch});
     room.gameState = result.state;
     room.lastActivityAt = Date.now();
     this.broadcastGameState(room);
@@ -1362,7 +1431,9 @@ export class GameHub implements DurableObject {
     if (!resolved) return;
     const { room, player } = resolved;
 
-    if (!ALLOWED_TABLE_REACTIONS.has(emote)) return;
+    if (!features.reactions || room.status!=='playing'|| !ALLOWED_TABLE_REACTIONS.has(emote)) return;
+    if(Date.now()-(player.reactionAt??0)<1500)return;
+    player.reactionAt=Date.now();
 
     const payload: ServerMessage = {
       type: 'emote',
@@ -1386,7 +1457,7 @@ export class GameHub implements DurableObject {
   private detachSocketFromCurrentRoom(ws: WebSocket, permanent = false): void {
     const ctx = this.socketContext.get(ws);
     if (!ctx) return;
-    this.socketContext.delete(ws);
+    this.releaseSocket(ws);
 
     const room = this.rooms.get(ctx.roomCode);
     if (!room) return;
@@ -1445,7 +1516,7 @@ export class GameHub implements DurableObject {
     if (!game) return;
 
     if (game.hasPendingTransition?.(room.gameState)) {
-      const delay = explicitPauseMs ?? 1450;
+      const delay = room.gameState.phase==='challenge'?Math.max(0,room.gameState.deadline-Date.now()):explicitPauseMs ?? 1450;
       room.pendingTimer = setTimeout(() => {
         if (!room.gameState || !game.advanceTransition) return;
         room.gameState = game.advanceTransition(room.gameState);
@@ -1459,8 +1530,9 @@ export class GameHub implements DurableObject {
     if (activeSeat === null) return;
 
     const slot = room.seats[activeSeat];
-    if (slot && slot.occupantType === 'bot') {
-      const botDelay = room.gameState.phase === 'bidding' ? 850 : 720;
+    const ludo=room.gameId==='ludo'||room.gameId==='quick-ludo';
+    if (slot && (slot.occupantType === 'bot'||(ludo&&room.rules?.takeover))) {
+      const botDelay = slot.occupantType!=='bot'?60000:room.gameState.phase === 'bidding' ? 850 : 720;
       room.pendingTimer = setTimeout(() => {
         if (room.status !== 'playing' || !room.gameState) return;
         const botAction = game.computeBotAction(room.gameState, activeSeat);
@@ -1505,9 +1577,11 @@ export class GameHub implements DurableObject {
   private toSnapshot(room: RoomInstance): RoomSnapshot {
     const saved = room.savedTable;
     return {
+      voiceAvailable: features.voiceChat,
       roomCode: room.roomCode,
       gameId: room.gameId,
       status: room.status,
+      rules:room.rules, difficulty:room.difficulty,
       targetScore: room.targetScore,
       hostPlayerId: room.hostPlayerId,
       seats: room.seats.map((s) => ({ ...s })),
@@ -1536,6 +1610,8 @@ export class GameHub implements DurableObject {
 
   private broadcastGameState(room: RoomInstance): void {
     if (!room.gameState) return;
+    room.revision = (room.revision ?? 0) + 1;
+    room.finishedAt = isFinished(room.gameId,room.gameState.phase) ? room.finishedAt ?? Date.now() : undefined;
     this.persistRoom(room);
     const game = getGameDefinition(room.gameId);
     if (!game) return;
@@ -1543,7 +1619,7 @@ export class GameHub implements DurableObject {
     for (const player of room.playersByToken.values()) {
       if (player.ws && player.connected) {
         const view = game.getPlayerView(room.gameState, player.seat);
-        this.send(player.ws, { type: 'game_state', view });
+        this.send(player.ws, { type: 'game_state', view, finishedAt:room.finishedAt, startedAt:room.startedAt ?? room.createdAt, revision:room.revision??0 });
       }
     }
   }
@@ -1556,7 +1632,10 @@ export class GameHub implements DurableObject {
     }
   }
 
+  async alarm() { this.cleanupEmptyRooms(); }
+
   private cleanupEmptyRooms(): void {
+    let next = Infinity;
     const now = Date.now();
     for (const [code, room] of this.rooms.entries()) {
       const anyConnected = Array.from(room.playersByToken.values()).some((p) => p.connected);
@@ -1565,8 +1644,11 @@ export class GameHub implements DurableObject {
         this.clearPendingTimer(room);
         this.rooms.delete(code);
         this.deletePersistedRoom(code);
+      } else if(!anyConnected) {
+        next = Math.min(next,room.lastActivityAt+ROOM_IDLE_TTL_MS+1000);
       }
     }
+    if(Number.isFinite(next)) void this.state.storage.setAlarm?.(next);
   }
 }
 
@@ -1575,7 +1657,7 @@ function withSecurityHeaders(response: Response): Response {
   headers.set('X-Content-Type-Options', 'nosniff');
   headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
   headers.set('X-Frame-Options', 'SAMEORIGIN');
-  headers.set('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=()');
+  headers.set('Permissions-Policy', 'camera=(), microphone=(self), geolocation=(), payment=()');
   return new Response(response.body, {
     status: response.status,
     statusText: response.statusText,
@@ -1623,7 +1705,8 @@ export default {
       return withSecurityHeaders(Response.json(payload));
     }
 
-    if (url.pathname === '/api/rooms' || url.pathname === '/ws') {
+    if (url.pathname === '/api/rooms') return withSecurityHeaders(Response.json({ rooms: [] }));
+    if (url.pathname === '/ws') {
       const hubId = env.GAME_HUB.idFromName('global');
       const stub = env.GAME_HUB.get(hubId);
       return stub.fetch(request);
