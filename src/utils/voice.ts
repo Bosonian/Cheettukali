@@ -1,10 +1,11 @@
-import type { VoiceCommand, VoiceEvent, VoiceMember } from '../../shared/voice.js';
+import type { VoiceCommand, VoiceEvent, VoiceMember, TurnServer } from '../../shared/voice.js';
 
 type Link = {
   pc: RTCPeerConnection;
   audio: HTMLAudioElement;
   state: string;
   timer: number;
+  gatherMs: number;
   sender?: RTCRtpSender;
   needsPlay?: boolean;
 };
@@ -29,7 +30,7 @@ export const initialVoice: VoiceView = {
   peers: [],
 };
 
-// Direct audio only. No relay credentials, persistent call IDs or stored audio.
+// WebRTC prefers direct paths. Only the peer connection needs its temporary TURN credentials.
 export class VoiceSession {
   private id = '';
   private members: VoiceMember[] = [];
@@ -76,7 +77,7 @@ export class VoiceSession {
     this.waiting = true;
     this.refresh();
     this.timeout = window.setTimeout(() => this.leave('Voice didn’t connect. You can still play.'), 10000);
-    if (!this.send({ type: 'voice_join' })) this.leave('Reconnect to the table first.');
+    if (!this.send({ type: 'voice_join', supportsTurn: true })) this.leave('Reconnect to the table first.');
   }
 
   leave(message = '', notify = true) {
@@ -226,7 +227,7 @@ export class VoiceSession {
     for (const m of this.members) {
       if (m.id === this.id || this.peers.has(m.id) || this.blocked.has(m.playerId)) continue;
       try {
-        this.connect(m);
+        this.connect(m, event.turn);
       } catch {
         this.error = 'Voice is unavailable in this browser.';
       }
@@ -234,11 +235,17 @@ export class VoiceSession {
     this.refresh();
   };
 
-  private connect(member: VoiceMember) {
+  private connect(member: VoiceMember, turn?: TurnServer) {
     const local = ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
-    const pc = new RTCPeerConnection({
-      iceServers: local ? [] : [{ urls: 'stun:stun.cloudflare.com:3478' }],
-    });
+    const direct = local ? [] : [{ urls: 'stun:stun.cloudflare.com:3478' }];
+    let pc: RTCPeerConnection;
+    try {
+      pc = new RTCPeerConnection({ iceServers: turn ? [...direct, turn] : direct });
+    } catch (error) {
+      // Some browser engines reject an unsupported TURN transport at construction.
+      if (!turn) throw error;
+      pc = new RTCPeerConnection({ iceServers: direct });
+    }
     const audio = document.createElement('audio');
     audio.autoplay = true;
     audio.hidden = true;
@@ -249,6 +256,7 @@ export class VoiceSession {
       audio,
       state: 'Connecting',
       timer: window.setTimeout(() => this.failed(link), 20000),
+      gatherMs: turn ? 6000 : 3500,
     };
     this.peers.set(member.id, link);
     pc.ontrack = ({ track }) => {
@@ -286,7 +294,8 @@ export class VoiceSession {
             pc.onicegatheringstatechange = null;
             resolve();
           };
-          const timer = window.setTimeout(finish, 3500);
+          // TLS relay candidates can take longer on restricted networks.
+          const timer = window.setTimeout(finish, link.gatherMs);
           pc.onicegatheringstatechange = () => {
             if (pc.iceGatheringState === 'complete') finish();
           };

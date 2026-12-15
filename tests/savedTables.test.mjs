@@ -39,7 +39,7 @@ function player(clientToken) {
   };
 }
 
-function startHub(storage = new MemoryStorage()) {
+function startHub(storage = new MemoryStorage(), env = {}) {
   let pending = Promise.resolve();
   const state = {
     storage,
@@ -48,7 +48,7 @@ function startHub(storage = new MemoryStorage()) {
       return pending;
     },
   };
-  const hub = new GameHub(state, {});
+  const hub = new GameHub(state, env);
   return {
     hub,
     storage,
@@ -299,6 +299,41 @@ it('retries only current saves, warns on a persistent failure and restores the l
 });
 
 describe('private voice', () => {
+  it('issues temporary TURN data only to the matching connected voice seat and never saves it', async () => {
+    const server = startHub(undefined, {
+      TURN_ENABLED: 'true', TURN_KEY_ID: 'b'.repeat(32), TURN_KEY_API_TOKEN: 'worker-only',
+    });
+    let count = 0;
+    const api = vi.spyOn(globalThis, 'fetch').mockImplementation(async () => Response.json({
+      iceServers: [{ urls: ['turns:turn.cloudflare.com:443?transport=tcp'],
+        username: 'user-' + ++count, credential: 'private-' + count }],
+    }));
+    const host = player('a'), guest = player('b'), observer = player('c'), outsider = player('d');
+    const join = { type: 'voice_join', supportsTurn: true };
+    await server.send(host, { type: 'create_room', gameId: 'twenty-eight' });
+    for (const seat of [guest, observer])
+      await server.send(seat, { type: 'join_room', roomCode: host.last('joined').room.roomCode });
+    const before = structuredClone(server.storage.records);
+    await server.send(outsider, join);
+    await server.send(host, join);
+    expect(api).not.toHaveBeenCalled();
+    await server.send(guest, join);
+    await vi.waitFor(() => expect(guest.last('voice_roster')).toBeDefined());
+    expect(api).toHaveBeenCalledTimes(2);
+    expect(host.last('voice_roster').turn.credential).toBe('private-1');
+    expect(guest.last('voice_roster').turn.credential).toBe('private-2');
+    for (const seat of [host, guest]) {
+      const roster = seat.last('voice_roster');
+      expect(JSON.stringify(roster.members)).not.toContain('private-');
+      expect(JSON.stringify(roster)).not.toContain('worker-only');
+    }
+    expect(observer.last('voice_roster')).toBeUndefined();
+    expect(outsider.last('voice_roster')).toBeUndefined();
+    await server.send(host, { type: 'voice_mute', muted: false });
+    expect(guest.last('voice_roster').turn).toBeUndefined();
+    expect(server.storage.records).toEqual(before);
+  });
+
   it('only relays a bounded audio offer and answer to consenting players at the same table', async () => {
     const server=startHub(), a=player('a'), b=player('b'), observer=player('c'), other=player('d');
     await server.send(a,{type:'create_room',gameId:'twenty-eight'});

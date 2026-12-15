@@ -1,5 +1,5 @@
 """Private Worker preview. Fake microphone only. No external ICE servers on loopback."""
-import os
+import json, os
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 base = "http://127.0.0.1:3000"
@@ -11,9 +11,30 @@ with sync_playwright() as pw:
               '--autoplay-policy=no-user-gesture-required'])
     errors=[]
     controls_only = os.getenv('VOICE_CONTROLS_ONLY')=='1'
+    relay = os.getenv('VOICE_TEST_RELAY') == '1'
+    if relay and controls_only:
+        raise ValueError('The relay check requires two-way audio')
+
+    # Local fixture only. Supply the same per-socket field as the Worker, without
+    # changing the browser transport policy or contacting the paid provider.
+    def local_turn(socket):
+        upstream = socket.connect_to_server()
+        def receive(payload):
+            event = json.loads(payload)
+            if event['type'] == 'voice_roster' and len(event['members']) > 1:
+                event['turn'] = {
+                    'username': 'local-qa',
+                    'credential': os.environ['VOICE_TEST_PASSWORD'],
+                    'urls': ['turn:127.0.0.1:34789?transport=tcp'],
+                }
+            socket.send(json.dumps(event))
+        upstream.on_message(receive)
+
     def new():
         page=browser.new_context(viewport={'width':390,'height':844}).new_page()
-        page.set_default_timeout(10000)
+        if relay:
+            page.route_web_socket('ws://127.0.0.1:3000/ws', local_turn)
+        page.set_default_timeout(22000 if relay else 10000)
         page.on("pageerror",lambda e: errors.append(str(e)))
         page.add_init_script("""window.mics=[];window.peers=[];
             const capture=navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
@@ -64,6 +85,16 @@ with sync_playwright() as pw:
         receiving(p)
         receiving(q)
         print('Two-way browser audio passed')
+        if relay:
+            for page in [p,q]:
+                path = page.evaluate("""async () => {
+                    const stats = await peers[0].getStats()
+                    const transport = [...stats.values()].find(s=>s.type==='transport' && s.selectedCandidatePairId)
+                    const pair = stats.get(transport.selectedCandidatePairId)
+                    return [pair.localCandidateId, pair.remoteCandidateId].map(id=>stats.get(id).candidateType)
+                }""")
+                assert 'relay' in path, 'A direct route won. Run the relay check on a restricted network.'
+            print('TURN selected automatically for the audio call')
     print('Signalling, denial and explicit mic opt-in passed')
     p.screenshot(path=str(shots/'voice.png'))
     click(p,'Deafen')

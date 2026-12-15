@@ -1,7 +1,12 @@
-import type { VoiceCommand, VoiceEvent, VoiceMember } from '../shared/voice.js';
+import type { VoiceCommand, VoiceEvent, VoiceMember, TurnServer } from '../shared/voice.js';
 
 // Memory only. Never copy signalling, microphone state or bans into persisted game snapshots.
-type Participant = VoiceMember & { socket: WebSocket; signals: Set<string> };
+type Participant = VoiceMember & {
+  socket: WebSocket;
+  signals: Set<string>;
+  ready: boolean;
+  supportsTurn: boolean;
+};
 type Call = { participants: Map<WebSocket, Participant>; removed: Set<string> };
 
 export class VoiceHub {
@@ -9,15 +14,34 @@ export class VoiceHub {
   private sessions = new WeakMap<WebSocket, Call>();
   private limits = new WeakMap<WebSocket, { since: number; count: number }>();
 
-  constructor(private send: (ws: WebSocket, event: VoiceEvent) => void) {}
+  constructor(
+    private send: (ws: WebSocket, event: VoiceEvent) => void,
+    private turn?: (socket: WebSocket) => Promise<TurnServer | undefined>,
+  ) {}
 
-  private announce(call: Call) {
-    const members = Array.from(call.participants.values(), ({ playerId, id, muted }) => ({
-      playerId,
-      id,
-      muted,
-    }));
-    for (const socket of call.participants.keys()) this.send(socket, { type: 'voice_roster', members });
+  private announce(call: Call, servers?: Map<Participant, TurnServer | undefined>) {
+    const ready = [...call.participants.values()].filter((p) => p.ready);
+    const members = ready.map(({ playerId, id, muted }) => ({ playerId, id, muted }));
+    for (const participant of ready) {
+      // Never include credentials in a shared member record.
+      const turn = ready.length > 1 && servers?.get(participant);
+      this.send(participant.socket, { type: 'voice_roster', members, ...(turn ? { turn } : {}) });
+    }
+  }
+
+  private async prepare(call: Call, joining: Participant) {
+    // The first player can listen immediately. Only fetch when a pair can connect.
+    // Wait before advertising a new peer so even the first offer can carry relay candidates.
+    const servers = new Map<Participant, TurnServer | undefined>();
+    await Promise.all(
+      [...call.participants.values()].map(async (p) => {
+        if (p.supportsTurn) servers.set(p, await this.turn?.(p.socket));
+      }),
+    );
+    // A socket may have left, been replaced or joined again during the fetch.
+    if (call.participants.get(joining.socket) !== joining) return;
+    joining.ready = true;
+    this.announce(call, servers);
   }
 
   leave(socket: WebSocket) {
@@ -46,19 +70,23 @@ export class VoiceHub {
       if (call.participants.has(socket) || call.participants.size >= 6) return;
       this.leave(socket);
       this.sessions.set(socket, call);
-      call.participants.set(socket, {
+      const participant: Participant = {
+        ready: !this.turn || call.participants.size === 0,
+        supportsTurn: cmd.supportsTurn === true,
         playerId,
         socket,
         id: crypto.randomUUID(),
         muted: true,
         signals: new Set(),
-      });
-      this.announce(call);
+      };
+      call.participants.set(socket, participant);
+      if (participant.ready) this.announce(call);
+      else void this.prepare(call, participant);
       return;
     }
 
     const sender = call?.participants.get(socket);
-    if (!call || !sender || sender.playerId !== playerId) return;
+    if (!call || !sender?.ready || sender.playerId !== playerId) return;
     if (cmd.type === 'voice_mute') {
       if (typeof cmd.muted === 'boolean' && sender.muted !== cmd.muted) {
         sender.muted = cmd.muted;
@@ -67,7 +95,7 @@ export class VoiceHub {
       return;
     }
     const target = Array.from(call.participants.values()).find((p) => p.id === cmd.to);
-    if (!target || target === sender) return;
+    if (!target?.ready || target === sender) return;
     if (cmd.type === 'voice_remove') {
       if (!host) return;
       call.removed.add(target.playerId);

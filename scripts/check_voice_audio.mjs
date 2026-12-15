@@ -13,7 +13,23 @@ const clients = [];
 const output = new Map();
 globalThis.window = globalThis;
 globalThis.location = { hostname: '127.0.0.1' };
-globalThis.RTCPeerConnection = wrtc.RTCPeerConnection;
+// Optional isolated coturn fixture. Require the app to pass the relay through
+// from the roster and prohibit direct candidates in this test process only.
+const relayOnly = process.env.VOICE_TEST_RELAY === '1';
+const relay = {
+  urls: ['turn:127.0.0.1:34789?transport=udp'],
+  username: 'local-qa',
+  credential: process.env.VOICE_TEST_PASSWORD,
+};
+if (relayOnly && !relay.credential) throw Error('Set VOICE_TEST_PASSWORD for local coturn');
+globalThis.RTCPeerConnection = relayOnly
+  ? class extends wrtc.RTCPeerConnection {
+      constructor(config) {
+        if (!config.iceServers.includes(relay)) throw Error('Missing relay');
+        super({ ...config, iceTransportPolicy: 'relay' });
+      }
+    }
+  : wrtc.RTCPeerConnection;
 globalThis.MediaStream = wrtc.MediaStream;
 globalThis.document = {
   body: { append() {} },
@@ -61,6 +77,7 @@ async function seat(roomCode) {
       participant.call = new VoiceSession(msg.playerId, send, (v) => (participant.view = v));
       controllers.push(participant);
     }
+    if (relayOnly && msg.type === 'voice_roster') msg.turn = relay;
     if (msg.type.startsWith('voice_')) participant.call.receive(msg);
   };
   await waitFor(() => socket.readyState === 1, 'websocket');
@@ -89,7 +106,11 @@ try {
       ),
     'connected audio mesh',
   );
-  console.log(count, 'independent game sockets connected over native WebRTC');
+  console.log(
+    count,
+    'independent game sockets connected over native WebRTC',
+    relayOnly ? '(forced local TURN)' : '(direct)',
+  );
   for (const person of controllers) await person.call.toggleMic();
   const samples = Int16Array.from({ length: 480 }, (_, i) => Math.round(Math.sin((Math.PI * i) / 48) * 8000));
   const timer = setInterval(
