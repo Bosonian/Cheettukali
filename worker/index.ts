@@ -217,6 +217,8 @@ export class GameHub implements DurableObject {
     }
   }
 
+  private latestSave = new WeakMap<RoomInstance, symbol>();
+
   private persistRoom(room: RoomInstance): void {
     const serialized: SerializedRoom = {
       roomCode: room.roomCode,
@@ -238,7 +240,31 @@ export class GameHub implements DurableObject {
       gameState: room.gameState,
       savedTable: room.savedTable,
     };
-    void this.state.storage.put(`${ROOM_STORAGE_PREFIX}${room.roomCode}`, serialized).catch(() => {});
+    // A replay of an older snapshot must never undo a move or resurrect a deleted room.
+    const save = Symbol();
+    this.latestSave.set(room, save);
+    const isCurrent = () => this.rooms.get(room.roomCode) === room && this.latestSave.get(room) === save;
+    const write = async (retry: boolean): Promise<void> => {
+      try {
+        await this.state.storage.put(`${ROOM_STORAGE_PREFIX}${room.roomCode}`, serialized);
+      } catch {
+        if (!isCurrent()) return;
+        if (retry) {
+          await new Promise(resolve => setTimeout(resolve, 250));
+          if (isCurrent()) await write(false);
+          return;
+        }
+        for (const player of room.playersByToken.values()) {
+          if (player.ws && player.connected) {
+            this.send(player.ws, {
+              type: 'error',
+              message: 'We couldn’t save this turn. Stay connected. Rejoining may restore an earlier turn.',
+            });
+          }
+        }
+      }
+    };
+    void write(true);
   }
 
   private deletePersistedRoom(roomCode: string): void {

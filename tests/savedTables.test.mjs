@@ -263,3 +263,37 @@ it('limits removal to hosts, revokes old access and keeps remaining guests',asyn
  await server.send(one,{type:'reconnect_room',roomCode});
  expect(one.last('error').code).toBe('SESSION_EXPIRED');
 });
+
+it('retries only current saves, warns on a persistent failure and restores the last saved turn', async () => {
+  vi.useFakeTimers();
+  try {
+    const server = startHub();
+    const host = player('test-host');
+    await server.send(host, { type: 'create_room', gameId: 'quick-ludo' });
+    const roomCode = host.last('joined').room.roomCode;
+    await server.send(host, { type: 'start_game' });
+    const put = vi.spyOn(server.storage, 'put').mockRejectedValue(new Error('offline storage'));
+    const revision = host.last('game_state').revision;
+    await server.send(host, { type: 'game_action', action: { type: 'roll' }, revision });
+    expect(host.last('game_state').view.die).toBeGreaterThan(0);
+    await vi.advanceTimersByTimeAsync(300);
+    expect(put).toHaveBeenCalledTimes(2);
+    expect(host.last('error').message).toContain('earlier turn');
+    put.mockRestore();
+    const restored = startHub(server.storage);
+    await restored.send(host, { type: 'reconnect_room', roomCode });
+    expect(host.last('game_state').view.lastRoll).toBeNull();
+
+    const failOnce = vi.spyOn(server.storage, 'put').mockRejectedValueOnce(new Error('transient'));
+    await restored.send(host, { type: 'game_action', action: { type: 'roll' }, revision: host.last('game_state').revision });
+    await restored.send(host, { type: 'return_to_lobby' });
+    const latestCount = failOnce.mock.calls.length;
+    await vi.advanceTimersByTimeAsync(300);
+    expect(failOnce).toHaveBeenCalledTimes(latestCount);
+    const reopened = player('test-host');
+    await startHub(server.storage).send(reopened, { type: 'reconnect_room', roomCode });
+    expect(reopened.last('joined').room.status).toBe('lobby');
+  } finally {
+    vi.useRealTimers();
+  }
+});
