@@ -1,3 +1,4 @@
+import { VoiceContext, useVoiceControls } from './components/VoiceControls.js';
 import { ResultContext } from './components/ResultShare.js';
 import React, { useCallback, useEffect, useState } from 'react';
 import { AnyGameAction, AnyPlayerView } from '../shared/games/index.js';
@@ -159,6 +160,12 @@ export const App: React.FC = () => {
   const offline = useOfflineMatch(showToast);
   const wifi = useWifiClient(showToast, offline.active, region.locale);
 
+  const voice = useVoiceControls(
+    wifi.wsConnected && !offline.active ? wifi.room : null,
+    wifi.playerId,
+    wifi.sendVoice,
+    wifi.voiceListener,
+  );
   const activeScreen: 'home' | 'lobby' | 'table' =
     offline.active && offline.view
       ? 'table'
@@ -370,6 +377,7 @@ export const App: React.FC = () => {
           )}
         </div>
       )}
+      <VoiceContext.Provider value={voice}>
       <ResultContext.Provider
         value={{
           finishedAt: offline.active ? undefined : wifi.finishedAt,
@@ -526,6 +534,7 @@ export const App: React.FC = () => {
           {rulesGameId && <RulesModal initialGameId={rulesGameId} onClose={() => setRulesGameId(null)} />}
         </React.Suspense>
       </ResultContext.Provider>
+      </VoiceContext.Provider>
       {pwa.showGuideModal && (
         <InstallAppModal
           initialTab={pwa.guideInitialTab}

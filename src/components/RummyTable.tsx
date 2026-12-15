@@ -1,3 +1,4 @@
+import { VoiceButton } from './VoiceControls.js';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { SUIT_SYMBOL } from '../../shared/cards.js';
 import {
@@ -224,6 +225,7 @@ export const RummyTable: React.FC<RummyTableProps> = ({
         </div>
 
         <div className="header-actions" style={{ gap: 6 }}>
+          <VoiceButton />
           {onToggleFullscreen && (
             <button
               type="button"

@@ -297,3 +297,60 @@ it('retries only current saves, warns on a persistent failure and restores the l
     vi.useRealTimers();
   }
 });
+
+describe('private voice', () => {
+  it('only relays a bounded audio offer and answer to consenting players at the same table', async () => {
+    const server=startHub(), a=player('a'), b=player('b'), observer=player('c'), other=player('d');
+    await server.send(a,{type:'create_room',gameId:'twenty-eight'});
+    const {room}=a.last('joined');
+    expect(room.voiceAvailable).toBe(true);
+    for(const seat of [b,observer])await server.send(seat,{type:'join_room',roomCode:room.roomCode});
+    await server.send(other,{type:'create_room',gameId:'ludo'});
+    const before=structuredClone(server.storage.records);
+    for(const seat of [a,b,other])await server.send(seat,{type:'voice_join'});
+    expect(observer.last('voice_roster')).toBeUndefined();
+    const [left,right]=a.last('voice_roster').members;
+    expect(left.muted&&right.muted).toBe(true);
+    const [sender,recipient,src,dst]=left.id<right.id?[a,b,left,right]:[b,a,right,left];
+    const sdp='v=0\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111\r\n';
+    const signal={type:'voice_signal',to:dst.id,from:'forged',description:{type:'offer',sdp,extra:'private'}};
+    await server.send(observer,signal);
+    await server.send(other,signal);
+    await server.send(sender,{...signal,description:{type:'offer',sdp:sdp+'m=video 9\r\n'}});
+    await server.send(sender,{...signal,description:{type:'offer',sdp:sdp+'a'.repeat(10000)}});
+    expect(recipient.last('voice_signal')).toBeUndefined();
+    await server.send(sender,signal);
+    expect(recipient.last('voice_signal')).toEqual({type:'voice_signal',to:dst.id,from:src.id,description:{type:'offer',sdp}});
+    await server.send(sender,{...signal,description:{type:'offer',sdp:sdp+'a=duplicate\r\n'}});
+    expect(recipient.last('voice_signal').description.sdp).toBe(sdp);
+    await server.send(recipient,{type:'voice_signal',to:src.id,description:{type:'answer',sdp}});
+    expect(sender.last('voice_signal').description.type).toBe('answer');
+    expect(observer.last('voice_signal')).toBeUndefined();
+    expect(other.last('voice_signal')).toBeUndefined();
+    expect(server.storage.records).toEqual(before);
+    server.hub.handleDisconnect(sender.socket);
+    expect(recipient.last('voice_roster').members).toHaveLength(1);
+  });
+
+  it('drops an old tab, requires opt-in again and limits removal to the host', async()=>{
+    const server=startHub(), host=player('host-voice'),guest=player('guest-voice');
+    const {invite}=await createTable(server,host);
+    await server.send(guest,guestJoin(invite,1));
+    for(const seat of [host,guest])await server.send(seat,{type:'voice_join'});
+    const [owner]=guest.last('voice_roster').members;
+    await server.send(guest,{type:'voice_remove',to:owner.id});
+    expect(host.last('voice_removed')).toBeUndefined();
+    const replacement=player(guest.clientToken);
+    await server.send(replacement,{type:'reconnect_room',roomCode:guest.last('joined').room.roomCode});
+    expect(host.last('voice_roster').members).toHaveLength(1);
+    expect(replacement.last('voice_roster')).toBeUndefined();
+    await server.send(replacement,{type:'voice_join'});
+    const [,member]=host.last('voice_roster').members;
+    await server.send(host,{type:'voice_remove',to:member.id});
+    expect(replacement.last('voice_removed')).toBeDefined();
+    await server.send(replacement,{type:'voice_join'});
+    expect(host.last('voice_roster').members).toHaveLength(1);
+    await server.send(host,{type:'start_game'});
+    expect(replacement.last('game_state')).toBeDefined();
+  });
+});

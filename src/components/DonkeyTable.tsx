@@ -1,3 +1,4 @@
+import { VoiceButton } from './VoiceControls.js';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Card, SUIT_COLOR, SUIT_LABEL, SUIT_SYMBOL } from '../../shared/cards.js';
 import { DonkeyAction, DonkeyPlayerView } from '../../shared/games/donkey.js';
@@ -279,6 +280,7 @@ export const DonkeyTable: React.FC<DonkeyTableProps> = ({
         </div>
 
         <div className="header-actions" style={{ gap: 6 }}>
+          <VoiceButton />
           {onToggleFullscreen && (
             <button
               type="button"

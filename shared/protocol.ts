@@ -1,3 +1,4 @@
+import type {VoiceCommand,VoiceEvent} from './voice.js';
 import type {GameSettings} from './tableSettings.js';
 import { AnyGameAction, AnyPlayerView } from './games/index.js';
 export {reactionIds as ALLOWED_TABLE_REACTIONS} from './reactions.js';
@@ -13,6 +14,7 @@ export interface RoomSeatSlot {
 }
 
 export interface RoomSnapshot extends GameSettings {
+  voiceAvailable?: boolean;
   roomCode: string;
   gameId: string;
   status: 'lobby' | 'playing';
@@ -69,6 +71,7 @@ export interface NetworkInfoResponse {
 
 // Client -> Server WebSocket messages
 export type ClientMessage =
+  | VoiceCommand
   | { type: 'create_saved_table'; settings: SavedTableSettings; playerName: string; clientToken: string }
   | { type: 'preview_saved_table'; invite: string; clientToken: string }
   | { type: 'enter_saved_table'; access: 'host' | 'guest'; key: string; playerName: string; clientToken: string; seat?: number }
@@ -138,6 +141,7 @@ export type ClientMessage =
 
 // Server -> Client WebSocket messages
 export type ServerMessage =
+  | VoiceEvent
   | {type:'action_accepted'; gameId:string; rematch:boolean}
   | { type: 'saved_table_preview'; invite: string; table: SavedTablePreview }
   | { type: 'saved_table_owner'; table: SavedTableSettings & { id: string; lineups: SavedLineup[]; activeLineupId: string | null }; recoveryKey?: string }

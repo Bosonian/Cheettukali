@@ -3,7 +3,7 @@ import { approvedCheckout } from '../src/components/Support.js';
 import { features } from '../shared/features.js';
 import { readFileSync, readdirSync } from 'node:fs';
 it('ships no active payment or ad product', () => {
-  expect(features.ads || features.support || features.voiceChat).toBe(false);
+  expect(features.ads || features.support).toBe(false);
   expect(approvedCheckout('https://buy.stripe.com/test')).toBe(true);
   for (const link of [
     'http://buy.stripe.com',

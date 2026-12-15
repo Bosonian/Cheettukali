@@ -1,3 +1,4 @@
+import { VoiceHub } from './voice.js';
 import {applyOptions,switchSeats,type GameSettings} from '../shared/tableSettings.js';
 import {features} from '../shared/features.js';
 import {isFinished,isRematch} from '../shared/match.js';
@@ -115,6 +116,13 @@ export class GameHub implements DurableObject {
   private rooms = new Map<string, RoomInstance>();
   private socketContext = new Map<WebSocket, { roomCode: string; clientToken: string }>();
   private socketRates = new Map<WebSocket, { windowStart: number; count: number }>();
+  private voice = new VoiceHub((ws, event) => this.send(ws, event));
+
+  private releaseSocket(ws: WebSocket) {
+    this.voice.leave(ws);
+    this.socketContext.delete(ws);
+  }
+
   private origin = '';
 
   constructor(state: DurableObjectState, _env: Env) {
@@ -294,7 +302,7 @@ export class GameHub implements DurableObject {
       server.addEventListener('message', (event) => {
         try {
           const text = typeof event.data === 'string' ? event.data : '';
-          if (text.length === 0 || text.length > MAX_WS_PAYLOAD_BYTES) {
+          if (text.length === 0 || text.length > 12288) {
             this.send(server, { type: 'error', message: 'Message too large.' });
             return;
           }
@@ -305,6 +313,10 @@ export class GameHub implements DurableObject {
           const parsed = JSON.parse(text) as ClientMessage;
           if (!parsed || typeof parsed !== 'object' || typeof parsed.type !== 'string') {
             this.send(server, { type: 'error', message: 'Invalid message format.' });
+            return;
+          }
+          if (text.length > MAX_WS_PAYLOAD_BYTES && parsed.type !== 'voice_signal') {
+            this.send(server, { type: 'error', message: 'Message too large.' });
             return;
           }
           this.handleMessage(server, parsed);
@@ -396,6 +408,21 @@ export class GameHub implements DurableObject {
         case 'game_action':
           this.handleGameAction(ws, raw.action, raw.revision);
           break;
+        case 'voice_join':
+        case 'voice_leave':
+        case 'voice_mute':
+        case 'voice_remove':
+        case 'voice_signal': {
+          if (!features.voiceChat) return;
+          const resolved = this.resolveRoomAndPlayer(ws);
+          if (!resolved) return;
+          const { room, player } = resolved;
+          const seat = room.seats[player.seat];
+          if (!player.connected || player.ws !== ws || seat?.occupantType !== 'human' ||
+              seat.playerId !== player.playerId || !seat.connected) return;
+          this.voice.handle(room, ws, player.playerId, room.hostPlayerId === player.playerId, raw);
+          return;
+        }
         case 'send_emote':
           this.handleEmote(ws, raw.emote);
           break;
@@ -421,7 +448,7 @@ export class GameHub implements DurableObject {
   private handleDisconnect(ws: WebSocket): void {
     const ctx = this.socketContext.get(ws);
     if (!ctx) return;
-    this.socketContext.delete(ws);
+    this.releaseSocket(ws);
 
     const room = this.rooms.get(ctx.roomCode);
     if (!room) return;
@@ -637,7 +664,7 @@ export class GameHub implements DurableObject {
         if (host.clientToken !== msg.clientToken) {
           activeRoom.playersByToken.delete(host.clientToken);
           if (host.ws && host.ws !== ws) {
-            this.socketContext.delete(host.ws);
+            this.releaseSocket(host.ws);
             this.send(host.ws, { type: 'error', code: 'SESSION_EXPIRED', message: 'The host seat was restored on another device.' });
             this.send(host.ws, { type: 'left_room' });
           }
@@ -717,7 +744,7 @@ export class GameHub implements DurableObject {
         room.playersByToken.delete(guest.clientToken);
         room.seats[guest.seat]=this.createEmptySeats(room.seats.length,getGameDefinition(room.gameId)?.meta.teamBased)[guest.seat];
         if(guest.ws){
-          this.socketContext.delete(guest.ws);
+          this.releaseSocket(guest.ws);
           this.send(guest.ws,{type:'left_room'});
           this.send(guest.ws,{type:'error',message:'The host removed this seat and replaced the invitation.'});
         }
@@ -732,7 +759,7 @@ export class GameHub implements DurableObject {
         this.deletePersistedRoom(room.roomCode);
         for (const player of room.playersByToken.values()) {
           if (!player.ws) continue;
-          this.socketContext.delete(player.ws);
+          this.releaseSocket(player.ws);
           this.send(player.ws, { type: 'saved_table_deleted', tableId: table.id });
           this.send(player.ws, { type: 'left_room' });
         }
@@ -998,11 +1025,11 @@ export class GameHub implements DurableObject {
     loadSavedOwner = true,
   ): void {
     const currentRoom = this.socketContext.get(ws)?.roomCode;
-    if (room.savedTable && currentRoom && currentRoom !== room.roomCode) {
+    if (currentRoom && currentRoom !== room.roomCode) {
       this.detachSocketFromCurrentRoom(ws);
     }
     if (player.ws && player.ws !== ws) {
-      this.socketContext.delete(player.ws);
+      this.releaseSocket(player.ws);
       this.send(player.ws,{type:"left_room",superseded:true});
     }
 
@@ -1430,7 +1457,7 @@ export class GameHub implements DurableObject {
   private detachSocketFromCurrentRoom(ws: WebSocket, permanent = false): void {
     const ctx = this.socketContext.get(ws);
     if (!ctx) return;
-    this.socketContext.delete(ws);
+    this.releaseSocket(ws);
 
     const room = this.rooms.get(ctx.roomCode);
     if (!room) return;
@@ -1550,6 +1577,7 @@ export class GameHub implements DurableObject {
   private toSnapshot(room: RoomInstance): RoomSnapshot {
     const saved = room.savedTable;
     return {
+      voiceAvailable: features.voiceChat,
       roomCode: room.roomCode,
       gameId: room.gameId,
       status: room.status,
@@ -1629,7 +1657,7 @@ function withSecurityHeaders(response: Response): Response {
   headers.set('X-Content-Type-Options', 'nosniff');
   headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
   headers.set('X-Frame-Options', 'SAMEORIGIN');
-  headers.set('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=()');
+  headers.set('Permissions-Policy', 'camera=(), microphone=(self), geolocation=(), payment=()');
   return new Response(response.body, {
     status: response.status,
     statusText: response.statusText,

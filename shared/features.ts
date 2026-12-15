@@ -9,7 +9,8 @@ export const features = {
   tutorials: true,
   daily: true,
   privateClubs: true,
-  voiceChat: false,
+  voiceChat: true,
+  whatsNew: true,
   support: false,
   ads: false,
 };

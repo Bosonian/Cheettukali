@@ -1,3 +1,4 @@
+import type { VoiceEvent, VoiceCommand } from '../../shared/voice.js';
 import { saveHistory } from '../utils/club.js';
 import { receiveReaction } from '../components/ReactionTray.js';
 import type { RegionLocale } from '../../shared/regions.js';
@@ -122,6 +123,17 @@ export function useWifiClient(
   const savedTableBusyRef = useRef(false);
 
   const wsRef = useRef<WebSocket | null>(null);
+  const voiceListener = useRef<((event: VoiceEvent) => void) | null>(null);
+  const sendVoice = useCallback((cmd: VoiceCommand) => {
+    const ws = wsRef.current;
+    if (!ws || ws.readyState !== WebSocket.OPEN) return false;
+    try {
+      ws.send(JSON.stringify(cmd));
+      return true;
+    } catch {
+      return false;
+    }
+  }, []);
   const clientTokenRef = useRef<string>(getOrCreateClientToken());
   const reconnectAttemptRef = useRef(0);
   const onToastRef = useRef(onToast);
@@ -317,6 +329,11 @@ export function useWifiClient(
             return;
           }
           switch (msg.type) {
+            case 'voice_roster':
+            case 'voice_signal':
+            case 'voice_removed':
+              voiceListener.current?.(msg);
+              break;
             case 'action_accepted':
               trackEvent(msg.rematch ? 'rematch_requested' : 'game_action', {
                 game_type: msg.gameId,
@@ -686,6 +703,8 @@ export function useWifiClient(
   }, []);
 
   return {
+    voiceListener,
+    sendVoice,
     finishedAt,
     startedAt,
     wsConnected,

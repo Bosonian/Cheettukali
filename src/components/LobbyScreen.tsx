@@ -1,3 +1,4 @@
+import { VoiceButton } from './VoiceControls.js';
 import { GameSettingsPanel } from './GameSettingsPanel.js';
 import React, { useState } from 'react';
 import { GAME_CATALOG, getMeta } from '../../shared/games/catalog.js';
@@ -233,6 +234,7 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
         </div>
 
         <div className="header-actions">
+          <VoiceButton />
           {onToggleFullscreen && (
             <button
               type="button"

@@ -1,3 +1,4 @@
+import { VoiceButton } from './VoiceControls.js';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Card, SUIT_COLOR, SUIT_SYMBOL } from '../../shared/cards.js';
 import { CallbreakAction, CallbreakPlayerView } from '../../shared/games/callbreak.js';
@@ -214,6 +215,7 @@ export const CallbreakTable: React.FC<CallbreakTableProps> = ({
         </div>
 
         <div className="header-actions" style={{ gap: 6 }}>
+          <VoiceButton />
           {onToggleFullscreen && (
             <button
               type="button"

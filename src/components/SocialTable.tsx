@@ -1,3 +1,4 @@
+import { VoiceButton } from './VoiceControls.js';
 import { useEffect, useState } from 'react';
 import { STANDARD_RANKS, type Rank } from '../../shared/cards.js';
 import type { AnyGameAction } from '../../shared/games/index.js';
@@ -40,6 +41,7 @@ export function SocialTable({
     <section className="social-table">
       <header>
         <strong>{title}</strong>
+          <VoiceButton />
         {onSendEmote && <ReactionTray send={onSendEmote} lang={locale} />}
         <button onClick={rules}>Rules</button>
         {isHost && <button onClick={onReturnToLobby}>Lobby</button>}

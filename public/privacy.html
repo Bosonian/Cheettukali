@@ -37,7 +37,7 @@
         <h2>1. Local Browser Storage &amp; Region Preference</h2>
         <p>
           We store your chosen display name, anonymous reconnection token, preferred regional
-          language, and sound/atmosphere settings locally in your browser (<code>localStorage</code>).
+          language, the last update notice shown, and sound/atmosphere settings locally in your browser (<code>localStorage</code>).
           When you visit Turup, Cloudflare edge geolocation may suggest a default Indian state
           language (which you can change anytime); we do not store your IP address.
         </p>
@@ -54,7 +54,10 @@
         <p>Only if you allow analytics, Google Analytics 4 can use browser identifiers to measure game starts, actions, results, connection trouble and returning browsers. We send categories and counts, never names, room codes, hands or invite links as event properties. As with other web requests the provider receives network information including your IP address. See <a href="https://policies.google.com/privacy">Google’s policy</a>. Change or withdraw your choice in Privacy &amp; Cookies on the homepage. Clear site cookies to remove existing identifiers.</p>
         <h2>4. Storage and sharing</h2>
         <p>Recent games, favourites, learning progress and display preferences stay on your device until cleared. Keep your saved table recovery key safe before clearing site data. Rooms with no connected players expire on cleanup after two hours on the hosted service. Cloudflare processes network requests to deliver and protect the service. When you choose WhatsApp or another sharing app, that provider handles the text or image you share. Treat private links like keys. Advertising is disabled.</p>
-        <h2>5. Contact</h2>
+        <h2>5. Optional voice at private tables</h2>
+        <p>Joining a game does not turn on voice. If you choose Voice, you join muted and can listen. Turning your mic on requests browser permission for audio. Closing the controls leaves the call running. Mute stops microphone capture, Deafen silences incoming sound, and Leave voice ends the call. Leaving the table also stops capture.</p>
+        <p>Only join people you trust. WebRTC connects your browser directly to other voice participants, including people who join later. They may learn your IP address. Cloudflare’s STUN service helps discover a direct connection and receives network information. Turup relays connection details through your room and does not record audio or save those details in game history. Other people can still record what they hear. Block stops voice with one player. The host can remove a player from voice.</p>
+        <h2>6. Contact</h2>
         <p>
           For questions or privacy requests, reach out via
           <a href="https://github.com/Bosonian/Cheettukali" target="_blank" rel="noopener noreferrer">github.com/Bosonian/Cheettukali</a>.

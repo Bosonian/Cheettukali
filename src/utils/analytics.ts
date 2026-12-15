@@ -116,6 +116,7 @@ export function syncAnalytics() {
     const f = document.createElement('iframe');
     f.hidden = true;
     f.title = 'Optional analytics';
+    f.allow = "microphone 'none'; camera 'none'";
     f.referrerPolicy = 'no-referrer';
     f.onload = () => {
       if (frame !== f || !allowed()) return;
