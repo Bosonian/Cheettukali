@@ -71,7 +71,13 @@ export default defineConfig({
           .replace('__VERSION__', hash)
           .replace('/* ENTRY */', JSON.stringify(entry).slice(1, -1));
         writeFileSync('dist/sw.js', sw);
-        writeFileSync('dist/offline.json', JSON.stringify({ cache: 'turup-pwa-' + hash, assets }));
+        writeFileSync(
+          'dist/offline.json',
+          JSON.stringify({
+            cache: 'turup-pwa-' + hash,
+            assets: [...assets, '/fonts/NotoSansMalayalam-Regular.ttf'],
+          }),
+        );
       },
     },
   ],

@@ -123,12 +123,12 @@ export function ResultShare({ view, leave }: { view: AnyPlayerView; leave: () =>
     .join('\n');
   useEffect(() => {
     if (!open) return;
-    dialog.current?.showModal();
+    if (dialog.current && !dialog.current.open) dialog.current.showModal();
     let stale = false;
     const logo = new Image();
     logo.src = '/icons/icon-192.png';
     setFile(undefined);
-    Promise.all([logo.decode(), document.fonts.load('48px TurupMalayalam')])
+    Promise.all([logo.decode(), document.fonts.load('48px TurupMalayalam').catch(() => undefined)])
       .then(() => {
         if (stale || !ref.current) return;
         draw(ref.current, game, lines, duration, logo);

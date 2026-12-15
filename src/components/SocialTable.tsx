@@ -58,7 +58,7 @@ export function SocialTable({
           const hero = side(i, v.seats.length);
           return (
             <span key={i} className={v.phase !== 'match_over' && v.currentSeat === i ? 'turn' : ''}>
-              <b style={{ color: colors[hero] }}>{symbols[hero]}</b> {s.name}
+              {'positions' in v && <b style={{ color: colors[hero] }}>{symbols[hero]}</b>} {s.name}
               {!s.connected && !s.isBot ? ' (away)' : ''} ·{' '}
               {'cardCount' in s
                 ? s.cardCount + ' cards'

@@ -399,10 +399,12 @@ export const App: React.FC = () => {
               {offline.mode === 'pass_and_play' && offline.privacyShieldName && (
                 <div className="privacy-curtain">
                   <div className="panel stack" style={{ maxWidth: 380, width: '100%', alignItems: 'center' }}>
-                    <div style={{ fontSize: '2.2rem' }}>🃏</div>
+                    <div style={{ fontSize: '2.2rem' }}>{activeGameId?.endsWith('ludo') ? '🎲' : '🃏'}</div>
                     <h2 style={{ margin: 0 }}>Pass Device to {offline.privacyShieldName}</h2>
                     <p className="muted" style={{ margin: 0 }}>
-                      Cards are hidden so other players can&apos;t peek.
+                      {activeGameId?.endsWith('ludo')
+                        ? 'Pass the device for the next turn.'
+                        : 'Cards are hidden so other players can\u2019t peek.'}
                     </p>
                     <button
                       type="button"

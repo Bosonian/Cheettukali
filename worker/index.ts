@@ -1705,7 +1705,7 @@ export default {
       return withSecurityHeaders(Response.json(payload));
     }
 
-    if (url.pathname === '/api/rooms') return Response.json({rooms:[]});
+    if (url.pathname === '/api/rooms') return withSecurityHeaders(Response.json({ rooms: [] }));
     if (url.pathname === '/ws') {
       const hubId = env.GAME_HUB.idFromName('global');
       const stub = env.GAME_HUB.get(hubId);
