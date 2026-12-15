@@ -24,11 +24,11 @@ export function resultLines(view: AnyPlayerView, names = false) {
     ];
   if (view.gameId === 'rummy') {
     const winner = view.winnerSeat;
-    const points = view.roundBreakdown.find((row) => row.isWinner)?.deltaPoints;
+    const points = view.roundBreakdown.map((row) => row.deltaPoints);
     return [
       winner === null ? 'Round over' : player(winner) + ' wins',
-      points === undefined ? '' : points + ' points',
-      '13-card Rummy',
+      points.join(' / '),
+      'Penalty points in seat order',
     ];
   }
   if (view.gameId === 'donkey') {
@@ -108,7 +108,14 @@ export function ResultShare({ view, leave }: { view: AnyPlayerView; leave: () =>
   const dialog = useRef<HTMLDialogElement>(null);
   const game = getMeta(view.gameId)?.shortName ?? view.gameId;
   const seconds = Math.max(0, Math.floor(((finishedAt ?? end) - start) / 1000));
-  const duration = start > 1000000000000 ? Math.floor(seconds / 60) + 'm ' + (seconds % 60) + 's' : '';
+  const duration =
+    start < 1000000000000
+      ? ''
+      : seconds === 0
+        ? 'Under a second'
+        : seconds < 60
+          ? seconds + 's'
+          : Math.floor(seconds / 60) + 'm ' + (seconds % 60) + 's';
   const url = 'https://turup.app/?game=' + view.gameId;
   const lines = resultLines(view, names);
   const text = ['Turup · ' + game, ...lines, duration, 'Think you can beat us?', url]
