@@ -6,7 +6,7 @@ import {features} from '../../shared/features.js';
 import {trackEvent} from '../utils/analytics.js';
 import {openWhatsAppShare} from '../utils/share.js';
 
-export const ResultContext=createContext<{start:number;link?:string;locale:string}>({start:0,locale:'en'});
+export const ResultContext=createContext<{start:number;finishedAt?:number;link?:string;locale:string}>({start:0,locale:'en'});
 
 export function resultLines(view:AnyPlayerView,names=false){
  const player=(i:number)=>names?view.seats[i].name:'Player '+(i+1);
@@ -53,7 +53,7 @@ function draw(canvas:HTMLCanvasElement,game:string,lines:string[],duration:strin
 }
 
 export function ResultShare({view,leave}:{view:AnyPlayerView;leave:()=>void}){
- const {start,link,locale}=useContext(ResultContext);
+ const {start,finishedAt,link,locale}=useContext(ResultContext);
  const [end]=useState(Date.now);
  const [open,setOpen]=useState(false);
  const [names,setNames]=useState(false);
@@ -63,7 +63,7 @@ export function ResultShare({view,leave}:{view:AnyPlayerView;leave:()=>void}){
  const ref=useRef<HTMLCanvasElement>(null);
  const dialog=useRef<HTMLDialogElement>(null);
  const game=getMeta(view.gameId)?.shortName??view.gameId;
- const seconds=Math.max(0,Math.floor((end-start)/1000));
+ const seconds=Math.max(0,Math.floor(((finishedAt??end)-start)/1000));
  const duration=start>1000000000000?Math.floor(seconds/60)+'m '+seconds%60+'s':'';
  const url='https://turup.app/?game='+view.gameId;
  const lines=resultLines(view,names);
@@ -107,7 +107,7 @@ export function ResultShare({view,leave}:{view:AnyPlayerView;leave:()=>void}){
   }}>Invite a friend privately</button>}
   {open&&createPortal(<dialog className="result-dialog" ref={dialog} onClose={()=>setOpen(false)} aria-label="Share result">
     <button className="btn btn-secondary" onClick={()=>dialog.current?.close()}>Close</button>
-    <canvas ref={ref} width={1080} height={story?1920:1080} aria-label={text}/>
+    <canvas style={{visibility:file?"visible":"hidden"}} ref={ref} width={1080} height={story?1920:1080} aria-label={text}/>
     <div><label><input type="checkbox" checked={names} onChange={()=>{setFile(undefined);setNames(!names)}}/> Include names</label>
     <label><input type="checkbox" checked={story} onChange={()=>{setFile(undefined);setStory(!story)}}/> Story</label></div>
     <div className="share-grid">

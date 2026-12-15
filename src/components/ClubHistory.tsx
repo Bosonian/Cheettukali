@@ -13,7 +13,7 @@ export function ClubHistory({id}:{id:string}){
   {failed&&<p role="alert">Browser storage unavailable.</p>}
   {rows===null?<button className="btn btn-secondary" onClick={()=>saveHistory(id,[])?set([]):fail(true)}>Remember future results</button>:<>
    <label><input type="checkbox" checked={monthly} onChange={()=>month(!monthly)}/> Only {current} UTC</label>
-   <h3>{matches.length} games · ranked by wins</h3>
+   <h3>{matches.length} {matches.length===1?'game':'games'} · ranked by wins</h3>
    {standings(matches).map(p=><details key={p.name}>
      <summary>{p.name} · {p.wins}W {p.games-p.wins}L · {Math.round(p.wins*100/p.games)}% · streak {p.streak}</summary>
      {Array.from(p.against,([name,[w,l]])=><div key={name}>vs {name} · {w}–{l}</div>)}

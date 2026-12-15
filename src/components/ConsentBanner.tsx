@@ -23,7 +23,7 @@ export const ConsentBanner: React.FC<ConsentBannerProps> = ({
   
 
   return (
-    <aside
+    <div
       className={inline?"consent-banner-shell inline":"consent-banner-shell"}
       role="dialog"
       aria-label="Cookie and Privacy Preferences"
@@ -119,6 +119,6 @@ export const ConsentBanner: React.FC<ConsentBannerProps> = ({
           </button>
         </div>
       </div>
-    </aside>
+    </div>
   );
 };

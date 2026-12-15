@@ -1,6 +1,6 @@
 import {applyOptions,switchSeats,type GameSettings} from '../shared/tableSettings.js';
 import {features} from '../shared/features.js';
-import {isRematch} from '../shared/match.js';
+import {isFinished,isRematch} from '../shared/match.js';
 import { SeatMeta } from '../shared/engine.js';
 import { AnyGameState, getGameDefinition } from '../shared/games/index.js';
 import { DEFAULT_TARGET_SCORE, getTeamForSeat } from '../shared/games/twentyEight.js';
@@ -64,6 +64,7 @@ interface RoomInstance extends GameSettings {
   seats: RoomSeatSlot[];
   playersByToken: Map<string, ConnectedPlayer>;
   startedAt?: number;
+  finishedAt?: number;
   revision?: number;
   gameState: AnyGameState | null;
   pendingTimer: ReturnType<typeof setTimeout> | null;
@@ -96,6 +97,7 @@ interface SerializedRoom extends GameSettings {
   seats: RoomSeatSlot[];
   players: SerializedPlayer[];
   startedAt?: number;
+  finishedAt?: number;
   revision?: number;
   gameState: AnyGameState | null;
   savedTable?: SavedRoomTable;
@@ -195,7 +197,7 @@ export class GameHub implements DurableObject {
           seats,
           playersByToken,
           rules:data.rules,difficulty:data.difficulty,
-          startedAt:data.startedAt, revision:data.revision,
+          startedAt:data.startedAt, finishedAt:data.finishedAt, revision:data.revision,
           gameState,
           pendingTimer: null,
           savedTable: savedTable && data.savedTable && {
@@ -206,6 +208,7 @@ export class GameHub implements DurableObject {
         });
       }
 
+      this.cleanupEmptyRooms();
       for (let offset = 0; offset < expiredKeys.length; offset += 128) {
         await this.state.storage.delete(expiredKeys.slice(offset, offset + 128));
       }
@@ -231,7 +234,7 @@ export class GameHub implements DurableObject {
         name: p.name,
         seat: p.seat,
       })),
-      startedAt:room.startedAt, revision:room.revision,
+      startedAt:room.startedAt, finishedAt:room.finishedAt, revision:room.revision,
       gameState: room.gameState,
       savedTable: room.savedTable,
     };
@@ -318,6 +321,10 @@ export class GameHub implements DurableObject {
 
   private handleMessage(ws: WebSocket, raw: ClientMessage): void {
     try {
+      if (['create_room','join_room','reconnect_room'].includes(raw.type) && !('clientToken' in raw)) {
+        this.send(ws,{type:'error',message:'Please reload Turup to refresh your session.'});
+        return;
+      }
       if ('clientToken' in raw && (typeof raw.clientToken !== 'string'|| !raw.clientToken || raw.clientToken.length>64 || raw.clientToken.trim()!==raw.clientToken)) return;
       switch (raw.type) {
         case 'create_saved_table':
@@ -970,7 +977,7 @@ export class GameHub implements DurableObject {
     }
     if (player.ws && player.ws !== ws) {
       this.socketContext.delete(player.ws);
-      this.send(player.ws,{type:"left_room"});
+      this.send(player.ws,{type:"left_room",superseded:true});
     }
 
     player.ws = ws;
@@ -1359,8 +1366,7 @@ export class GameHub implements DurableObject {
 
     const rematch = isRematch(room.gameId,action.type);
     if(rematch)room.startedAt=Date.now();
-    if(action.type!=='next_round')this.send(ws,{type:'action_accepted',gameId:room.gameId,rematch});
-    else if(rematch)this.send(ws,{type:'action_accepted',gameId:room.gameId,rematch:true});
+    if (action.type !== 'next_round' || rematch) this.send(ws,{type:'action_accepted',gameId:room.gameId,rematch});
     room.gameState = result.state;
     room.lastActivityAt = Date.now();
     this.broadcastGameState(room);
@@ -1549,8 +1555,9 @@ export class GameHub implements DurableObject {
   }
 
   private broadcastGameState(room: RoomInstance): void {
-    room.revision=(room.revision??0)+1;
     if (!room.gameState) return;
+    room.revision = (room.revision ?? 0) + 1;
+    room.finishedAt = isFinished(room.gameId,room.gameState.phase) ? room.finishedAt ?? Date.now() : undefined;
     this.persistRoom(room);
     const game = getGameDefinition(room.gameId);
     if (!game) return;
@@ -1558,7 +1565,7 @@ export class GameHub implements DurableObject {
     for (const player of room.playersByToken.values()) {
       if (player.ws && player.connected) {
         const view = game.getPlayerView(room.gameState, player.seat);
-        this.send(player.ws, { type: 'game_state', view, startedAt:room.startedAt ?? room.createdAt, revision:room.revision??0 });
+        this.send(player.ws, { type: 'game_state', view, finishedAt:room.finishedAt, startedAt:room.startedAt ?? room.createdAt, revision:room.revision??0 });
       }
     }
   }

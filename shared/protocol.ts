@@ -158,6 +158,7 @@ export type ServerMessage =
   | {
       type: 'game_state';
       startedAt?: number;
+      finishedAt?: number;
       revision?: number;
       view: AnyPlayerView;
     }
@@ -175,6 +176,7 @@ export type ServerMessage =
     }
   | {
       type: 'left_room';
+      superseded?: boolean;
     }
   | {
       type: 'pong';

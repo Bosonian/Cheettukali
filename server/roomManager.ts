@@ -1,6 +1,6 @@
 import {applyOptions,switchSeats,type GameSettings} from '../shared/tableSettings.js';
 import {features} from '../shared/features.js';
-import {isRematch} from '../shared/match.js';
+import {isFinished,isRematch} from '../shared/match.js';
 import crypto from 'node:crypto';
 import QRCode from 'qrcode';
 import type { WebSocket } from 'ws';
@@ -46,6 +46,7 @@ interface RoomInstance extends GameSettings {
   seats: RoomSeatSlot[];
   playersByToken: Map<string, ConnectedPlayer>;
   startedAt?: number;
+  finishedAt?: number;
   revision?: number;
   gameState: AnyGameState | null;
   pendingTimer: NodeJS.Timeout | null;
@@ -97,6 +98,10 @@ export class RoomManager {
 
   public async handleMessage(ws: WebSocket, raw: ClientMessage): Promise<void> {
     try {
+      if (['create_room','join_room','reconnect_room'].includes(raw.type) && !('clientToken' in raw)) {
+        this.send(ws,{type:'error',message:'Please reload Turup to refresh your session.'});
+        return;
+      }
       if ('clientToken' in raw && (typeof raw.clientToken !== 'string'|| !raw.clientToken || raw.clientToken.length>64 || raw.clientToken.trim()!==raw.clientToken)) return;
       switch (raw.type) {
         case 'create_room':
@@ -387,7 +392,7 @@ export class RoomManager {
   ): Promise<void> {
     if (player.ws && player.ws !== ws) {
       this.socketContext.delete(player.ws);
-      this.send(player.ws,{type:"left_room"});
+      this.send(player.ws,{type:"left_room",superseded:true});
     }
 
     player.ws = ws;
@@ -774,8 +779,7 @@ export class RoomManager {
 
     const rematch = isRematch(room.gameId,action.type);
     if(rematch)room.startedAt=Date.now();
-    if(action.type!=='next_round')this.send(ws,{type:'action_accepted',gameId:room.gameId,rematch});
-    else if(rematch)this.send(ws,{type:'action_accepted',gameId:room.gameId,rematch:true});
+    if (action.type !== 'next_round' || rematch) this.send(ws,{type:'action_accepted',gameId:room.gameId,rematch});
     room.gameState = result.state;
     room.lastActivityAt = Date.now();
     this.broadcastGameState(room);
@@ -953,15 +957,16 @@ export class RoomManager {
   }
 
   private broadcastGameState(room: RoomInstance): void {
-    room.revision=(room.revision??0)+1;
     if (!room.gameState) return;
+    room.revision = (room.revision ?? 0) + 1;
+    room.finishedAt = isFinished(room.gameId,room.gameState.phase) ? room.finishedAt ?? Date.now() : undefined;
     const game = getGameDefinition(room.gameId);
     if (!game) return;
 
     for (const player of room.playersByToken.values()) {
       if (player.ws && player.connected) {
         const view = game.getPlayerView(room.gameState, player.seat);
-        this.send(player.ws, { type: 'game_state', view, startedAt:room.startedAt ?? room.createdAt, revision:room.revision??0 });
+        this.send(player.ws, { type: 'game_state', view, finishedAt:room.finishedAt, startedAt:room.startedAt ?? room.createdAt, revision:room.revision??0 });
       }
     }
   }

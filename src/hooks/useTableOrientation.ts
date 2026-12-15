@@ -23,6 +23,10 @@ export function useTableOrientation(
   );
 
   useEffect(() => {
+    if(gameId==='bluff'||gameId?.endsWith('ludo')){
+      setNeedsLandscape(false);
+      return;
+    }
     const table = shellRef.current?.querySelector<HTMLElement>('.table-screen');
     if(gameId && !table && shellRef.current){
       const observer=new MutationObserver(()=>{if(shellRef.current?.querySelector(".table-screen"))setLoaded(n=>n+1)});
@@ -83,13 +87,14 @@ export function useTableOrientation(
     needsLandscape: Boolean(gameId && needsLandscape),
     canEnterLandscape,
     enterLandscape: async () => {
+      const wasFullscreen=!!document.fullscreenElement;
       try {
-        if (!document.fullscreenElement) {
+        if (!wasFullscreen) {
           await document.documentElement.requestFullscreen({ navigationUI: 'hide' });
         }
         await orientation?.lock?.('landscape');
       } catch {
-        // The rotation hint and scrollable table remain available.
+        if(!wasFullscreen && document.fullscreenElement)await document.exitFullscreen().catch(()=>{});
       }
     },
   };

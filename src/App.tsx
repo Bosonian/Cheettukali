@@ -50,7 +50,7 @@ function getInitialParamsFromUrl(): { roomCode: string; gameId: string | null } 
       '56': 'fifty-six',
       'fifty-six': 'fifty-six',
     };
-    return { roomCode, gameId: gameMap[rawGame] ?? null };
+    return { roomCode, gameId: Object.hasOwn(gameMap,rawGame)?gameMap[rawGame]:null };
   } catch {
     return { roomCode: '', gameId: null };
   }
@@ -178,7 +178,7 @@ export const App: React.FC = () => {
         ? wifi.gameView
         : null;
 
-  const match = useMatchEvents(activeView, activeMode, wifi.room, wifi.playerId, offline.active ? offline.startedAt : wifi.startedAt);
+  const match = useMatchEvents(activeView, activeMode, wifi.room, wifi.playerId, offline.active ? offline.startedAt : wifi.startedAt, offline.active?undefined:wifi.finishedAt);
 
   const handleCopyLink = async (url: string) => {
     trackEvent('invitation_share_clicked', {
@@ -347,7 +347,7 @@ export const App: React.FC = () => {
           )}
         </div>
       )}
-      <ResultContext.Provider value={{start:offline.active?offline.startedAt:wifi.startedAt,link:offline.active?undefined:wifi.joinUrl,locale:region.locale}}>
+      <ResultContext.Provider value={{finishedAt:offline.active?undefined:wifi.finishedAt,start:offline.active?offline.startedAt:wifi.startedAt,link:offline.active?undefined:wifi.joinUrl,locale:region.locale}}>
       <React.Suspense fallback={<p role="status">Opening table…</p>}>
       {offline.active && offline.view ? (
         <>
@@ -369,7 +369,7 @@ export const App: React.FC = () => {
                   style={{ width: '100%' }}
                   onClick={offline.revealPassAndPlaySeat}
                 >
-                  I&apos;m {offline.privacyShieldName} — Show My Hand
+                  I&apos;m {offline.privacyShieldName} — Show My Turn
                 </button>
               </div>
             </div>

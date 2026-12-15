@@ -2,7 +2,7 @@
 import os, re, collections
 from playwright.sync_api import sync_playwright
 base = "http://127.0.0.1:3000"
-games = ['twenty-eight','twenty-nine','callbreak','rummy','donkey','fifty-six']
+games = ['twenty-eight','twenty-nine','callbreak','rummy','donkey','fifty-six','bluff','ludo','quick-ludo']
 def run(browser, name):
     failures=[]
     def page():
@@ -48,6 +48,18 @@ def run(browser, name):
     q.locator('.table-screen').wait_for()
     q.reload()
     q.locator('.table-screen').wait_for()
+    if name=='chromium':
+        duplicate=q.context.new_page()
+        duplicate.set_default_timeout(7000)
+        duplicate.goto(base)
+        duplicate.locator('.table-screen').wait_for()
+        q.locator('.clean-game-grid').wait_for()
+        q.reload()
+        q.locator('.clean-cta-host:enabled').wait_for()
+        q.wait_for_timeout(500)
+        assert duplicate.locator('.table-screen').count()==1
+        duplicate.close()
+        print('duplicate tab seat transfer passed')
     print(name,'join and refresh passed')
     p.close()
     q.close()
@@ -56,7 +68,7 @@ def run(browser, name):
     for game in games:
         p.goto(base+'/?game='+game)
         p.locator('.clean-cta-btn:not(.clean-cta-host)').click()
-        p.locator('.table-screen').wait_for()
+        p.locator('.table-screen,.social-table').wait_for()
         assert p.evaluate('localStorage.turup_recent')==game,game
     print(name,'all solo starts passed')
     if name=='chromium':

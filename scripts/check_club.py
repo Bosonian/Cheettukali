@@ -28,7 +28,7 @@ with sync_playwright() as pw:
    break
  p.locator('.modal-card').get_by_text('Lobby',exact=True).click()
  p.get_by_text('Private table history',exact=False).click()
- p.get_by_text('1 games',exact=False).wait_for()
+ p.get_by_text('1 game · ranked',exact=False).wait_for()
  p.on('dialog',lambda dialog:dialog.accept())
  p.get_by_text('Clear history and stop').click()
  p.get_by_text('Remember future results').wait_for()

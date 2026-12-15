@@ -314,7 +314,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
       )}
 
       {/* STEP 1: Single Unmistakable Game Picker */}
-      <section className="clean-section" aria-label="Select a card game">
+      <section className="clean-section" aria-label="Select a game">
         <div className="night-tabs">
           {['all',...(stars.length?['stars']:[]),'cards','board','two','quick'].filter(k=>visible(k).length).map(key=><button type="button" key={key} aria-pressed={filter===key} onClick={()=>{
             setFilter(key);if(!visible(key).some(g=>g.id===selectedGameId))handleSelectGame(visible(key)[0].id);

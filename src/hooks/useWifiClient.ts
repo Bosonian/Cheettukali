@@ -69,17 +69,18 @@ function writeSavedRejoinRoom(roomCode: string | null, autoResume = true): void 
 }
 
 function getOrCreateClientToken(): string {
+  const generate = () => Array.from(crypto.getRandomValues(new Uint8Array(24)),b=>b.toString(16).padStart(2,'0')).join('');
   try {
     const existing = localStorage.getItem(TOKEN_STORAGE_KEY);
     if (existing) return existing;
     const created =
       typeof crypto !== 'undefined' && 'randomUUID' in crypto
         ? crypto.randomUUID()
-        : `ct-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+        : generate();
     localStorage.setItem(TOKEN_STORAGE_KEY, created);
     return created;
   } catch {
-    return `ct-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+    return generate();
   }
 }
 
@@ -119,6 +120,7 @@ export function useWifiClient(onToast: (msg: string, isError?: boolean) => void,
   inRoomRef.current = room !== null;
   const paused = useRef(false);
   paused.current=offlineGame;
+  const [finishedAt,setFinishedAt]=useState<number>();
   const [startedAt,setStartedAt]=useState(0);
   const revision=useRef<number>();
   const request=useRef<string>();
@@ -246,7 +248,7 @@ export function useWifiClient(onToast: (msg: string, isError?: boolean) => void,
           const savedLocal = readSavedRejoinRoom();
           const savedRoom =
             sessionStorage.getItem(SESSION_ROOM_KEY) ||
-            (savedLocal?.autoResume ? savedLocal.roomCode : null);
+            (!sessionStorage.getItem('turup_passive_tab') && savedLocal?.autoResume ? savedLocal.roomCode : null);
           const invited=new URLSearchParams(location.search).get('room');
           if (savedRoom && (!invited||invited.toUpperCase()===savedRoom)) {
             request.current='reconnect_room';
@@ -285,6 +287,7 @@ export function useWifiClient(onToast: (msg: string, isError?: boolean) => void,
                 trackEvent(created?'multiplayer_room_created':'multiplayer_room_joined',{game_type:msg.room.gameId,game_mode:'multiplayer'});
               }
               request.current=undefined;
+              try { sessionStorage.removeItem('turup_passive_tab'); } catch {}
               clearInvite();
               setSavedRequestPending(false);
               setSavedTableOwner((owner) => owner?.id === msg.room.savedTable?.id ? owner : null);
@@ -319,6 +322,7 @@ export function useWifiClient(onToast: (msg: string, isError?: boolean) => void,
               break;
             case 'game_state':
               revision.current=msg.revision;
+              setFinishedAt(msg.finishedAt);
               setStartedAt(msg.startedAt??msg.view.roundNumber);
               setGameView(msg.view);
               setMySeat(msg.view.viewerSeat);
@@ -350,6 +354,10 @@ export function useWifiClient(onToast: (msg: string, isError?: boolean) => void,
               break;
             }
             case 'left_room':
+              if (msg.superseded) {
+                try { sessionStorage.setItem('turup_passive_tab','1'); } catch {}
+                onToastRef.current('Your seat is now open in another tab.');
+              }
               setEmotesBySeat({});
               setSavedTableOwner(null);
               setRoom(null);
@@ -612,7 +620,7 @@ export function useWifiClient(onToast: (msg: string, isError?: boolean) => void,
   }, []);
 
   return {
-    startedAt, wsConnected,
+    finishedAt, startedAt, wsConnected,
     networkInfo,
     openRooms,
     refreshDiscovery,

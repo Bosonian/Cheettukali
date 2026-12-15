@@ -5,7 +5,7 @@ import type {RoomSnapshot} from '../../shared/protocol.js';
 import {isFinished} from '../../shared/match.js';
 import {trackEvent} from '../utils/analytics.js';
 
-export function useMatchEvents(view:AnyPlayerView|null,mode:string|undefined,room:RoomSnapshot|null,player:string|null,start:number){
+export function useMatchEvents(view:AnyPlayerView|null,mode:string|undefined,room:RoomSnapshot|null,player:string|null,start:number,finishedAt?:number){
   const current=useRef({start:0,last:0,finished:false});
   const ready=useRef('');
   const host=room && room.hostPlayerId===player;
@@ -44,7 +44,7 @@ export function useMatchEvents(view:AnyPlayerView|null,mode:string|undefined,roo
       if(finished){
         match.finished=true;
         if(multi&&host&&room?.savedTable)recordFinish(room.savedTable,view,start);
-        trackEvent('game_completed',{...props,completed_rounds,match_duration_seconds:Math.max(0,Math.floor((Date.now()-start)/1000))});
+        trackEvent('game_completed',{...props,completed_rounds,match_duration_seconds:Math.max(0,Math.floor(((finishedAt??Date.now())-start)/1000))});
       }
     }
     if(multi)try{sessionStorage.setItem('turup_match',JSON.stringify(match))}catch{}
