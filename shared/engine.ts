@@ -1,3 +1,4 @@
+export type Difficulty = 'easy'|'normal'|'hard';
 /**
  * Generic extensible card game plugin architecture.
  * Any card game (28, 56, Spades, Hearts, Rummy, Bluff, etc.) implements
@@ -47,7 +48,7 @@ export interface CardGameDefinition<
   TPlayerView = unknown,
 > {
   meta: CardGameCatalogEntry;
-  createMatch(players: SeatMeta[], options?: { targetScore?: number; rng?: () => number }): TState;
+  createMatch(players: SeatMeta[], options?: { rules?: import('./ludoRules.js').LudoRules; difficulty?: Difficulty; handoff?: boolean; targetScore?: number; rng?: () => number }): TState;
   getPlayerView(state: TState, seat: number): TPlayerView;
   applyAction(state: TState, seat: number, action: TAction): ActionResult<TState>;
   /** Returns the seat currently expected to act, or null if waiting on round transition/match over */

@@ -1,3 +1,4 @@
+import type {GameSettings} from './tableSettings.js';
 import { AnyGameAction, AnyPlayerView } from './games/index.js';
 export {reactionIds as ALLOWED_TABLE_REACTIONS} from './reactions.js';
 
@@ -11,7 +12,7 @@ export interface RoomSeatSlot {
   isHost: boolean;
 }
 
-export interface RoomSnapshot {
+export interface RoomSnapshot extends GameSettings {
   roomCode: string;
   gameId: string;
   status: 'lobby' | 'playing';
@@ -107,6 +108,7 @@ export type ClientMessage =
     }
   | {
       type: 'update_settings';
+      difficulty?:GameSettings['difficulty']; rules?:GameSettings['rules'];
       targetScore?: number;
       gameId?: string;
       seatCount?: number;

@@ -1,3 +1,4 @@
+import {applyOptions,switchSeats,type GameSettings} from '../shared/tableSettings.js';
 import {features} from '../shared/features.js';
 import {isRematch} from '../shared/match.js';
 import { SeatMeta } from '../shared/engine.js';
@@ -52,7 +53,7 @@ interface ConnectedPlayer {
   connected: boolean;
 }
 
-interface RoomInstance {
+interface RoomInstance extends GameSettings {
   roomCode: string;
   gameId: string;
   status: 'lobby' | 'playing';
@@ -84,7 +85,7 @@ interface SerializedPlayer {
   seat: number;
 }
 
-interface SerializedRoom {
+interface SerializedRoom extends GameSettings {
   roomCode: string;
   gameId: string;
   status: 'lobby' | 'playing';
@@ -193,6 +194,7 @@ export class GameHub implements DurableObject {
           lastActivityAt: data.lastActivityAt,
           seats,
           playersByToken,
+          rules:data.rules,difficulty:data.difficulty,
           startedAt:data.startedAt, revision:data.revision,
           gameState,
           pendingTimer: null,
@@ -217,6 +219,7 @@ export class GameHub implements DurableObject {
       roomCode: room.roomCode,
       gameId: room.gameId,
       status: room.status,
+      rules:room.rules, difficulty:room.difficulty,
       targetScore: room.targetScore,
       hostPlayerId: room.hostPlayerId,
       createdAt: room.createdAt,
@@ -723,6 +726,7 @@ export class GameHub implements DurableObject {
     if (room.seats.slice(settings.seatCount).some((slot) => slot.occupantType === 'human')) {
       throw new Error('Move players out of the seats you want to remove first.');
     }
+    applyOptions(room,msg);
     Object.assign(table, settings);
     await this.state.storage.put(key, table);
     const game = getGameDefinition(room.gameId);
@@ -1210,13 +1214,22 @@ export class GameHub implements DurableObject {
 
     if (room.hostPlayerId !== player.playerId || room.status !== 'lobby') return;
 
+    if(msg.gameId && msg.gameId!==room.gameId){
+      const seats=switchSeats(msg.gameId,room.seats);
+      if(!seats){this.send(ws,{type:'error',message:'Choose a game with enough seats.'});return}
+      room.gameId=msg.gameId;
+      room.rules=undefined;
+      room.seats=seats;
+      for(const player of room.playersByToken.values())player.seat=seats.find(s=>s.playerId===player.playerId)!.seat;
+    }
+    applyOptions(room,msg);
     if (msg.targetScore && msg.targetScore >= 2 && msg.targetScore <= 12) {
       room.targetScore = msg.targetScore;
     }
     const game = getGameDefinition(room.gameId);
     const desiredSeats = msg.seatCount;
     if (
-      desiredSeats &&
+      desiredSeats && Number.isInteger(desiredSeats) &&
       game &&
       !game.meta.exactPlayers &&
       desiredSeats >= game.meta.minPlayers &&
@@ -1279,7 +1292,7 @@ export class GameHub implements DurableObject {
     this.clearPendingTimer(room);
     room.startedAt=Date.now();
     room.status = 'playing';
-    room.gameState = game.createMatch(seatMetas, { targetScore: room.targetScore });
+    room.gameState = game.createMatch(seatMetas, {targetScore:room.targetScore,difficulty:room.difficulty,rules:room.rules});
     room.lastActivityAt = Date.now();
 
     this.broadcastRoomUpdate(room);
@@ -1320,7 +1333,7 @@ export class GameHub implements DurableObject {
     const game = getGameDefinition(room.gameId);
     if (!game) return;
 
-    if (revision !== undefined && revision !== (room.revision ?? 0)) {
+    if ((revision !== undefined || ['ludo','quick-ludo','bluff'].includes(room.gameId)) && revision !== (room.revision ?? 0)) {
       this.send(ws, {type:'error', message:'Table changed. Check the latest turn.'});
       return;
     }
@@ -1430,7 +1443,7 @@ export class GameHub implements DurableObject {
     if (!game) return;
 
     if (game.hasPendingTransition?.(room.gameState)) {
-      const delay = explicitPauseMs ?? 1450;
+      const delay = room.gameState.phase==='challenge'?Math.max(0,room.gameState.deadline-Date.now()):explicitPauseMs ?? 1450;
       room.pendingTimer = setTimeout(() => {
         if (!room.gameState || !game.advanceTransition) return;
         room.gameState = game.advanceTransition(room.gameState);
@@ -1444,8 +1457,9 @@ export class GameHub implements DurableObject {
     if (activeSeat === null) return;
 
     const slot = room.seats[activeSeat];
-    if (slot && slot.occupantType === 'bot') {
-      const botDelay = room.gameState.phase === 'bidding' ? 850 : 720;
+    const ludo=room.gameId==='ludo'||room.gameId==='quick-ludo';
+    if (slot && (slot.occupantType === 'bot'||(ludo&&room.rules?.takeover))) {
+      const botDelay = slot.occupantType!=='bot'?60000:room.gameState.phase === 'bidding' ? 850 : 720;
       room.pendingTimer = setTimeout(() => {
         if (room.status !== 'playing' || !room.gameState) return;
         const botAction = game.computeBotAction(room.gameState, activeSeat);
@@ -1493,6 +1507,7 @@ export class GameHub implements DurableObject {
       roomCode: room.roomCode,
       gameId: room.gameId,
       status: room.status,
+      rules:room.rules, difficulty:room.difficulty,
       targetScore: room.targetScore,
       hostPlayerId: room.hostPlayerId,
       seats: room.seats.map((s) => ({ ...s })),

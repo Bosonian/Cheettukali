@@ -1,3 +1,5 @@
+import {GameSettingsPanel} from './GameSettingsPanel.js';
+import type {TableChange} from '../../shared/tableSettings.js';
 import React, { useMemo, useRef, useState } from 'react';
 import { GAME_CATALOG } from '../../shared/games/catalog.js';
 import { NetworkInfoResponse } from '../../shared/protocol.js';
@@ -26,8 +28,8 @@ interface HomeScreenProps {
   onCreateWifiRoom: (gameId: string) => void;
   onJoinWifiRoom: (roomCode: string) => void;
   onDismissRejoin: () => void;
-  onStartSolo: (gameId: string) => void;
-  onStartPassAndPlay: (gameId: string, names: string[]) => void;
+  onStartSolo: (gameId: string,options:TableChange) => void;
+  onStartPassAndPlay: (gameId: string, names: string[],options:TableChange) => void;
   onShowRules: (gameId?: string) => void;
   onRefreshRooms: () => void;
   onSavedTables?: () => void;
@@ -75,6 +77,7 @@ const PREVIEW_CARDS: Record<string, [MiniFanCard, MiniFanCard, MiniFanCard]> = {
 };
 
 const subtitles:Record<string,string>={
+ 'bluff':'Catch a false claim',ludo:'Race to the centre','quick-ludo':'Bring two home',
  'twenty-eight':'Find the hidden trump', 'twenty-nine':'Take the last trick', donkey:'Escape the pile', rummy:'Make two sequences', callbreak:'Meet your bid', 'fifty-six':'Bid with two decks'
 };
 function preference(key:string){
@@ -110,6 +113,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   const [recent]=useState(()=>GAME_CATALOG.find(g=>g.id===preference('recent'))?.id);
   const [stars,setStars]=useState(()=>preference('stars').split(',').filter(id=>GAME_CATALOG.some(g=>g.id===id)));
   const [filter,setFilter]=useState('all');
+  const [options,setOptions]=useState<TableChange>({});
   const [download,setDownload]=useState('Save games offline');
   const [selectedGameId, setSelectedGameId] = useState<string>(
     initialGameId ?? recent ?? regionProfile.featuredOrder[0] ?? 'twenty-eight'
@@ -137,16 +141,17 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
     });
   }, [regionProfile.featuredOrder]);
 
-  const visible=(category:string)=>orderedGames.filter(g=>category==='all'||(category==='stars'?stars.includes(g.id):g.minPlayers===2));
+  const visible=(category:string)=>orderedGames.filter(g=>category==='all'||(category==='stars'?stars.includes(g.id):category==='board'?g.id.endsWith('ludo'):category==='cards'?!g.id.endsWith('ludo'):category==='quick'?g.id==='quick-ludo':g.minPlayers===2));
   const selectedMeta = orderedGames.find((g) => g.id === selectedGameId) ?? orderedGames[0];
   const selectedLabel = regionProfile.gameLabels[selectedMeta.id] ?? {
     name: selectedMeta.name,
     shortName: selectedMeta.shortName,
     tagline: selectedMeta.tagline,
   };
-  const passSeatCount = selectedMeta.exactPlayers ?? 4;
+  const passSeatCount = selectedMeta.exactPlayers ?? options.seatCount ?? 4;
 
   const handleSelectGame = (gameId: string) => {
+    setOptions({});
     setSelectedGameId(gameId);
     setShowPassSetup(false);
     trackEvent('game_selected', { game_type: gameId });
@@ -309,9 +314,9 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
       {/* STEP 1: Single Unmistakable Game Picker */}
       <section className="clean-section" aria-label="Select a card game">
         <div className="night-tabs">
-          {['all',...(stars.length?['stars']:[]),'two'].map(key=><button type="button" key={key} aria-pressed={filter===key} onClick={()=>{
+          {['all',...(stars.length?['stars']:[]),'cards','board','two','quick'].filter(k=>visible(k).length).map(key=><button type="button" key={key} aria-pressed={filter===key} onClick={()=>{
             setFilter(key);if(!visible(key).some(g=>g.id===selectedGameId))handleSelectGame(visible(key)[0].id);
-          }}>{key==='stars'?'★ Favourites':key==='all'?'All games':'Two players'}</button>)}
+          }}>{key==='stars'?'★ Favourites':key==='all'?'All games':key==='cards'?'Cards':key==='board'?'Board':key==='quick'?'Quick':'Two players'}</button>)}
         </div>
         <div className="clean-game-grid">
           {visible(filter).map((game) => {
@@ -333,7 +338,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                 <span className="clean-tile-name">{loc?.shortName ?? game.shortName}</span>
                 <span className="clean-tile-sub">{playersBadge} · {game.id==='donkey'?'Easy':game.id==='fifty-six'?'Advanced':'Medium'}</span>
                 <span className="clean-tile-sub">{subtitles[game.id]}</span>
-                <span aria-hidden="true" className="tile-art">{PREVIEW_CARDS[game.id]?.map(({rank,suit,red},i)=><i key={i} style={{color:red?'#a82e39':'#103528'}}>{rank}<br/>{suit}</i>)}</span>
+                <span aria-hidden="true" className="tile-art">{game.id.endsWith("ludo")?"⚄":game.id==="bluff"?"? ♠":""}{PREVIEW_CARDS[game.id]?.map(({rank,suit,red},i)=><i key={i} style={{color:red?'#a82e39':'#103528'}}>{rank}<br/>{suit}</i>)}</span>
               </button>
             );
           })}
@@ -371,12 +376,16 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           />
         </div>
 
+        {!selectedMeta.exactPlayers&&<details className="local-options"><summary>Local settings · {passSeatCount} players</summary>
+          <label>Players <select value={passSeatCount} onChange={e=>setOptions({...options,seatCount:Number(e.target.value)})}>{Array.from({length:selectedMeta.maxPlayers-selectedMeta.minPlayers+1},(_,i)=><option key={i}>{selectedMeta.minPlayers+i}</option>)}</select></label>
+          <GameSettingsPanel id={selectedMeta.id} options={options} change={o=>setOptions({...options,...o})}/>
+        </details>}
         {/* Two Unmistakable Primary Start Buttons */}
         <div className="clean-cta-grid">
           <button
             type="button"
             className="btn btn-secondary clean-cta-btn"
-            onClick={() => onStartSolo(selectedMeta.id)}
+            onClick={() => onStartSolo(selectedMeta.id,options)}
           >
             <span>Play solo</span>
             <span className="clean-cta-sub">Against AI</span>
@@ -453,7 +462,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
               type="button"
               className="btn btn-primary"
               style={{ width: '100%' }}
-              onClick={() => onStartPassAndPlay(selectedMeta.id, passNames.slice(0, passSeatCount))}
+              onClick={() => onStartPassAndPlay(selectedMeta.id, passNames.slice(0, passSeatCount),options)}
             >
               Start {selectedLabel.shortName} (Pass &amp; Play)
             </button>

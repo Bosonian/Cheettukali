@@ -5305,3 +5305,27 @@ button,
 .result-dialog {width:min(440px,96vw);max-height:94dvh;overflow:auto}
 .result-dialog::backdrop {background:#06140fcc}
 .result-dialog canvas {max-width:100%;max-height:50dvh;display:block;margin:8px auto}
+.house {border:1px solid #eed39b55;border-radius:12px;width:100%;min-width:0}
+.house label,.local-options summary {display:inline-flex;align-items:center;min-height:44px;gap:6px;margin-right:12px}
+.local-options summary {cursor:pointer;color:#fadd98}
+.house select,.local-options select {color:#162e24;background:#fff7e7;padding:6px;border-radius:6px}
+.clean-home .night-tabs {gap:0 12px}
+.tile-art {font-size:1.55rem;color:#deaa4f}
+.donkey-opponents-row .seat-badge:has(.emote-bubble),.fiftysix-seats-arc .seat-badge:has(.emote-bubble){position:relative}
+.donkey-opponents-row .seat-badge .emote-bubble,.fiftysix-seats-arc .seat-badge .emote-bubble {top:50%;bottom:auto;left:50%;transform:translate(-50%,-50%);max-width:145%;animation:none}
+
+/* Keep the selected game's actions within thumb reach as the catalogue grows. */
+@media(max-width:600px){
+ .clean-home .clean-game-grid {grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+ .clean-game-grid .clean-game-tile {min-height:83px;gap:3px;padding:7px}
+ .clean-game-tile .clean-tile-name {font-size:.94rem;max-width:100%}
+ .clean-game-tile .tile-art {position:relative;inset:auto;order:-1;min-height:23px;margin-left:12px;line-height:1;font-size:1.28rem}
+ .tile-art i {width:16px;height:22px;font-size:8px;margin-left:-8px}
+ .clean-game-tile .clean-tile-sub:last-of-type {display:none}
+ .clean-game-tile .clean-tile-sub:nth-child(3){display:none}
+ .clean-home .clean-tile-sub {font-size:.69rem}
+ .clean-home .clean-name-row {flex-direction:row}
+ .clean-home .night-tabs {gap:0 10px}
+ .night-tabs button {font-size:.8rem}
+ .clean-home .clean-cta-grid {order:-1}
+}

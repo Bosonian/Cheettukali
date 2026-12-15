@@ -10,6 +10,9 @@ import {
 } from '../../shared/games/index.js';
 type Definition=NonNullable<ReturnType<typeof getGameDefinition>>;
 const loaders:Record<string,()=>Promise<Definition>>={
+  'bluff': async()=> (await import('../../shared/games/bluff.js')).bluffGame,
+  'ludo': async()=> (await import('../../shared/games/ludo.js')).ludoGame,
+  'quick-ludo': async()=> (await import('../../shared/games/ludo.js')).quickGame,
   'callbreak': async()=> (await import('../../shared/games/callbreak.js')).callbreakGame,
   'donkey': async()=> (await import('../../shared/games/donkey.js')).donkeyGame,
   'fifty-six': async()=> (await import('../../shared/games/fiftySix.js')).fiftySixGame,
@@ -45,7 +48,7 @@ export function useOfflineMatch(onToast: (msg: string, isError?: boolean) => voi
       selectedGameId: string,
       selectedMode: OfflineModeType,
       playerNames: string[],
-      targetScore = 6
+      options:import("../../shared/tableSettings.js").TableChange={}
     ) => {
       let game:Definition;
       try{game=await loaders[selectedGameId]()}catch{
@@ -53,7 +56,7 @@ export function useOfflineMatch(onToast: (msg: string, isError?: boolean) => voi
         return;
       }
       setGame(game);
-      const seatCount = game.meta.exactPlayers ?? 4;
+      const seatCount = game.meta.exactPlayers ?? options.seatCount ?? 4;
       const players: SeatMeta[] = Array.from({ length: seatCount }, (_, seat) => {
         const team = game.meta.teamBased ? seat % 2 : seat;
         if (selectedMode === 'solo') {
@@ -80,7 +83,7 @@ export function useOfflineMatch(onToast: (msg: string, isError?: boolean) => voi
         };
       });
 
-      const initial = game.createMatch(players, { targetScore });
+      const initial = game.createMatch(players, {...options,targetScore:6,handoff:selectedMode==='pass_and_play'});
       setGameId(selectedGameId);
       setMode(selectedMode);
       setState(initial);
@@ -115,11 +118,7 @@ export function useOfflineMatch(onToast: (msg: string, isError?: boolean) => voi
 
       if (!game) return;
 
-      const activeSeat = game.getActiveSeat(state);
-      const actingSeat =
-        action.type === 'next_round' || action.type === 'new_match'
-          ? viewerSeat
-          : (activeSeat ?? viewerSeat);
+      const actingSeat=viewerSeat;
 
       const res = game.applyAction(state, actingSeat, action);
       if (!res.ok) {
@@ -160,7 +159,7 @@ export function useOfflineMatch(onToast: (msg: string, isError?: boolean) => voi
             setPrivacyShieldForSeat(nextSeat);
           }
         }
-      }, 1350);
+      }, state.phase==='challenge'?Math.max(0,state.deadline-Date.now()):1350);
       return () => window.clearTimeout(timer);
     }
 

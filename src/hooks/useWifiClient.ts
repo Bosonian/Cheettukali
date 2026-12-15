@@ -545,7 +545,7 @@ export function useWifiClient(onToast: (msg: string, isError?: boolean) => void,
   );
 
   const updateSettings = useCallback(
-    (settings: { targetScore?: number; seatCount?: number }) =>
+    (settings: import('../../shared/tableSettings.js').TableChange) =>
       sendMessage({ type: 'update_settings', ...settings }),
     [sendMessage]
   );

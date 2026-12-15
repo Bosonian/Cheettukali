@@ -16,6 +16,7 @@ import { landing, setLanguage, syncAnalytics, trackEvent } from './utils/analyti
 import { CookieConsent, getSavedConsent, isEuConsentCountry, saveConsent } from './utils/consent.js';
 import { useMatchEvents } from './hooks/useMatchEvents.js';
 
+const SocialTable=React.lazy(async()=>({default:(await import('./components/SocialTable.js')).SocialTable}));
 const TwentyEightTable=React.lazy(async()=>({default:(await import('./components/TwentyEightTable.js')).TwentyEightTable}));
 const CallbreakTable=React.lazy(async()=>({default:(await import('./components/CallbreakTable.js')).CallbreakTable}));
 const FiftySixTable=React.lazy(async()=>({default:(await import('./components/FiftySixTable.js')).FiftySixTable}));
@@ -33,6 +34,7 @@ function getInitialParamsFromUrl(): { roomCode: string; gameId: string | null } 
     const roomCode = (params.get('room') ?? '').trim().toUpperCase().slice(0, 6);
     const rawGame = (params.get('game') ?? '').trim().toLowerCase();
     const gameMap: Record<string, string> = {
+      bluff:'bluff',ludo:'ludo','quick-ludo':'quick-ludo',
       '28': 'twenty-eight',
       'twenty-eight': 'twenty-eight',
       rummy: 'rummy',
@@ -221,6 +223,9 @@ export const App: React.FC = () => {
       onLeave: () => void;
     }
   ) => {
+    if(view.gameId==='bluff'||'positions' in view){
+      return <SocialTable view={view} {...props} locale={region.locale} rules={()=>openRules(view.gameId)}/>;
+    }
     if (view.gameId === 'rummy') {
       return (
         <RummyTable
@@ -462,11 +467,11 @@ export const App: React.FC = () => {
             wifi.joinRoom(code, effectiveName);
           }}
           onDismissRejoin={wifi.dismissRejoinRoom}
-          onStartSolo={(gameId) => {
-            offline.startOfflineGame(gameId, 'solo', [effectiveName]);
+          onStartSolo={(gameId,options) => {
+            offline.startOfflineGame(gameId, 'solo', [effectiveName],options);
           }}
-          onStartPassAndPlay={(gameId, names) => {
-            offline.startOfflineGame(gameId, 'pass_and_play', names);
+          onStartPassAndPlay={(gameId, names,options) => {
+            offline.startOfflineGame(gameId, 'pass_and_play', names,options);
           }}
           onShowRules={(gameId) => openRules(gameId)}
           onRefreshRooms={wifi.refreshDiscovery}

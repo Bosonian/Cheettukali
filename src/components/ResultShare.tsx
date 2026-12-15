@@ -10,6 +10,8 @@ export const ResultContext=createContext<{start:number;link?:string;locale:strin
 
 export function resultLines(view:AnyPlayerView,names=false){
  const player=(i:number)=>names?view.seats[i].name:'Player '+(i+1);
+ if(view.gameId==='bluff')return [player(view.winnerSeat!)+' wins','0 cards',view.plays+' plays'];
+ if('positions' in view)return [player(view.winnerSeat!)+' wins',view.positions[0].length+' home',view.rolls+' rolls · '+view.captures[view.winnerSeat!]+' captures'];
  if(view.gameId==='rummy'){
    const winner=view.winnerSeat;
    const points=view.roundBreakdown.find(row=>row.isWinner)?.deltaPoints;

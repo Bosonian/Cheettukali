@@ -1,5 +1,6 @@
+import {GameSettingsPanel} from './GameSettingsPanel.js';
 import React, { useState } from 'react';
-import { getMeta } from '../../shared/games/catalog.js';
+import { GAME_CATALOG,getMeta } from '../../shared/games/catalog.js';
 import { RoomSeatSlot, RoomSnapshot } from '../../shared/protocol.js';
 import { RegionProfile } from '../../shared/regions.js';
 import { trackEvent } from '../utils/analytics.js';
@@ -25,7 +26,7 @@ interface LobbyScreenProps {
   onSwapSeats: (seatA: number, seatB: number) => void;
   onShuffleTeams: () => void;
   onToggleBot: (seat: number) => void;
-  onUpdateSettings: (settings: { targetScore?: number; seatCount?: number }) => void;
+  onUpdateSettings: (settings: import('../../shared/tableSettings.js').TableChange) => void;
   onStartGame: () => void;
   onLeaveRoom: () => void;
   onShowRules: () => void;
@@ -67,7 +68,7 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
   const emptyCount = room.seats.filter((s) => s.occupantType === 'empty').length;
   const isDonkey = room.gameId === 'donkey';
   const isRummy = room.gameId === 'rummy';
-  const isFfa = isDonkey || isRummy || room.gameId === 'callbreak';
+  const isFfa = !meta?.teamBased;
   const isFourSeatTeam =
     (room.gameId === 'twenty-eight' || room.gameId === 'twenty-nine') && room.seats.length === 4;
 
@@ -193,7 +194,7 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
               {!savedTable && <span className="room-code-badge" style={{ marginLeft: 8 }}>{room.roomCode}</span>}
             </h1>
             <p className="brand-subtitle">
-              {isRummy
+              {['ludo','quick-ludo','bluff'].includes(room.gameId)?meta?.tagline:isRummy
                 ? 'Free 13-Card Indian Rummy (2–6 Players) • Invite friends or add AI bots'
                 : isDonkey
                   ? `Free-for-all ${shortLabel} • Invite 3–6 friends or fill open spots with AI bots`
@@ -280,10 +281,12 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
           )}
 
           <div className="row-inline" style={{ justifyContent: 'space-between', flexWrap: 'wrap', paddingTop: 6 }}>
-            {isDonkey || isRummy ? (
+            {isHost&&!savedTable&&<label>Switch game <select className="text-input" value={room.gameId} onChange={e=>onUpdateSettings({gameId:e.target.value})}>{GAME_CATALOG.map(g=><option disabled={g.maxPlayers<humanCount} key={g.id} value={g.id}>{g.shortName}</option>)}</select></label>}
+            <GameSettingsPanel id={room.gameId} options={room} change={onUpdateSettings} locked={!isHost} online/>
+            {!meta?.exactPlayers && meta ? (
               <div className="row-inline" style={{ gap: 6, flexWrap: 'wrap' }}>
                 <span className="muted">Table Size:</span>
-                {(isRummy ? [2, 3, 4, 5, 6] : [3, 4, 5, 6]).map((cnt) => (
+                {Array.from({length:meta.maxPlayers-meta.minPlayers+1},(_,i)=>i+meta.minPlayers).map((cnt) => (
                   <button
                     key={cnt}
                     type="button"
@@ -320,7 +323,7 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
               <button type="button" className="btn btn-primary" onClick={onStartGame}>
                 {emptyCount > 0
                   ? `Start ${shortLabel} (+${emptyCount} AI Bot${emptyCount > 1 ? 's' : ''})`
-                  : `Deal Cards & Start ${shortLabel}`}
+                  : `${room.gameId.endsWith('ludo')?'Start':'Deal Cards & Start'} ${shortLabel}`}
               </button>
             ) : (
               <span className="status-pill">

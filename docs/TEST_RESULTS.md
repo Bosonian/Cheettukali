@@ -11,3 +11,7 @@ Typecheck, Worker build, 30 tests passed. Vite entry JS 231.84 kB (74.60 gzip). 
 ## Milestone 2
 
 Typecheck, Worker build and 33 tests passed. scripts/check_social.py used two Chromium contexts on Wrangler to join two-seat Rummy, exchange a Malayalam reaction, drop, export both PNG sizes without a code, and rematch. The first run saw a transient 404 during dist replacement. Reloading Wrangler after build fixed the asset map. Always start preview after building. Audio off. No messages sent.
+
+## Milestone 3
+
+39 tests and type checking passed after removing an unused destructuring binding. Worker build passed. Seeded simulations covered 12 Bluff runs (seat counts 3–6, all bot levels), card conservation, final claims, competing calls, 256 Ludo/Quick runs across 128 movement rule masks, and path uniqueness. Seat counts and bot levels varied across masks, not every Cartesian product. Dedicated Worker tests include full/invalid joins, private hands, simultaneous calls, forged die, stale roll, storage restoration and switch. scripts/check_games.py exercised two isolated Chromium contexts for a Quick Ludo roll, refresh, moving, group switch into Bluff and calling, plus local Ludo handoff and a solo Bluff turn. No duration estimates. Network outages, physical phone sleep and every configurable combination are not fully tested.
