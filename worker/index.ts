@@ -1,3 +1,4 @@
+import { createTurnIssuer, type TurnEnv } from './turn.js';
 import { VoiceHub } from './voice.js';
 import {applyOptions,switchSeats,type GameSettings} from '../shared/tableSettings.js';
 import {features} from '../shared/features.js';
@@ -29,7 +30,7 @@ import {
   validateSavedSettings,
 } from './savedTables.js';
 
-export interface Env {
+export interface Env extends TurnEnv {
   GAME_HUB: DurableObjectNamespace;
   ASSETS: Fetcher;
 }
@@ -116,7 +117,7 @@ export class GameHub implements DurableObject {
   private rooms = new Map<string, RoomInstance>();
   private socketContext = new Map<WebSocket, { roomCode: string; clientToken: string }>();
   private socketRates = new Map<WebSocket, { windowStart: number; count: number }>();
-  private voice = new VoiceHub((ws, event) => this.send(ws, event));
+  private voice: VoiceHub;
 
   private releaseSocket(ws: WebSocket) {
     this.voice.leave(ws);
@@ -125,7 +126,8 @@ export class GameHub implements DurableObject {
 
   private origin = '';
 
-  constructor(state: DurableObjectState, _env: Env) {
+  constructor(state: DurableObjectState, env: Env) {
+    this.voice = new VoiceHub((ws, event) => this.send(ws, event), createTurnIssuer(env));
     this.state = state;
     this.state.blockConcurrencyWhile(async () => {
       await this.restoreRoomsFromStorage();

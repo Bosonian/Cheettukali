@@ -104,7 +104,8 @@ function VoicePanel({ session, view, room, host, close }: Controls & { close: ()
           <p>Talk to friends while you play. You’ll join with your microphone off.</p>
           <p className="voice-note">
             Only join people you trust. Other voice participants, including friends who join later, may see
-            your IP address. Cloudflare helps make the direct connection. Turup doesn’t record calls.
+            your IP address. Cloudflare helps connect you and may relay encrypted audio when a direct call
+            fails. Turup doesn’t record calls.
           </p>
           {!supported ? (
             <p role="status">Open this table in a browser with WebRTC over HTTPS to use voice.</p>
@@ -204,7 +205,7 @@ function VoicePanel({ session, view, room, host, close }: Controls & { close: ()
           })}
           {view.peers.some((p) => p.state === 'Couldn’t connect' || p.state === 'Interrupted') && (
             <p>
-              Some networks block direct calls. Leave voice and rejoin to try again, or keep playing without
+              Some connections are unavailable. Leave voice and rejoin to try again, or keep playing without
               voice.
             </p>
           )}
