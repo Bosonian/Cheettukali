@@ -6,7 +6,7 @@ games = ['twenty-eight','twenty-nine','callbreak','rummy','donkey','fifty-six','
 def run(browser, name):
     failures=[]
     def page():
-        p=browser.new_page(viewport={'width':390,'height':844},has_touch=True)
+        p=browser.new_context(viewport={'width':390,'height':844},has_touch=True).new_page()
         p.set_default_timeout(7000)
         p.on('pageerror',lambda e: failures.append(str(e)))
         return p

@@ -5,7 +5,7 @@ export const CALLBREAK_META: CardGameCatalogEntry = {
   id: 'callbreak',
   name: 'Callbreak (Lakdi)',
   shortName: 'Callbreak',
-  tagline: 'India & Nepal’s #1 4-player Spades-trump trick bidding game',
+  tagline: 'Bid on tricks with Spades as permanent trump.',
   description:
     'Call 1 to 8 tricks with Spades (♠) always as Trump! Beat the highest card on the table whenever you can—make your call across 5 rounds to win.',
   minPlayers: 4,
