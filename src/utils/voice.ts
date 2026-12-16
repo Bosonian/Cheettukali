@@ -1,3 +1,6 @@
+import { features } from '../../shared/features.js';
+import { prepareFeedbackGuard } from './feedback.js';
+import { checkEcho, type EchoResult } from './echo.js';
 import type { VoiceCommand, VoiceEvent, VoiceMember, TurnServer } from '../../shared/voice.js';
 
 type Link = {
@@ -16,6 +19,8 @@ type Link = {
 export type VoiceView = {
   joined: boolean;
   joining: boolean;
+  feedback: boolean;
+  nearby: boolean;
   speaking: boolean;
   requesting: boolean;
   deaf: boolean;
@@ -26,6 +31,8 @@ export type VoiceView = {
 export const initialVoice: VoiceView = {
   joined: false,
   joining: false,
+  feedback: false,
+  nearby: false,
   speaking: false,
   requesting: false,
   deaf: false,
@@ -41,14 +48,19 @@ export class VoiceSession {
   private peers = new Map<string, Link>();
   private silent = new Set<string>();
   private blocked = new Set<string>();
+  private guard?: ReturnType<typeof prepareFeedbackGuard>;
+  private feedback = false;
   private mic?: MediaStreamTrack;
   private micStream?: MediaStream;
   private staleId = '';
   private pending = false;
   private deaf = false;
   private waiting = false;
+  private nearby = false;
   private timeout = 0;
   private generation = 0;
+  private recovery = 0;
+  private lastRecovery = -Infinity;
   private error = '';
 
   constructor(
@@ -57,10 +69,31 @@ export class VoiceSession {
     private render: (v: VoiceView) => void,
   ) {}
 
+  get viewError() {
+    return this.error;
+  }
+
+  useNearbyPhone() {
+    // One mic and one speaker for the physical group. Drop all local
+    // media and relay allocations, while leaving the game socket intact.
+    this.nearby = true;
+    this.leave();
+  }
+
+  checkEcho(signal: AbortSignal): Promise<EchoResult> {
+    const audible = [...this.peers.values()]
+      .filter((p) => p.state === 'Connected' && !p.audio.muted && !p.audio.paused)
+      .map((p) => p.pc);
+    if (!this.mic || !audible.length) return Promise.resolve('unclear');
+    return checkEcho(audible, signal);
+  }
+
   private refresh = () => {
     this.render({
       joined: !!this.id || !!this.staleId,
       joining: this.waiting,
+      feedback: this.feedback,
+      nearby: this.nearby,
       speaking: !!this.mic,
       requesting: this.pending,
       deaf: this.deaf,
@@ -80,6 +113,7 @@ export class VoiceSession {
   join() {
     if (this.id || this.waiting) return;
     this.error = '';
+    this.nearby = false;
     this.waiting = true;
     this.refresh();
     this.timeout = window.setTimeout(() => this.leave('Voice didn’t connect. You can still play.'), 10000);
@@ -89,6 +123,8 @@ export class VoiceSession {
   leave(message = '', notify = true) {
     clearTimeout(this.timeout);
     if (notify && (this.id || this.waiting)) this.send({ type: 'voice_leave' });
+    clearTimeout(this.recovery);
+    this.feedback = false;
     this.generation++;
     this.pending = this.waiting = this.deaf = false;
     this.id = '';
@@ -103,6 +139,7 @@ export class VoiceSession {
   reconnect() {
     if ((!this.id && !this.staleId) || this.waiting) return;
     clearTimeout(this.timeout);
+    clearTimeout(this.recovery);
     this.staleId = this.id || this.staleId;
     this.id = '';
     this.members = [];
@@ -115,7 +152,24 @@ export class VoiceSession {
     if (!this.send({ type: 'voice_join', supportsTurn: true })) this.leave('Reconnect to the table first.');
   }
 
+  // A phone can briefly lose ICE while changing networks. Give WebRTC a
+  // chance to recover first. Never tear down a working link to fix another.
+  private interrupted(link: Link) {
+    if (link.state !== 'Connected') return;
+    link.state = 'Interrupted';
+    clearTimeout(this.recovery);
+    this.recovery = window.setTimeout(() => {
+      if (!this.id || this.waiting || this.pending || !this.peers.size) return;
+      if ([...this.peers.values()].some((p) => p.state === 'Connecting' || p.state === 'Connected')) return;
+      if (Date.now() - this.lastRecovery < 30000) return;
+      this.lastRecovery = Date.now();
+      this.reconnect();
+    }, 5000);
+  }
+
   private stopTrack() {
+    this.guard?.stop();
+    this.guard = undefined;
     if (this.mic) {
       this.mic.onended = null;
       this.mic.stop();
@@ -140,18 +194,30 @@ export class VoiceSession {
     }
   }
 
+  private muteMic() {
+    this.stopTrack();
+    for (const peer of this.peers.values()) void this.setMic(peer);
+    if (this.id) this.send({ type: 'voice_mute', muted: true });
+    this.refresh();
+  }
+
   async toggleMic() {
-    if (!this.id || this.pending) return;
-    this.playAll();
+    if (this.pending || (!this.id && !this.mic)) return;
     this.error = '';
-    if (this.mic) {
-      this.stopTrack();
-      for (const peer of this.peers.values()) void this.setMic(peer);
-      this.send({ type: 'voice_mute', muted: true });
-      this.refresh();
-      return;
-    }
+    if (this.mic) return this.muteMic();
+    this.playAll();
+    this.feedback = false;
     const generation = this.generation;
+    if (features.voiceFeedbackGuard) {
+      this.guard = prepareFeedbackGuard(
+        () => this.peers.size > 0,
+        () => {
+          if (generation !== this.generation || !this.mic) return;
+          this.feedback = true;
+          this.muteMic();
+        },
+      );
+    }
     this.pending = true;
     this.refresh();
     try {
@@ -170,8 +236,11 @@ export class VoiceSession {
       }
       this.mic = mic;
       this.micStream = stream;
+      this.guard?.attach(stream);
       mic.onended = () => this.leave('Microphone access ended. Join again when ready.');
-      const needsReconnect = [...this.peers.values()].some((link) => link.state !== 'Connected');
+      // A late joiner should not interrupt players who can already hear us.
+      const links = [...this.peers.values()];
+      const needsReconnect = links.length > 0 && links.every((link) => link.state !== 'Connected');
       if (needsReconnect) {
         this.reconnect();
       } else {
@@ -179,8 +248,10 @@ export class VoiceSession {
         this.send({ type: 'voice_mute', muted: false });
       }
     } catch {
-      if (generation === this.generation)
+      if (generation === this.generation) {
+        this.stopTrack();
         this.error = 'Microphone unavailable. Check your browser permissions or keep listening.';
+      }
     } finally {
       if (generation === this.generation) {
         this.pending = false;
@@ -208,6 +279,7 @@ export class VoiceSession {
 
   private failed(link: Link, reason?: string) {
     if (reason) link.lastErr = reason;
+    this.interrupted(link);
     link.state = 'Couldn’t connect';
     link.audio.pause();
     link.pc.close();
@@ -216,7 +288,7 @@ export class VoiceSession {
   }
 
   private async play(link: Link) {
-    if (!link.audio.srcObject) return;
+    if (!link.audio.srcObject || (link.audio.paused === false && !link.needsPlay)) return;
     try {
       await link.audio.play();
       link.needsPlay = false;
@@ -306,7 +378,7 @@ export class VoiceSession {
   }
 
   playAll() {
-    for (const link of this.peers.values()) void this.play(link);
+    for (const link of this.peers.values()) if (!link.audio.muted) void this.play(link);
   }
   toggleSound(playerId?: string) {
     if (!playerId) this.deaf = !this.deaf;
@@ -399,17 +471,19 @@ export class VoiceSession {
       void this.play(link);
     };
     const syncState = () => {
+      if (pc.signalingState === 'closed') return;
       if (pc.connectionState === 'failed' || pc.iceConnectionState === 'failed')
         return this.failed(link, 'ice-failed');
-      if (
+      if (pc.connectionState === 'disconnected' || pc.iceConnectionState === 'disconnected') {
+        this.interrupted(link);
+        link.state = 'Interrupted';
+      } else if (
         pc.connectionState === 'connected' ||
         pc.iceConnectionState === 'connected' ||
         pc.iceConnectionState === 'completed'
       ) {
         clearTimeout(link.timer);
         link.state = 'Connected';
-      } else if (pc.connectionState === 'disconnected' || pc.iceConnectionState === 'disconnected') {
-        link.state = 'Interrupted';
       }
       this.refresh();
     };

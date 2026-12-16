@@ -161,6 +161,7 @@ export const App: React.FC = () => {
   const wifi = useWifiClient(showToast, offline.active, region.locale);
 
   const voice = useVoiceControls(
+    region.locale === 'ml',
     wifi.wsConnected && !offline.active ? wifi.room : null,
     wifi.playerId,
     wifi.sendVoice,

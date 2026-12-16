@@ -7,9 +7,14 @@ type Participant = VoiceMember & {
   ready: boolean;
   supportsTurn: boolean;
 };
-type Call = { participants: Map<WebSocket, Participant>; removed: Set<string> };
+type Call = {
+  count: number;
+  publish: (count: number) => void;
+  participants: Map<WebSocket, Participant>;
+  removed: Set<string>;
+};
 
-export class VoiceHub {
+export class VoiceHub<Room extends object = object> {
   private calls = new WeakMap<object, Call>();
   private sessions = new WeakMap<WebSocket, Call>();
   private limits = new WeakMap<WebSocket, { since: number; count: number }>();
@@ -17,10 +22,19 @@ export class VoiceHub {
   constructor(
     private send: (ws: WebSocket, event: VoiceEvent) => void,
     private turn?: (socket: WebSocket) => Promise<TurnServer | undefined>,
+    private onCount?: (room: Room, count: number) => void,
   ) {}
+
+  count(room: Room) {
+    return this.calls.get(room)?.count ?? 0;
+  }
 
   private announce(call: Call, servers?: Map<Participant, TurnServer | undefined>) {
     const ready = [...call.participants.values()].filter((p) => p.ready);
+    if (ready.length !== call.count) {
+      call.count = ready.length;
+      call.publish(call.count);
+    }
     const members = ready.map(({ playerId, id, muted }) => ({ playerId, id, muted }));
     for (const participant of ready) {
       // Never include credentials in a shared member record.
@@ -54,7 +68,7 @@ export class VoiceHub {
     this.announce(call);
   }
 
-  handle(room: object, socket: WebSocket, playerId: string, host: boolean, cmd: VoiceCommand) {
+  handle(room: Room, socket: WebSocket, playerId: string, host: boolean, cmd: VoiceCommand) {
     if (cmd.type === 'voice_leave') return this.leave(socket);
     const now = Date.now();
     const limit = this.limits.get(socket);
@@ -63,7 +77,12 @@ export class VoiceHub {
     let call = this.calls.get(room);
     if (cmd.type === 'voice_join') {
       if (!call) {
-        call = { participants: new Map(), removed: new Set() };
+        call = {
+          participants: new Map(),
+          removed: new Set(),
+          count: 0,
+          publish: (count) => this.onCount?.(room, count),
+        };
         this.calls.set(room, call);
       }
       if (call.removed.has(playerId)) return this.send(socket, { type: 'voice_removed' });

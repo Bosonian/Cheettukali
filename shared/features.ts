@@ -10,6 +10,7 @@ export const features = {
   daily: true,
   privateClubs: true,
   voiceChat: true,
+  voiceFeedbackGuard: true,
   whatsNew: true,
   support: false,
   ads: false,

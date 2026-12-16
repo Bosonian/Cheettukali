@@ -1,5 +1,5 @@
 // Change this only when publishing an intentional, user-facing release note.
-export const release = 'game-night-welcome-2';
+export const release = 'table-voice-3';
 export const releaseKey = 'turup_last_update';
 
 export function needsReleaseNote(storage: Pick<Storage, 'getItem' | 'setItem'>) {

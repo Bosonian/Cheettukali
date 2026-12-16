@@ -1,22 +1,12 @@
 # Resume Turup
 
-Branch **feat/welcome-back**, rebased onto **main** after PR #4 and PR #6. See CHANGELOG.md for the milestone map.
+Branch **feat/table-voice-release** from d476fe5 on main. Milestone 6 and the original voice, TURN and welcome changes are on main. Production TURN was enabled on 16 December 2026 with a dedicated key. The owner confirmed a working phone call. This branch adds in-game mic controls, event-driven table voice count, bounded recovery, local echo checks, nearby phone mode and a returning-player notice. See TEST_RESULTS.md. No adjustments to ads or payments.
 
-TURN remains off by default unless `TURN_ENABLED=true` with `TURN_KEY_ID` and `TURN_KEY_API_TOKEN` configured in Worker runtime settings. See worker/turn.ts, worker/voice.ts, src/utils/voice.ts, tests/turn.test.ts, scripts/check_turn.sh and DEPLOYMENT.md.
+## Next action
 
-The release note in src/components/WhatsNew.tsx thanks returning players in English and Malayalam. HomeScreen.tsx greets the saved nickname on a regular lobby visit once per tab session. The turup_greeted flag contains no name. Both use the whatsNew switch. After a Worker build and local start, run python scripts/check_updates.py or use What’s new in the lobby footer. Check saved names on shared devices during mobile review.
-
-## Last milestone
-
-Milestone 6 development pass complete, then integrated QA. Playable lobby and nine options including Quick Ludo, privacy-gated events, invitations, regional reactions, local result exports, game switching for ordinary rooms, saved table controls, two-language lessons and UTC daily puzzles. See TEST_RESULTS.md for exact coverage. All new public-facing features are still preview candidates. Direct voice is in private preview, including optional listening, mute and host removal. The English/Malayalam update modal appears once per release on returning browsers. Support, ads and recorded reactions are off. No observed retention or earnings.
-
-## Start here
-
-1. **Next action** — test voice in a private, authorised multi-device preview on iPhone Safari and Android Chrome across two networks. Check incoming intelligible audio, background return, microphone teardown and connection failure. Local Chromium selected the test TCP relay and exchanged audio after direct and UDP-only attempts failed. The hosted preview issued distinct relay credentials, but Chromium and native WebRTC reported ICE error 701 from this environment. Physical device audio remains untested. See TEST_RESULTS.md for independent decoded-audio tests. Then extend the failure tests in tests/savedTables.test.mjs to an isolated local Worker restart during the retry interval, and test the alarm and delete paths. A rejected snapshot put now retries once and warns connected seats if it still fails. A process reset can prevent warning delivery. Keep payloads out of logs.
-2. Run an upgrade rehearsal from the existing PWA to this build, including stale JS chunks, two tabs, incompatible protocol versions, slow reconnect and device sleep. Test four and six physical players in Android Chrome, iOS Safari and WhatsApp. Exercise full games, old and new, all Ludo rule combinations including timed takeover, final Bluff challenges, background return and rematches. Browser smoke tests cannot cover every path.
-3. Review human feedback on mobile layouts, translations, 28 lessons, Bluff and Ludo variants. Extend the guided decision scenes into a continuous deal if useful. No secondary Ludo rankings, avatars, cloud leaderboard or native recordings. Some UI remains English. Expand the small puzzle bank by editorial review.
-4. Complete privacy and contact review with owner. Verify crawler access, Search Console, GA4 settings, actual account plan, usage limits and Workers Builds preview isolation. After a separately approved release measure real game_action cohorts. Do not equate requests to active players.
-5. Check upstream changes. Verify remote CI and follow DEPLOYMENT.md and ROLLBACK.md. Production, monetisation, additional processing and real contact data need owner decisions. Keep ads and payments disabled until separately approved. No paid voice provider enabled.
+1. Confirm voice release through GitHub CI, Workers Builds and a new private table at turup.app. Verify table count and per-seat TURN delivery without logging credentials. Try two phones together and a third remote friend. Exercise a Wi-Fi to cellular transition, sleep, rejoin, headphones and iOS Safari. Echo classification is a hint, not proof of co-location. Keep an eye on relay usage. No additional services are required.
+2. Keep TURN_ENABLED, TURN_KEY_ID and TURN_KEY_API_TOKEN as encrypted production Worker bindings. Never copy production settings into branch previews. Review the separate temporary test Worker and test key with the owner before retiring them. See DEPLOYMENT.md and ROLLBACK.md.
+3. Continue the Saved Tables alarm and storage retry tests, update rehearsal from cached PWAs, privacy and contact review, and regional language review. No new legal, paid service or advertising decisions were made.
 
 ## Commands and design constraints
 
@@ -25,3 +15,5 @@ Milestone 6 development pass complete, then integrated QA. Playable lobby and ni
 - Optional browser values are VITE_GA_MEASUREMENT_ID, VITE_CHAYA_1, VITE_CHAYA_3, VITE_CHAYA_5, VITE_ADSENSE_CLIENT, VITE_ADSENSE_SLOT_GUIDE. LAN uses PORT and CLIENT_PORT. No new required variables. Keep credentials and personal information out of code and reports.
 - Review shared/features.ts, shared/protocol.ts, shared/games/, shared/tableSettings.ts, src/hooks/, src/components/, src/Study.tsx, shared/reactions.ts, server/roomManager.ts, worker/index.ts and vite.config.ts together. Preserve per-seat projections, authoritative revisions and server randomness. Club records are opt-in, limited to 50 finishes on the host device by label or seat. Never present these as verified individual identities.
 - Known limits include a single non-hibernating hub, 250 rooms including retained ones, a socket per landing, missing complete version negotiation, asynchronous storage and hard reset risk, session deduplication scoped to a tab, no offline match restoration after reload, and invitation query strings in potential infrastructure logs. Review MULTIPLAYER_ARCHITECTURE.md, ANALYTICS.md and INFRASTRUCTURE_COSTS.md.
+
+The separate voiceFeedbackGuard switch controls local automatic mic shutoff for sustained narrow tones. See src/utils/feedback.ts, tests/feedback.test.ts and VOICE_CHAT_FEASIBILITY.md. Check phones for speech false positives and feedback misses at modest volume. Do not generate loud feedback on hardware.
