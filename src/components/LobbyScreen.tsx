@@ -234,7 +234,6 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
         </div>
 
         <div className="header-actions">
-          <VoiceButton />
           {onToggleFullscreen && (
             <button
               type="button"
@@ -255,6 +254,7 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
         </div>
       </header>
 
+      <VoiceButton lobby />
       <div className="lobby-grid">
         <section className="panel stack">
           <h2 className="panel-title">

@@ -42,8 +42,8 @@
 }
 .sheet-close,
 .voice-row button,
-.voice-trigger,
-.social-table header .voice-trigger {
+.voice-dock button,
+.social-table header .voice-dock button {
   background: #ffffff0d;
   color: #fff0c8;
   border: 1px solid #e6ca854d;
@@ -59,8 +59,8 @@
   cursor: pointer;
   font-size: 0.84rem;
 }
-.voice-trigger.live,
-.social-table header .voice-trigger.live {
+.voice-dock .voice-mic.live,
+.social-table header .voice-dock .voice-mic.live {
   background: #ffda8b;
   color: #113e30;
 }
@@ -100,13 +100,79 @@
 .voice-panel [role='alert'] {
   color: #ffcca7;
 }
+.voice-dock {
+  display: inline-flex;
+  align-items: stretch;
+  gap: 4px;
+}
+.voice-dock button {
+  position: relative;
+  min-height: 42px;
+  min-width: 42px;
+}
+.voice-trigger svg {
+  color: #ffe091;
+  flex-shrink: 0;
+}
+.voice-trigger.available,
+.social-table header .voice-trigger.available {
+  border-color: #83dcb2;
+  background: #11493e;
+}
+.voice-lobby .voice-trigger {
+  flex: 1;
+  background: #103c32;
+  gap: 12px;
+  padding: 9px 14px;
+  text-align: left;
+}
+.voice-lobby .voice-trigger span {
+  flex: 1;
+}
+.voice-lobby strong {
+  font-size: 1rem;
+}
+.voice-lobby small {
+  display: block;
+  margin-top: 2px;
+  color: #d3eee3;
+  font-size: 0.82rem;
+  font-weight: 400;
+}
+.voice-lobby b {
+  font-size: 1.5rem;
+}
+.voice-lobby .voice-mic {
+  flex-direction: column;
+  min-width: 72px;
+}
+.voice-dock:not(.voice-lobby) b {
+  display: none;
+}
+.voice-dock button:disabled {
+  opacity: 0.7;
+}
 @media (max-width: 760px), (max-height: 520px) {
-  .table-topbar .voice-trigger span,
-  .social-table header .voice-trigger span {
+  .voice-dock:not(.voice-lobby) button span {
     display: none;
   }
-  .table-topbar .voice-trigger,
-  .social-table header .voice-trigger {
+  .voice-dock:not(.voice-lobby) b {
+    display: grid;
+    place-items: center;
+    position: absolute;
+    top: -3px;
+    right: -2px;
+    border-radius: 50%;
+    background: #ffdf97;
+    color: #133a31;
+    font: bold 11px/1 system-ui;
+    width: 16px;
+    height: 16px;
+  }
+  .table-topbar .voice-dock button,
+  .social-table header .voice-dock button {
+    min-width: 38px;
+    min-height: 40px;
     padding: 3px;
   }
   .social-table header:has(.voice-trigger) {
@@ -142,5 +208,34 @@
   .social-table:has(.voice-trigger) .social-seats > span {
     font-size: 0.8rem;
     padding-inline: 3px;
+  }
+}
+
+.voice-echo {
+  margin-top: 10px;
+  padding: 0 10px;
+  background: #ffffff08;
+  border-radius: 12px;
+}
+.voice-echo summary {
+  padding: 12px 0;
+  color: #ffe1a0;
+  cursor: pointer;
+}
+.voice-echo[open] {
+  padding-bottom: 10px;
+}
+.voice-echo p {
+  margin: 4px 0 10px;
+}
+.voice-actions button {
+  min-width: 0;
+  white-space: normal;
+}
+@media (max-width: 365px) {
+  .social-table header:has(.voice-mic) > strong {
+    width: 100%;
+    max-width: none;
+    text-align: left;
   }
 }

@@ -47,7 +47,9 @@ with sync_playwright() as pw:
             };""")
         return page
     def click(page,label):
-        page.get_by_role('button',name=label,exact=True).click()
+        dialog=page.locator('.voice-panel[open]')
+        scope=dialog if dialog.count() else page
+        scope.get_by_role('button',name=label,exact=True).click()
     def no_capture(page):
         page.wait_for_function("mics.every(t=>t.readyState==='ended')")
     def receiving(page):
@@ -65,6 +67,10 @@ with sync_playwright() as pw:
     q.get_by_label('Your name',exact=True).fill('Dev')
     click(q,'Join Now')
     for page in [p,q]:
+        if page==q:
+            q.locator('.voice-trigger').get_by_text('1 in voice').wait_for()
+            q.screenshot(path=str(shots/'voice-lobby.png'))
+            assert q.evaluate('mics.length===0 && peers.length===0')
         page.locator('.voice-trigger').click()
         click(page,'Join with mic off')
         page.get_by_text('Your microphone is off').wait_for()
@@ -97,20 +103,49 @@ with sync_playwright() as pw:
             print('TURN selected automatically for the audio call')
     print('Signalling, denial and explicit mic opt-in passed')
     p.screenshot(path=str(shots/'voice.png'))
-    click(p,'Deafen')
+    if not controls_only:
+        p.locator('.voice-echo summary').click()
+        click(p,'Check for echo')
+        p.get_by_text('Stay quiet for six seconds',exact=False).wait_for()
+        p.locator('.voice-echo button:enabled').filter(has_text='Check for echo').wait_for()
+        print('Local echo check:',p.locator('.voice-echo [role=status]').inner_text())
+        p.locator('.voice-echo summary').click()
+    click(p,'Mute sound')
     p.wait_for_function('document.querySelector("audio").muted')
     click(p,'Hear others')
     click(p,'Mute Dev')
     p.wait_for_function('document.querySelector("audio").muted')
     click(p,'Hear Dev')
     p.wait_for_function('!document.querySelector("audio").muted')
-    click(p,'Mute mic')
+    p.locator('.voice-echo summary').click()
+    click(p,'Use nearby phone')
     no_capture(p)
+    p.get_by_text('Mic and call audio are off here.',exact=False).wait_for()
+    p.wait_for_function('!document.querySelector("audio") && peers.every(p=>p.signalingState==="closed")')
+    q.get_by_text('In voice · 1').wait_for()
+    click(p,'Join with mic off')
+    p.get_by_text('Your microphone is off').wait_for()
+    no_capture(p)
+    if not controls_only:
+        p.get_by_text('Connected · Mic on',exact=True).wait_for()
+    print('Same-room teardown, other seat stays in call and muted rejoin passed')
     for page in [p,q]:
         click(page,'Close voice controls')
     click(p,'Start Quick Ludo')
     click(p,'Roll dice')
     p.locator('.piece.movable').first.click()
+    for width in [320,360,390,412,430,768,1024]:
+        p.set_viewport_size({'width':width,'height':844})
+        assert p.locator('.voice-dock').evaluate('el=>el.getBoundingClientRect().right<=innerWidth && el.scrollWidth<=el.clientWidth')
+        assert p.locator('.social-table').evaluate('el=>el.scrollWidth<=el.clientWidth')
+        assert p.locator('.social-table header').evaluate('el=>Math.abs(el.lastElementChild.getBoundingClientRect().top-el.querySelector(".voice-dock").getBoundingClientRect().top)<8')
+        if width==320: p.screenshot(path=str(shots/'voice-320.png'))
+    p.set_viewport_size({'width':390,'height':844})
+    p.locator('.voice-mic').click()
+    p.locator('.voice-mic.live').wait_for()
+    p.screenshot(path=str(shots/'voice-playing.png'))
+    p.locator('.voice-mic').click()
+    no_capture(p)
     for page in [p,q]:
         page.locator('.voice-trigger').click()
         page.get_by_text('In voice · 2').wait_for()

@@ -38,7 +38,12 @@ globalThis.document = {
       remove() {},
       pause() {},
       play() {
-        const sink = new RTCAudioSink(this.srcObject.getAudioTracks()[0]);
+        // Browser play() is idempotent. Unlocking playback on a mic tap
+        // must not count the same receiving track twice.
+        const track = this.srcObject.getAudioTracks()[0];
+        if (this.playing === track) return Promise.resolve();
+        this.playing = track;
+        const sink = new RTCAudioSink(track);
         sinks.push(sink);
         sink.ondata = ({ samples }) => {
           if (samples.some((n) => Math.abs(n) > 100)) output.set(sink, (output.get(sink) ?? 0) + 1);

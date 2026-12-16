@@ -2,6 +2,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { VoiceSession, type VoiceView } from '../src/utils/voice.js';
 
 afterEach(() => {
+  vi.useRealTimers();
   vi.unstubAllGlobals();
 });
 
@@ -175,6 +176,33 @@ it('reconnects non-connected peers after microphone grant, attaches stream, and 
   pcs[1].oniceconnectionstatechange?.();
   expect(latest.peers[0].state).toBe('Connected');
 
+
+  // A short interruption recovers in place. A sustained loss retries once,
+  // and a player can still stop capture while waiting for the new roster.
+  vi.useFakeTimers();
+  const change = (state: string) => {
+    pcs[1].iceConnectionState = state;
+    pcs[1].oniceconnectionstatechange?.();
+  };
+  change('disconnected');
+  vi.advanceTimersByTime(2000);
+  change('connected');
+  vi.advanceTimersByTime(4000);
+  expect(latest.joining).toBe(false);
+  change('disconnected');
+  vi.advanceTimersByTime(5000);
+  expect(latest.joining).toBe(true);
+  expect(latest.speaking).toBe(true);
+  await call.toggleMic();
+  expect(track.stop).toHaveBeenCalledOnce();
+  expect(latest.speaking).toBe(false);
+  call.useNearbyPhone();
+  expect(latest).toMatchObject({ nearby: true, joined: false, speaking: false });
+  const before = sent.length;
+  vi.advanceTimersByTime(60000);
+  expect(sent).toHaveLength(before);
+  call.join();
+  expect(latest).toMatchObject({ nearby: false, joining: true, speaking: false });
   call.leave();
 });
 
