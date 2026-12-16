@@ -1,6 +1,6 @@
 # Resume Turup
 
-Branch **feat/table-voice-release** from d476fe5 on main. Milestone 6 and the original voice, TURN and welcome changes are on main. Production TURN was enabled on 16 December 2026 with a dedicated key. The owner confirmed a working phone call. This branch adds in-game mic controls, event-driven table voice count, bounded recovery, local echo checks, nearby phone mode and a returning-player notice. See TEST_RESULTS.md. No adjustments to ads or payments.
+Branch **fix/feedback-over-speech** from d68c769 on main. PR #7 shipped table voice. This follow-up shortens the required run of dominant peaks when speech overlaps feedback. Milestone 6 and the original voice, TURN and welcome changes are on main. Production TURN was enabled on 16 December 2026 with a dedicated key. The owner confirmed a working phone call. PR #7 added in-game mic controls, event-driven table voice count, bounded recovery, local echo checks, nearby phone mode and a returning-player notice. See TEST_RESULTS.md. No adjustments to ads or payments.
 
 ## Next action
 
