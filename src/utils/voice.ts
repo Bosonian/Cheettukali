@@ -38,6 +38,8 @@ export class VoiceSession {
   private silent = new Set<string>();
   private blocked = new Set<string>();
   private mic?: MediaStreamTrack;
+  private micStream?: MediaStream;
+  private staleId = '';
   private pending = false;
   private deaf = false;
   private waiting = false;
@@ -53,7 +55,7 @@ export class VoiceSession {
 
   private refresh = () => {
     this.render({
-      joined: !!this.id,
+      joined: !!this.id || !!this.staleId,
       joining: this.waiting,
       speaking: !!this.mic,
       requesting: this.pending,
@@ -86,11 +88,27 @@ export class VoiceSession {
     this.generation++;
     this.pending = this.waiting = this.deaf = false;
     this.id = '';
+    this.staleId = '';
     this.members = [];
     this.stopTrack();
     for (const id of this.peers.keys()) this.closePeer(id);
     this.error = message;
     this.refresh();
+  }
+
+  reconnect() {
+    if ((!this.id && !this.staleId) || this.waiting) return;
+    clearTimeout(this.timeout);
+    this.staleId = this.id || this.staleId;
+    this.id = '';
+    this.members = [];
+    this.error = '';
+    this.waiting = true;
+    for (const id of [...this.peers.keys()]) this.closePeer(id);
+    this.refresh();
+    this.timeout = window.setTimeout(() => this.leave('Voice didn’t connect. You can still play.'), 10000);
+    this.send({ type: 'voice_leave' });
+    if (!this.send({ type: 'voice_join', supportsTurn: true })) this.leave('Reconnect to the table first.');
   }
 
   private stopTrack() {
@@ -99,12 +117,14 @@ export class VoiceSession {
       this.mic.stop();
       this.mic = undefined;
     }
+    this.micStream = undefined;
   }
 
   private async setMic(link: Link) {
     if (!link.sender) return;
     try {
       await link.sender.replaceTrack(this.mic ?? null);
+      if (this.mic && this.micStream) link.sender.setStreams?.(this.micStream);
     } catch {
       if (link.pc.signalingState !== 'closed') this.failed(link);
     }
@@ -112,6 +132,7 @@ export class VoiceSession {
 
   async toggleMic() {
     if (!this.id || this.pending) return;
+    this.playAll();
     this.error = '';
     if (this.mic) {
       this.stopTrack();
@@ -138,9 +159,15 @@ export class VoiceSession {
         throw Error();
       }
       this.mic = mic;
+      this.micStream = stream;
       mic.onended = () => this.leave('Microphone access ended. Join again when ready.');
-      for (const peer of this.peers.values()) void this.setMic(peer);
-      this.send({ type: 'voice_mute', muted: false });
+      const needsReconnect = [...this.peers.values()].some((link) => link.state !== 'Connected');
+      if (needsReconnect) {
+        this.reconnect();
+      } else {
+        for (const peer of this.peers.values()) void this.setMic(peer);
+        this.send({ type: 'voice_mute', muted: false });
+      }
     } catch {
       if (generation === this.generation)
         this.error = 'Microphone unavailable. Check your browser permissions or keep listening.';
@@ -160,7 +187,12 @@ export class VoiceSession {
     link.audio.pause();
     link.audio.srcObject = null;
     link.audio.remove();
-    link.pc.ontrack = link.pc.onconnectionstatechange = null;
+    link.pc.ontrack =
+      link.pc.onconnectionstatechange =
+      link.pc.oniceconnectionstatechange =
+      link.pc.onicegatheringstatechange =
+      link.pc.onicecandidate =
+        null;
     link.pc.close();
   }
 
@@ -194,6 +226,7 @@ export class VoiceSession {
       const link = this.peers.get(m.id);
       if (link) link.audio.muted = this.deaf || this.silent.has(m.playerId);
     }
+    if (!this.deaf && (!playerId || !this.silent.has(playerId))) this.playAll();
     this.refresh();
   }
 
@@ -219,10 +252,13 @@ export class VoiceSession {
     }
     const mine = event.members.find((m) => m.playerId === this.player);
     if (!mine) return this.leave('Voice session ended.', false);
+    if (this.waiting && this.staleId && mine.id === this.staleId) return;
     clearTimeout(this.timeout);
     this.waiting = false;
+    this.staleId = '';
     this.id = mine.id;
     this.members = event.members;
+    if (this.mic && mine.muted) this.send({ type: 'voice_mute', muted: false });
     for (const id of this.peers.keys()) if (!this.members.some((m) => m.id === id)) this.closePeer(id);
     for (const m of this.members) {
       if (m.id === this.id || this.peers.has(m.id) || this.blocked.has(m.playerId)) continue;
@@ -248,7 +284,15 @@ export class VoiceSession {
     }
     const audio = document.createElement('audio');
     audio.autoplay = true;
-    audio.hidden = true;
+    audio.setAttribute?.('playsinline', '');
+    if ('playsInline' in audio) (audio as HTMLAudioElement & { playsInline: boolean }).playsInline = true;
+    if (audio.style) {
+      audio.style.position = 'fixed';
+      audio.style.width = '0';
+      audio.style.height = '0';
+      audio.style.opacity = '0';
+      audio.style.pointerEvents = 'none';
+    }
     audio.muted = this.deaf || this.silent.has(member.playerId);
     document.body.append(audio);
     const link: Link = {
@@ -259,20 +303,27 @@ export class VoiceSession {
       gatherMs: turn ? 6000 : 3500,
     };
     this.peers.set(member.id, link);
-    pc.ontrack = ({ track }) => {
+    pc.ontrack = ({ track, streams }) => {
       if (track.kind !== 'audio') return;
-      audio.srcObject = new MediaStream([track]);
+      audio.srcObject = streams?.[0] ?? new MediaStream([track]);
       void this.play(link);
     };
-    pc.onconnectionstatechange = () => {
-      if (pc.connectionState === 'failed') return this.failed(link);
-      if (pc.connectionState === 'connected') {
+    const syncState = () => {
+      if (pc.connectionState === 'failed' || pc.iceConnectionState === 'failed') return this.failed(link);
+      if (
+        pc.connectionState === 'connected' ||
+        pc.iceConnectionState === 'connected' ||
+        pc.iceConnectionState === 'completed'
+      ) {
         clearTimeout(link.timer);
         link.state = 'Connected';
+      } else if (pc.connectionState === 'disconnected' || pc.iceConnectionState === 'disconnected') {
+        link.state = 'Interrupted';
       }
-      if (pc.connectionState === 'disconnected') link.state = 'Interrupted';
       this.refresh();
     };
+    pc.onconnectionstatechange = syncState;
+    pc.oniceconnectionstatechange = syncState;
     if (this.id < member.id) void this.apply(link, member.id);
   }
 
@@ -282,22 +333,36 @@ export class VoiceSession {
     try {
       if (remote) await pc.setRemoteDescription(remote);
       if (remote?.type === 'answer') return;
-      const transceiver = remote ? pc.getTransceivers()[0] : pc.addTransceiver('audio');
-      transceiver.direction = 'sendrecv';
+      let transceiver: RTCRtpTransceiver;
+      if (remote) {
+        transceiver =
+          pc.getTransceivers?.().find((t) => t.receiver?.track?.kind === 'audio') ??
+          pc.getTransceivers?.()[0] ??
+          pc.addTransceiver('audio', { direction: 'sendrecv' });
+        transceiver.direction = 'sendrecv';
+      } else if (this.mic && this.micStream) {
+        transceiver = pc.addTransceiver(this.mic, { direction: 'sendrecv', streams: [this.micStream] });
+      } else {
+        transceiver = pc.addTransceiver('audio', { direction: 'sendrecv' });
+      }
       link.sender = transceiver.sender;
-      await this.setMic(link);
+      if (remote || !this.mic) await this.setMic(link);
       await pc.setLocalDescription(remote ? await pc.createAnswer() : await pc.createOffer());
       if (pc.iceGatheringState !== 'complete') {
         await new Promise<void>((resolve) => {
           const finish = () => {
             clearTimeout(timer);
             pc.onicegatheringstatechange = null;
+            pc.onicecandidate = null;
             resolve();
           };
           // TLS relay candidates can take longer on restricted networks.
           const timer = window.setTimeout(finish, link.gatherMs);
           pc.onicegatheringstatechange = () => {
             if (pc.iceGatheringState === 'complete') finish();
+          };
+          pc.onicecandidate = (e) => {
+            if (!e.candidate) finish();
           };
         });
       }

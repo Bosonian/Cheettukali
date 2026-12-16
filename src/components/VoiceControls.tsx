@@ -62,7 +62,16 @@ export function VoiceButton() {
   const [open, setOpen] = useState(false);
   if (!controls) return null;
   const { view } = controls;
-  const label = view.speaking ? 'Mic on' : view.joined ? 'Mic off' : 'Voice';
+  const failed = view.joined && view.peers.some((p) => !p.blocked && p.state === 'Couldn’t connect');
+  const label = view.needsPlay
+    ? 'Tap for audio'
+    : failed
+      ? 'Voice · retry'
+      : view.speaking
+        ? 'Mic on'
+        : view.joined
+          ? 'Mic off'
+          : 'Voice';
   return (
     <>
       <button
@@ -70,7 +79,10 @@ export function VoiceButton() {
         type="button"
         aria-label={'Voice chat · ' + label}
         aria-haspopup="dialog"
-        onClick={() => setOpen(true)}
+        onClick={() => {
+          if (view.needsPlay) controls.session.playAll();
+          setOpen(true);
+        }}
       >
         <Mic on={!view.joined || view.speaking} />
         <span>{label}</span>
@@ -203,11 +215,21 @@ function VoicePanel({ session, view, room, host, close }: Controls & { close: ()
               </div>
             );
           })}
-          {view.peers.some((p) => p.state === 'Couldn’t connect' || p.state === 'Interrupted') && (
-            <p>
-              Some connections are unavailable. Leave voice and rejoin to try again, or keep playing without
-              voice.
-            </p>
+          {view.peers.some((p) => !p.blocked && (p.state === 'Couldn’t connect' || p.state === 'Interrupted')) && (
+            <div>
+              <p>
+                Some connections are unavailable. Reconnect to try again, or keep playing without voice.
+              </p>
+              <button
+                className="btn btn-secondary"
+                onClick={() => {
+                  session.playAll();
+                  session.reconnect();
+                }}
+              >
+                Reconnect
+              </button>
+            </div>
           )}
           <p className="voice-note">Closing this panel keeps the call open. Leave voice to disconnect.</p>
           <button className="btn btn-danger" onClick={() => session.leave()}>
