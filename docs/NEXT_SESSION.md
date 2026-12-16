@@ -1,10 +1,10 @@
 # Resume Turup
 
-Branch **feat/turn-fallback**, based on main at a106574 after PR #4. PR #5 remains separate. Do not merge or deploy without owner approval. See CHANGELOG.md for the milestone map.
+Branch **feat/welcome-back**, rebased onto **main** after PR #4 and PR #6. See CHANGELOG.md for the milestone map.
 
-TURN remains off by default and is enabled on one isolated, access-gated Cloudflare preview only. New test access ends 22 December 2026 at 06:41 UTC. The access instructions are in the owner's private workspace, outside Git. Keep the passcode, keys, room codes and WebRTC diagnostics out of chat and commits. The temporary preview wrapper uses ctx.exports.GameHub with its own SQLite namespace. Do not use the CLI's automatically migrated binding to the live Worker. The repository retains its isolated Wrangler preview binding.
+TURN remains off by default unless `TURN_ENABLED=true` with `TURN_KEY_ID` and `TURN_KEY_API_TOKEN` configured in Worker runtime settings. See worker/turn.ts, worker/voice.ts, src/utils/voice.ts, tests/turn.test.ts, scripts/check_turn.sh and DEPLOYMENT.md.
 
-The Worker uses manual redirect handling for compatibility and rejects non-success responses. See worker/turn.ts, worker/voice.ts, src/utils/voice.ts, tests/turn.test.ts, scripts/check_turn.sh and DEPLOYMENT.md. The optional Worker settings are TURN_ENABLED, TURN_KEY_ID and TURN_KEY_API_TOKEN. Review relay usage and retire the test key and preview with owner approval after the trial. No production changes.
+The release note in src/components/WhatsNew.tsx thanks returning players in English and Malayalam. HomeScreen.tsx greets the saved nickname on a regular lobby visit once per tab session. The turup_greeted flag contains no name. Both use the whatsNew switch. After a Worker build and local start, run python scripts/check_updates.py or use What’s new in the lobby footer. Check saved names on shared devices during mobile review.
 
 ## Last milestone
 

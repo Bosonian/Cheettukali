@@ -73,59 +73,95 @@ export function WhatsNew({ canShow, ml }: { canShow: boolean; ml: boolean }) {
               ✕
             </button>
           </header>
-          <h2 id="release-title">{ml ? title : 'What’s new at Turup'}</h2>
-          {features.voiceChat && (
-            <section>
-              <b aria-hidden="true">
-                <svg
-                  width="26"
-                  height="26"
-                  viewBox="0 0 26 26"
-                  stroke="currentColor"
-                  strokeLinecap="round"
-                  strokeWidth="2.5"
-                >
-                  <path d="M3 11v4m5-9v14m5-18v22m5-16v10m5-7v4" />
-                </svg>
-              </b>
-              <div>
-                <h3>{ml ? 'കളിക്കാം, സംസാരിക്കാം' : 'Talk while you play'}</h3>
-                <p>
-                  {ml
-                    ? 'സ്വകാര്യ മുറിയിൽ Voice അമർത്തുക. നിങ്ങൾ ഓൺ ചെയ്താൽ മാത്രം മൈക്ക് പ്രവർത്തിക്കും.'
-                    : 'Tap Voice at a private table. Your mic stays off until you turn it on.'}
-                </p>
-              </div>
-            </section>
-          )}
-          {features.bluff && features.ludo && (
-            <section>
-              <b aria-hidden="true">⚄</b>
-              <div>
-                <h3>{ml ? 'ബ്ലഫും ലുഡോയും' : 'Bluff & Ludo'}</h3>
-                <p>
-                  {ml
-                    ? 'കൂട്ടുകാരുടെ ബ്ലഫ് പിടിക്കൂ. സമയം കുറവാണെങ്കിൽ ക്വിക്ക് ലുഡോ കളിക്കൂ.'
-                    : 'Call a friend’s bluff or race home in Ludo. Short on time? Try Quick Ludo.'}
-                </p>
-              </div>
-            </section>
-          )}
-          {features.tutorials && features.daily && (
-            <section>
-              <b aria-hidden="true">28</b>
-              <div>
-                <h3>{ml ? 'ദിവസവും അഞ്ച് ചോദ്യങ്ങൾ' : 'Daily 28 challenges'}</h3>
-                <p>
-                  {ml
-                    ? 'മലയാളത്തിലോ ഇംഗ്ലീഷിലോ 28 പഠിക്കാം. ദിവസവും അഞ്ച് ചോദ്യങ്ങൾക്ക് ഉത്തരം കണ്ടെത്താം.'
-                    : 'Learn 28 in English or Malayalam, then try five questions in the daily challenge.'}
-                </p>
-              </div>
-            </section>
-          )}
+          <div className="release-body" tabIndex={0} role="region" aria-labelledby="release-title">
+            <h2 id="release-title">{ml ? 'വീണ്ടും സ്വാഗതം!' : 'Welcome back to Turup!'}</h2>
+            <div className="release-thanks">
+              <p>
+                {ml
+                  ? 'നാട്ടിൽ കൂട്ടുകാരോടും വീട്ടുകാരോടും ഒപ്പം ചീട്ടുകളിച്ച സായാഹ്നങ്ങൾ ഓർത്തപ്പോൾ, വിദേശത്ത് താമസിക്കുന്ന ഒരു ഇന്ത്യക്കാരൻ തുടങ്ങിയ ചെറിയൊരു സംരംഭമാണ് Turup.'
+                  : 'Turup started as a small side project by an Indian living away from home, missing those evenings spent playing cards with friends and family.'}
+              </p>
+              <p>
+                {ml
+                  ? 'ഓരോ കളിക്കും, ഒപ്പം കൂട്ടിയ കൂട്ടുകാർക്കും, പങ്കുവെച്ച നിർദേശങ്ങൾക്കും ഹൃദയം നിറഞ്ഞ നന്ദി!'
+                  : 'Thank you for every game you play, every friend you bring along and every idea you share.'}{' '}
+                <span aria-hidden="true">♥</span>
+              </p>
+            </div>
+            <h3 className="release-label">{title}</h3>
+            {features.voiceChat && (
+              <section>
+                <b aria-hidden="true">
+                  <svg
+                    width="26"
+                    height="26"
+                    viewBox="0 0 26 26"
+                    stroke="currentColor"
+                    strokeLinecap="round"
+                    strokeWidth="2.5"
+                  >
+                    <path d="M3 11v4m5-9v14m5-18v22m5-16v10m5-7v4" />
+                  </svg>
+                </b>
+                <div>
+                  <h4>{ml ? 'കളിക്കാം, സംസാരിക്കാം' : 'Talk while you play'}</h4>
+                  <p>
+                    {ml
+                      ? 'സ്വകാര്യ മുറിയിൽ Voice അമർത്തുക. നിങ്ങൾ ഓൺ ചെയ്താൽ മാത്രം മൈക്ക് പ്രവർത്തിക്കും.'
+                      : 'Tap Voice at a private table. Join with your mic off.'}
+                  </p>
+                </div>
+              </section>
+            )}
+            {features.bluff && features.ludo && (
+              <section>
+                <b aria-hidden="true">⚄</b>
+                <div>
+                  <h4>{ml ? 'ബ്ലഫും ലുഡോയും' : 'Bluff & Ludo'}</h4>
+                  <p>
+                    {ml ? 'കൂട്ടുകാരുടെ ബ്ലഫ് പിടിക്കൂ.' : 'Call a bluff or race home in Ludo.'}
+                    {features.quickLudo &&
+                      (ml ? ' സമയം കുറവാണെങ്കിൽ ക്വിക്ക് ലുഡോ കളിക്കൂ.' : ' Short on time? Try Quick Ludo.')}
+                  </p>
+                </div>
+              </section>
+            )}
+            {features.tutorials && features.daily && (
+              <section>
+                <b aria-hidden="true">28</b>
+                <div>
+                  <h4>{ml ? 'ദിവസവും അഞ്ച് ചോദ്യങ്ങൾ' : 'Daily 28 challenges'}</h4>
+                  <p>
+                    {ml
+                      ? 'മലയാളത്തിലോ ഇംഗ്ലീഷിലോ 28 പഠിക്കാം. ദിവസവും അഞ്ച് ചോദ്യങ്ങൾക്ക് ഉത്തരം കണ്ടെത്താം.'
+                      : 'Learn in English or Malayalam and try five questions a day.'}
+                  </p>
+                </div>
+              </section>
+            )}
+            {features.reactions && (
+              <section>
+                <b aria-hidden="true">☺</b>
+                <div>
+                  <h4>{ml ? 'മലയാളം പ്രതികരണങ്ങൾ' : 'Malayalam reactions'}</h4>
+                  <p>
+                    {ml ? (
+                      'കൂട്ടുകാരന്റെ കളി കണ്ട് ഞെട്ടിയോ? ☺ അമർത്തി പറയൂ, “എടാ മോനേ!”'
+                    ) : (
+                      <>
+                        Tap ☺ to send a quick <span lang="ml">“എടാ മോനേ!”</span> across the table.
+                      </>
+                    )}
+                  </p>
+                </div>
+              </section>
+            )}
+            <p className="release-signoff">
+              {ml ? 'പഴയ കൂട്ടുകാർ. പരിചിതമായ കളികൾ. അകലമില്ല.' : 'Old friends. Familiar games. No distance.'}
+            </p>
+          </div>
           <button type="button" className="btn btn-primary" onClick={() => setOpen(false)}>
-            {ml ? 'കളിക്കാം' : 'Back to the lobby'}
+            {ml ? 'കളിക്കാം' : 'Let’s play!'}
           </button>
         </dialog>
       )}

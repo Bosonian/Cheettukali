@@ -3,7 +3,7 @@ import { Support } from './Support.js';
 import { features } from '../../shared/features.js';
 import { GameSettingsPanel } from './GameSettingsPanel.js';
 import type { TableChange } from '../../shared/tableSettings.js';
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { GAME_CATALOG } from '../../shared/games/catalog.js';
 import { NetworkInfoResponse } from '../../shared/protocol.js';
 import { REGION_PROFILES, RegionLocale, RegionProfile } from '../../shared/regions.js';
@@ -124,6 +124,32 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   onRefreshRooms,
   onSavedTables,
 }) => {
+  const plainVisit = !initialRoomCode && !initialGameId && !rejoinRoomCode && !window.__TURUP_TABLE_INVITE__;
+  const ml = regionProfile.locale === 'ml';
+  // Snapshot the saved nickname before any edits. Remember only a boolean in this tab.
+  const [greetingName] = useState(() => {
+    try {
+      if (
+        !features.whatsNew ||
+        !plainVisit ||
+        sessionStorage.getItem('turup_greeted') ||
+        sessionStorage.getItem('cardtable_last_room')
+      )
+        return '';
+      return playerName.trim();
+    } catch {
+      return '';
+    }
+  });
+  useEffect(() => {
+    if (greetingName) {
+      try {
+        sessionStorage.setItem('turup_greeted', '1');
+      } catch {
+        /* Optional greeting only. */
+      }
+    }
+  }, [greetingName]);
   const [recent] = useState(() => GAME_CATALOG.find((g) => g.id === preference('recent'))?.id);
   const [stars, setStars] = useState(() =>
     preference('stars')
@@ -274,7 +300,15 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         <h2>
           India’s Game Night. <em>Anywhere.</em>
         </h2>
-        <p>Old friends. Familiar games. No distance.</p>
+        {plainVisit && greetingName && greetingName === playerName.trim() ? (
+          <p className="lobby-greeting" lang={ml ? 'ml' : 'en'}>
+            {ml ? 'വീണ്ടും സ്വാഗതം, ' : 'Welcome back, '}
+            <bdi>{greetingName}</bdi>! <span aria-hidden="true">👋</span>{' '}
+            {ml ? 'ഒരു കളി കൂടി ആയാലോ?' : 'Ready for another game?'}
+          </p>
+        ) : (
+          <p>Old friends. Familiar games. No distance.</p>
+        )}
       </div>
       {/* Contextual Invite or Mid-Game Rejoin Card (only shown when relevant) */}
       {initialRoomCode && (
@@ -642,14 +676,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           >
             Share on WhatsApp
           </button>
-          {features.whatsNew && (
-            <WhatsNew
-              canShow={
-                !initialRoomCode && !initialGameId && !rejoinRoomCode && !window.__TURUP_TABLE_INVITE__
-              }
-              ml={regionProfile.locale === 'ml'}
-            />
-          )}
+          {features.whatsNew && <WhatsNew canShow={plainVisit} ml={ml} />}
           <button type="button" className="clean-footer-pill" onClick={onOpenCookieSettings}>
             🍪 Privacy &amp; Cookies
           </button>
