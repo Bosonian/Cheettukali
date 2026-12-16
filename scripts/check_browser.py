@@ -2,7 +2,7 @@
 import os, re, collections
 from playwright.sync_api import sync_playwright
 base = "http://127.0.0.1:3000"
-games = ['twenty-eight','twenty-nine','callbreak','rummy','donkey','fifty-six','bluff','ludo','quick-ludo']
+games = ['twenty-eight','twenty-nine','callbreak','rummy','donkey','fifty-six','bluff','ludo','quick-ludo','snakes','four-in-a-row']
 def run(browser, name):
     failures=[]
     def page():
@@ -83,6 +83,11 @@ def run(browser, name):
         p.locator('[data-game=rummy]').click()
         p.locator('.clean-cta-btn:not(.clean-cta-host)').click()
         p.locator('.table-screen').wait_for()
+        for game, board in [('snakes','.snake-map'), ('four-in-a-row','.four-grid')]:
+            p.reload()
+            p.locator(f'[data-game={game}]').click()
+            p.locator('.clean-cta-btn:not(.clean-cta-host)').click()
+            p.locator(board).wait_for()
         print('offline passed')
     assert not failures,failures
     browser.close()

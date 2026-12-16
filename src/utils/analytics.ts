@@ -48,6 +48,8 @@ const choices = {
     'bluff',
     'ludo',
     'quick-ludo',
+    'snakes',
+    'four-in-a-row',
   ],
   game_mode: ['solo', 'pass_and_play', 'multiplayer'],
   selected_language: ['en', 'ml', 'hi', 'bn', 'ta', 'te', 'kn'],

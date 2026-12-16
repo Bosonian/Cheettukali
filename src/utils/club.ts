@@ -52,13 +52,13 @@ export function recordFinish(table: SavedTableLobby, v: AnyPlayerView, at: numbe
       return s.seat === v.winnerSeat;
     })
     .map((s) => s.seat);
-  if (winners.length) saveHistory(table.id, [...rows, { at, labels, teams, winners }]);
+  if (winners.length || v.gameId === 'four-in-a-row') saveHistory(table.id, [...rows, { at, labels, teams, winners }]);
 }
 
 export function standings(rows: RecordRow[]) {
   const board = new Map<
     string,
-    { name: string; games: number; wins: number; streak: number; against: Map<string, number[]> }
+    { name: string; games: number; wins: number; draws: number; streak: number; against: Map<string, number[]> }
   >();
   for (const row of rows) {
     const names = row.labels.map((name, i) =>
@@ -69,11 +69,13 @@ export function standings(rows: RecordRow[]) {
         name,
         games: 0,
         wins: 0,
+        draws: 0,
         streak: 0,
         against: new Map<string, number[]>(),
       };
       const win = row.winners.includes(i);
       item.games++;
+      if (!row.winners.length) item.draws++;
       item.wins += Number(win);
       item.streak = win ? item.streak + 1 : 0;
       names.forEach((other, j) => {

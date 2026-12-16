@@ -218,7 +218,7 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
               )}
             </h1>
             <p className="brand-subtitle">
-              {['ludo', 'quick-ludo', 'bluff'].includes(room.gameId)
+              {meta?.board || room.gameId === 'bluff'
                 ? meta?.tagline
                 : isRummy
                   ? 'Free 13-Card Indian Rummy (2–6 Players) • Invite friends or add AI bots'
@@ -272,10 +272,10 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
                   }}
                   title="Randomly mix teammates around the mat"
                 >
-                  🔀 {isDonkey ? 'Shuffle Seats' : 'Shuffle Teams'}
+                  🔀 {isFfa ? 'Shuffle Seats' : 'Shuffle Teams'}
                 </button>
               )}
-              <span className="badge live">Counter-Clockwise</span>
+              {!meta?.board && <span className="badge live">Counter-Clockwise</span>}
             </div>
           </h2>
 
@@ -357,7 +357,7 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
                   </button>
                 ))}
               </div>
-            ) : room.gameId === 'callbreak' ? (
+            ) : room.gameId === 'four-in-a-row' ? null : room.gameId === 'callbreak' ? (
               <span className="muted" style={{ fontSize: '0.84rem' }}>
                 5-Round Spades Match • 4 Players
               </span>
@@ -382,13 +382,13 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
               <button type="button" className="btn btn-primary" onClick={onStartGame}>
                 {emptyCount > 0
                   ? `Start ${shortLabel} (+${emptyCount} AI Bot${emptyCount > 1 ? 's' : ''})`
-                  : `${room.gameId.endsWith('ludo') ? 'Start' : 'Deal Cards & Start'} ${shortLabel}`}
+                  : `${meta?.board ? 'Start' : 'Deal Cards & Start'} ${shortLabel}`}
               </button>
             ) : (
               <span className="status-pill">
                 {savedTable && !savedTable.hostPresent
                   ? 'Waiting for the host to join…'
-                  : 'Waiting for host to deal cards...'}
+                  : 'Waiting for host to start…'}
               </span>
             )}
           </div>

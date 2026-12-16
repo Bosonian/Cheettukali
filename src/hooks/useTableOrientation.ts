@@ -1,3 +1,4 @@
+import { getMeta } from '../../shared/games/catalog.js';
 import { useEffect, useRef, useState } from 'react';
 
 type LockableOrientation = ScreenOrientation & {
@@ -24,7 +25,7 @@ export function useTableOrientation(
   );
 
   useEffect(() => {
-    if (gameId === 'bluff' || gameId?.endsWith('ludo')) {
+    if (gameId === 'bluff' || (gameId && getMeta(gameId)?.board)) {
       setNeedsLandscape(false);
       return;
     }

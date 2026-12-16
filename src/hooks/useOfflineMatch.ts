@@ -10,6 +10,8 @@ import {
 } from '../../shared/games/index.js';
 type Definition = NonNullable<ReturnType<typeof getGameDefinition>>;
 const loaders: Record<string, () => Promise<Definition>> = {
+  snakes: async () => (await import('../../shared/games/snakes.js')).snakesGame,
+  'four-in-a-row': async () => (await import('../../shared/games/fourInRow.js')).fourGame,
   bluff: async () => (await import('../../shared/games/bluff.js')).bluffGame,
   ludo: async () => (await import('../../shared/games/ludo.js')).ludoGame,
   'quick-ludo': async () => (await import('../../shared/games/ludo.js')).quickGame,
@@ -20,6 +22,9 @@ const loaders: Record<string, () => Promise<Definition>> = {
   'twenty-eight': async () => (await import('../../shared/games/twentyEight.js')).twentyEightGame,
   'twenty-nine': async () => (await import('../../shared/games/twentyNine.js')).twentyNineGame,
 };
+
+// All information is public on these boards. Pass the phone without a card privacy curtain.
+const sharedBoard = (id: string) => ['snakes', 'four-in-a-row'].includes(id);
 
 export type OfflineModeType = 'solo' | 'pass_and_play';
 
@@ -98,7 +103,7 @@ export function useOfflineMatch(onToast: (msg: string, isError?: boolean) => voi
       const firstActive = game.getActiveSeat(initial) ?? 0;
       if (selectedMode === 'pass_and_play') {
         setViewerSeat(firstActive);
-        setPrivacyShieldForSeat(firstActive);
+        setPrivacyShieldForSeat(sharedBoard(selectedGameId) ? null : firstActive);
       } else {
         setViewerSeat(0);
         setPrivacyShieldForSeat(null);
@@ -142,7 +147,7 @@ export function useOfflineMatch(onToast: (msg: string, isError?: boolean) => voi
         const nextSeat = game.getActiveSeat(res.state);
         if (nextSeat !== null && nextSeat !== viewerSeat) {
           setViewerSeat(nextSeat);
-          setPrivacyShieldForSeat(nextSeat);
+          setPrivacyShieldForSeat(sharedBoard(gameId) ? null : nextSeat);
         }
       }
     },
@@ -163,7 +168,7 @@ export function useOfflineMatch(onToast: (msg: string, isError?: boolean) => voi
             const nextSeat = game.getActiveSeat(next);
             if (nextSeat !== null && nextSeat !== viewerSeat) {
               setViewerSeat(nextSeat);
-              setPrivacyShieldForSeat(nextSeat);
+              setPrivacyShieldForSeat(sharedBoard(gameId) ? null : nextSeat);
             }
           }
         },

@@ -80,6 +80,8 @@ const PREVIEW_CARDS: Record<string, [MiniFanCard, MiniFanCard, MiniFanCard]> = {
 };
 
 const subtitles: Record<string, string> = {
+  snakes: 'Race to 100',
+  'four-in-a-row': 'Line up four',
   bluff: 'Catch a false claim',
   ludo: 'Race to the centre',
   'quick-ludo': 'Bring two home',
@@ -190,11 +192,11 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         (category === 'stars'
           ? stars.includes(g.id)
           : category === 'board'
-            ? g.id.endsWith('ludo')
+            ? g.board
             : category === 'cards'
-              ? !g.id.endsWith('ludo')
+              ? !g.board
               : category === 'quick'
-                ? g.id === 'quick-ludo'
+                ? g.id === 'quick-ludo' || g.id === 'four-in-a-row'
                 : g.minPlayers === 2),
     );
   const selectedMeta = orderedGames.find((g) => g.id === selectedGameId) ?? orderedGames[0];
@@ -209,6 +211,9 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
     setOptions({});
     setSelectedGameId(gameId);
     setShowPassSetup(false);
+    const launcher = launcherRef.current;
+    if (launcher && launcher.getBoundingClientRect().top + 80 > window.innerHeight)
+      launcher.scrollIntoView({ block: 'center' });
     trackEvent('game_selected', { game_type: gameId });
   };
 
@@ -401,13 +406,16 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
               </button>
             ))}
         </div>
-        <div className="clean-game-grid">
+        <div className="clean-game-grid" data-category={filter}>
           {visible(filter).map((game) => {
             const loc = regionProfile.gameLabels[game.id];
             const isSelected = selectedGameId === game.id;
-            const playersBadge = game.exactPlayers
-              ? `${game.exactPlayers}P ${game.teamBased ? (game.exactPlayers === 6 ? '3v3' : '2v2') : 'FFA'}`
-              : `${game.minPlayers}–${game.maxPlayers}P`;
+            const playersBadge =
+              game.id === 'four-in-a-row'
+                ? '2P'
+                : game.exactPlayers
+                  ? `${game.exactPlayers}P ${game.teamBased ? (game.exactPlayers === 6 ? '3v3' : '2v2') : 'FFA'}`
+                  : `${game.minPlayers}–${game.maxPlayers}P`;
 
             return (
               <button
@@ -421,11 +429,36 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                 <span className="clean-tile-name">{loc?.shortName ?? game.shortName}</span>
                 <span className="clean-tile-sub">
                   {playersBadge} ·{' '}
-                  {game.id === 'donkey' ? 'Easy' : game.id === 'fifty-six' ? 'Advanced' : 'Medium'}
+                  {game.id === 'donkey' || game.id === 'snakes'
+                    ? 'Easy'
+                    : game.id === 'fifty-six'
+                      ? 'Advanced'
+                      : 'Medium'}
                 </span>
                 <span className="clean-tile-sub">{subtitles[game.id]}</span>
                 <span aria-hidden="true" className="tile-art">
-                  {game.id.endsWith('ludo') ? '⚄' : game.id === 'bluff' ? '? ♠' : ''}
+                  {game.id.endsWith('ludo') ? (
+                    '⚄'
+                  ) : game.id === 'bluff' ? (
+                    '? ♠'
+                  ) : game.id === 'snakes' ? (
+                    '🐍'
+                  ) : game.id === 'four-in-a-row' ? (
+                    <svg width="32" height="23" viewBox="0 0 32 23">
+                      <rect width="32" height="23" rx="4" fill="#115858" stroke="#f4cc7d" />
+                      {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map((i) => (
+                        <circle
+                          key={i}
+                          cx={5.5 + 7 * (i % 4)}
+                          cy={4.5 + 7 * Math.floor(i / 4)}
+                          r="2.7"
+                          fill={i >= 8 ? '#ffbe50' : [1, 4, 5, 7].includes(i) ? '#f26764' : '#062c2d'}
+                        />
+                      ))}
+                    </svg>
+                  ) : (
+                    ''
+                  )}
                   {PREVIEW_CARDS[game.id]?.map(({ rank, suit, red }, i) => (
                     <i key={i} style={{ color: red ? '#a82e39' : '#103528' }}>
                       {rank}
@@ -485,6 +518,12 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           />
         </div>
 
+        {selectedMeta.id === 'four-in-a-row' && (
+          <details className="local-options">
+            <summary>Solo difficulty · {options.difficulty ?? 'normal'}</summary>
+            <GameSettingsPanel id={selectedMeta.id} options={options} change={setOptions} />
+          </details>
+        )}
         {!selectedMeta.exactPlayers && (
           <details className="local-options">
             <summary>Local settings · {passSeatCount} players</summary>
@@ -526,7 +565,9 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             <span>Play with friends</span>
             <span className="clean-cta-sub">
               {features.voiceChat && location.hostname === 'turup.app'
-                ? (ml ? 'സ്വകാര്യ മേശ · വോയ്‌സ്' : 'Private table · Voice')
+                ? ml
+                  ? 'സ്വകാര്യ മേശ · വോയ്‌സ്'
+                  : 'Private table · Voice'
                 : 'Create a table'}
             </span>
           </button>

@@ -1,5 +1,8 @@
 import { VoiceButton } from './VoiceControls.js';
-import { useEffect, useState } from 'react';
+import type { SnakesView } from '../../shared/games/snakes.js';
+import type { FourView } from '../../shared/games/fourInRow.js';
+import { getMeta } from '../../shared/games/catalog.js';
+import { lazy, useEffect, useState } from 'react';
 import { STANDARD_RANKS, type Rank } from '../../shared/cards.js';
 import type { AnyGameAction } from '../../shared/games/index.js';
 import type { BluffView } from '../../shared/games/bluff.js';
@@ -10,11 +13,14 @@ import { ReactionTray } from './ReactionTray.js';
 import { ResultShare } from './ResultShare.js';
 import '../styles/social.css';
 
+const FamilyBoards = lazy(() => import('./FamilyBoards.js'));
+
 interface Actions {
   onAction: (a: AnyGameAction) => void;
 }
 interface Props extends Actions {
-  view: BluffView | LudoView;
+  view: BluffView | LudoView | SnakesView | FourView;
+  sharedPhone?: boolean;
   locale: RegionLocale;
   rules: () => void;
   onSendEmote?: (id: string) => void;
@@ -27,6 +33,7 @@ const colors = ['#b93846', '#11755f', '#ae5b08', '#365bb2'];
 const symbols = ['◆', '●', '▲', '■'];
 export function SocialTable({
   view: v,
+  sharedPhone = false,
   onAction,
   onLeave,
   onSendEmote,
@@ -36,12 +43,13 @@ export function SocialTable({
   isHost,
   onReturnToLobby,
 }: Props) {
-  const title = v.gameId === 'bluff' ? 'Bluff' : v.gameId === 'ludo' ? 'Ludo' : 'Quick Ludo';
+  const title = getMeta(v.gameId)?.shortName;
+  const family = v.gameId === 'snakes' || v.gameId === 'four-in-a-row';
   return (
-    <section className="social-table">
+    <section className={family ? 'social-table family-table' : 'social-table'}>
       <header>
         <strong>{title}</strong>
-          <VoiceButton />
+        <VoiceButton />
         {onSendEmote && <ReactionTray send={onSendEmote} lang={locale} />}
         <button onClick={rules}>Rules</button>
         {isHost && <button onClick={onReturnToLobby}>Lobby</button>}
@@ -55,22 +63,36 @@ export function SocialTable({
       </header>
       <div className="social-seats">
         {v.seats.map((s, i) => {
-          const hero = side(i, v.seats.length);
+          const hero = family ? i : side(i, v.seats.length);
           return (
             <span key={i} className={v.phase !== 'match_over' && v.currentSeat === i ? 'turn' : ''}>
-              {'positions' in v && <b style={{ color: colors[hero] }}>{symbols[hero]}</b>} {s.name}
-              {!s.connected && !s.isBot ? ' (away)' : ''} ·{' '}
-              {'cardCount' in s
-                ? s.cardCount + ' cards'
-                : 'positions' in v
-                  ? v.positions[i].filter((p) => p === HOME).length + ' home'
-                  : ''}
+              {(family || 'positions' in v) && <b style={{ color: colors[hero] }}>{symbols[hero]}</b>}{' '}
+              {s.name}
+              {!s.connected && !s.isBot ? ' (away)' : ''}
+              {family && !sharedPhone && i === v.viewerSeat && ' (you)'}
+              {v.gameId !== 'four-in-a-row' && ' · '}
+              {v.gameId === 'snakes'
+                ? v.squares[i] || 'Start'
+                : 'cardCount' in s
+                  ? s.cardCount + ' cards'
+                  : 'positions' in v
+                    ? v.positions[i].filter((p) => p === HOME).length + ' home'
+                    : ''}
               {emotesBySeat?.[i] && <em>{emotesBySeat[i].emote}</em>}
             </span>
           );
         })}
       </div>
-      {v.phase === 'match_over' ? (
+      {family ? (
+        <FamilyBoards
+          view={v}
+          onAction={onAction}
+          onLeave={onLeave}
+          sharedPhone={sharedPhone}
+          colors={colors}
+          symbols={symbols}
+        />
+      ) : v.phase === 'match_over' ? (
         <section className="social-end panel stack">
           <h2>{v.seats[v.winnerSeat!].name} wins!</h2>
           <p>

@@ -14,7 +14,8 @@ export function GameSettingsPanel({
   locked?: boolean;
   online?: boolean;
 }) {
-  if (!id.endsWith('ludo') && id !== 'bluff') return null;
+  if (id === 'snakes') return <p>Any roll starts · six moves again · land exactly on 100</p>;
+  if (!id.endsWith('ludo') && id !== 'bluff' && id !== 'four-in-a-row') return null;
   const rules = options.rules ?? standardRules(id === 'quick-ludo');
   return (
     <fieldset className="house" disabled={locked}>
@@ -30,7 +31,9 @@ export function GameSettingsPanel({
           <option value="hard">Hard</option>
         </select>
       </label>
-      {id === 'bluff' ? (
+      {id === 'four-in-a-row' ? (
+        <p>Line up four · first player alternates on rematches</p>
+      ) : id === 'bluff' ? (
         <p>
           Fixed rank · 1–4 cards · pass until the next pile · 5.5 seconds to challenge online. On one phone
           your neighbour decides.
