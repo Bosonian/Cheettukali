@@ -8,6 +8,10 @@ type Link = {
   gatherMs: number;
   sender?: RTCRtpSender;
   needsPlay?: boolean;
+  sigSent?: 'offer' | 'answer';
+  sigRecv?: RTCSdpType;
+  sdpLen?: number;
+  lastErr?: string;
 };
 export type VoiceView = {
   joined: boolean;
@@ -124,9 +128,15 @@ export class VoiceSession {
     if (!link.sender) return;
     try {
       await link.sender.replaceTrack(this.mic ?? null);
-      if (this.mic && this.micStream) link.sender.setStreams?.(this.micStream);
+      if (this.mic && this.micStream) {
+        try {
+          link.sender.setStreams?.(this.micStream);
+        } catch {
+          // Some engines don't support setStreams on an active sender.
+        }
+      }
     } catch {
-      if (link.pc.signalingState !== 'closed') this.failed(link);
+      if (link.pc.signalingState !== 'closed') this.failed(link, 'replace-track');
     }
   }
 
@@ -196,7 +206,8 @@ export class VoiceSession {
     link.pc.close();
   }
 
-  private failed(link: Link) {
+  private failed(link: Link, reason?: string) {
+    if (reason) link.lastErr = reason;
     link.state = 'Couldn’t connect';
     link.audio.pause();
     link.pc.close();
@@ -209,10 +220,89 @@ export class VoiceSession {
     try {
       await link.audio.play();
       link.needsPlay = false;
-    } catch {
+      if (link.lastErr === 'NotAllowedError' || link.lastErr === 'play-blocked') link.lastErr = undefined;
+    } catch (err) {
       link.needsPlay = true;
+      link.lastErr = err instanceof Error ? err.name : 'play-blocked';
     }
     this.refresh();
+  }
+
+  async inspect(): Promise<string[]> {
+    const micLine = this.mic
+      ? `mic: ${this.mic.readyState} (enabled=${this.mic.enabled}, muted=${this.mic.muted})`
+      : 'mic: off';
+    if (!this.peers.size) return [micLine, 'peers: none'];
+    const lines = await Promise.all(
+      [...this.peers.entries()].map(async ([id, link]) => {
+        const { pc, audio } = link;
+        const audioState = !audio.srcObject
+          ? 'no-src'
+          : audio.muted
+            ? 'muted'
+            : audio.paused
+              ? 'paused'
+              : 'playing';
+        const loc = { host: 0, srflx: 0, relay: 0 };
+        const rem = { host: 0, srflx: 0, relay: 0 };
+        let pair = 'none';
+        let txP = 0,
+          txB = 0,
+          rxP = 0,
+          rxB = 0;
+        if (typeof pc.getStats === 'function') {
+          try {
+            const report = await pc.getStats();
+            const rows = new Map<string, Record<string, unknown>>();
+            report.forEach((raw, key) => rows.set(key, raw as Record<string, unknown>));
+            let selectedPairId: string | undefined;
+            for (const row of rows.values()) {
+              const type = row.type;
+              if (type === 'local-candidate' || type === 'remote-candidate') {
+                const ct = row.candidateType;
+                const bucket = type === 'local-candidate' ? loc : rem;
+                if (ct === 'host' || ct === 'srflx' || ct === 'relay') bucket[ct]++;
+              } else if (type === 'transport' && typeof row.selectedCandidatePairId === 'string') {
+                selectedPairId = row.selectedCandidatePairId;
+              } else if (
+                type === 'candidate-pair' &&
+                !selectedPairId &&
+                row.nominated &&
+                row.state === 'succeeded' &&
+                typeof row.id === 'string'
+              ) {
+                selectedPairId = row.id;
+              } else if (type === 'outbound-rtp' && (row.kind === 'audio' || row.mediaType === 'audio')) {
+                txP += Number(row.packetsSent ?? 0);
+                txB += Number(row.bytesSent ?? 0);
+              } else if (type === 'inbound-rtp' && (row.kind === 'audio' || row.mediaType === 'audio')) {
+                rxP += Number(row.packetsReceived ?? 0);
+                rxB += Number(row.bytesReceived ?? 0);
+              }
+            }
+            if (selectedPairId) {
+              const p = rows.get(selectedPairId);
+              const l = typeof p?.localCandidateId === 'string' ? rows.get(p.localCandidateId) : undefined;
+              const r = typeof p?.remoteCandidateId === 'string' ? rows.get(p.remoteCandidateId) : undefined;
+              const lt = typeof l?.candidateType === 'string' ? l.candidateType : '?';
+              const rt = typeof r?.candidateType === 'string' ? r.candidateType : '?';
+              pair = `${lt}->${rt}`;
+            }
+          } catch {
+            pair = 'stats-err';
+          }
+        }
+        const sdp = `${link.sigSent ?? '-'}/${link.sigRecv ?? '-'}/${link.sdpLen ?? 0}`;
+        const cand = `L(${loc.host}/${loc.srflx}/${loc.relay}) R(${rem.host}/${rem.srflx}/${rem.relay})`;
+        const err = link.lastErr ? ` err=${link.lastErr}` : '';
+        return (
+          `${id.slice(0, 6)}: ${link.state} ice=${pc.iceConnectionState} conn=${pc.connectionState} ` +
+          `sig=${pc.signalingState} gather=${pc.iceGatheringState} sdp=${sdp} cand=${cand} ` +
+          `pair=${pair} tx=${txP}/${txB}B rx=${rxP}/${rxB}B audio=${audioState}${err}`
+        );
+      }),
+    );
+    return [micLine, ...lines];
   }
 
   playAll() {
@@ -299,7 +389,7 @@ export class VoiceSession {
       pc,
       audio,
       state: 'Connecting',
-      timer: window.setTimeout(() => this.failed(link), 20000),
+      timer: window.setTimeout(() => this.failed(link, 'timeout'), 20000),
       gatherMs: turn ? 6000 : 3500,
     };
     this.peers.set(member.id, link);
@@ -309,7 +399,8 @@ export class VoiceSession {
       void this.play(link);
     };
     const syncState = () => {
-      if (pc.connectionState === 'failed' || pc.iceConnectionState === 'failed') return this.failed(link);
+      if (pc.connectionState === 'failed' || pc.iceConnectionState === 'failed')
+        return this.failed(link, 'ice-failed');
       if (
         pc.connectionState === 'connected' ||
         pc.iceConnectionState === 'connected' ||
@@ -331,7 +422,10 @@ export class VoiceSession {
   private async apply(link: Link, to: string, remote?: RTCSessionDescriptionInit) {
     const { pc } = link;
     try {
-      if (remote) await pc.setRemoteDescription(remote);
+      if (remote) {
+        link.sigRecv = remote.type;
+        await pc.setRemoteDescription(remote);
+      }
       if (remote?.type === 'answer') return;
       let transceiver: RTCRtpTransceiver;
       if (remote) {
@@ -368,18 +462,24 @@ export class VoiceSession {
       }
       if (this.peers.get(to) !== link || pc.signalingState === 'closed') return;
       const description = pc.localDescription;
-      if (
-        !description ||
-        description.sdp.length > 10000 ||
+      link.sdpLen = description?.sdp.length;
+      if (!description) {
+        this.failed(link, 'no-sdp');
+      } else if (description.sdp.length > 10000) {
+        this.failed(link, 'sdp-too-large');
+      } else if (
         !this.send({
           type: 'voice_signal',
           to,
           description: { type: remote ? 'answer' : 'offer', sdp: description.sdp },
         })
-      )
-        this.failed(link);
-    } catch {
-      if (this.peers.get(to) === link) this.failed(link);
+      ) {
+        this.failed(link, 'send-failed');
+      } else {
+        link.sigSent = remote ? 'answer' : 'offer';
+      }
+    } catch (err) {
+      if (this.peers.get(to) === link) this.failed(link, err instanceof Error ? err.name : 'apply-error');
     }
   }
 }

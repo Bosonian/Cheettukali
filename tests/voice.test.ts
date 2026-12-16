@@ -177,3 +177,72 @@ it('reconnects non-connected peers after microphone grant, attaches stream, and 
 
   call.leave();
 });
+
+it('reports non-PII live WebRTC stats in inspect() without leaking IP addresses', async () => {
+  const track = { kind: 'audio', readyState: 'live', enabled: true, muted: false, stop: vi.fn(), onended: null };
+  const stream = { getTracks: () => [track], getAudioTracks: () => [track] };
+  vi.stubGlobal('window', globalThis);
+  vi.stubGlobal('location', { hostname: 'turup.app' });
+  vi.stubGlobal('navigator', { mediaDevices: { getUserMedia: vi.fn(async () => stream) } });
+  vi.stubGlobal('document', {
+    body: { append: vi.fn() },
+    createElement: () => ({
+      style: {},
+      paused: false,
+      muted: false,
+      setAttribute() {},
+      play: vi.fn(async () => {}),
+      pause: vi.fn(),
+      remove: vi.fn(),
+    }),
+  });
+  const statsMap = new Map<string, Record<string, unknown>>([
+    ['lc1', { type: 'local-candidate', candidateType: 'host', address: '192.168.1.42', port: 54321 }],
+    ['rc1', { type: 'remote-candidate', candidateType: 'srflx', address: '203.0.113.9', port: 40000 }],
+    ['pair1', { type: 'candidate-pair', id: 'pair1', localCandidateId: 'lc1', remoteCandidateId: 'rc1', nominated: true, state: 'succeeded' }],
+    ['tr1', { type: 'transport', selectedCandidatePairId: 'pair1' }],
+    ['out1', { type: 'outbound-rtp', kind: 'audio', packetsSent: 42, bytesSent: 3360 }],
+    ['in1', { type: 'inbound-rtp', kind: 'audio', packetsReceived: 30, bytesReceived: 2400 }],
+  ]);
+  vi.stubGlobal(
+    'RTCPeerConnection',
+    class {
+      iceGatheringState = 'complete';
+      signalingState = 'stable';
+      connectionState = 'connected';
+      iceConnectionState = 'connected';
+      localDescription = { type: 'offer', sdp: 'v=0\r\nm=audio 9\r\n' };
+      ontrack: ((e: { track: unknown; streams: unknown[] }) => void) | null = null;
+      addTransceiver() {
+        return { sender: { replaceTrack: vi.fn(async () => {}), setStreams: vi.fn() } };
+      }
+      async createOffer() {
+        return this.localDescription;
+      }
+      async setLocalDescription() {}
+      async getStats() {
+        return statsMap;
+      }
+      close() {}
+    },
+  );
+
+  const call = new VoiceSession('self', () => true, () => {});
+  call.join();
+  call.receive({
+    type: 'voice_roster',
+    members: [
+      { playerId: 'self', id: 'a-self', muted: true },
+      { playerId: 'friend', id: 'z-friend', muted: false },
+    ],
+  });
+  await Promise.resolve();
+  const lines = await call.inspect();
+  expect(lines[0]).toBe('mic: off');
+  expect(lines[1]).toContain('cand=L(1/0/0) R(0/1/0)');
+  expect(lines[1]).toContain('pair=host->srflx');
+  expect(lines[1]).toContain('tx=42/3360B rx=30/2400B');
+  expect(lines.join('\n')).not.toContain('192.168.1.42');
+  expect(lines.join('\n')).not.toContain('203.0.113.9');
+  call.leave();
+});

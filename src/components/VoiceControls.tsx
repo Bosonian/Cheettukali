@@ -94,6 +94,8 @@ export function VoiceButton() {
 
 function VoicePanel({ session, view, room, host, close }: Controls & { close: () => void }) {
   const ref = useRef<HTMLDialogElement>(null);
+  const [showInfo, setShowInfo] = useState(false);
+  const [info, setInfo] = useState<string[]>([]);
   useEffect(() => {
     const dialog = ref.current!;
     dialog.showModal();
@@ -101,6 +103,21 @@ function VoicePanel({ session, view, room, host, close }: Controls & { close: ()
       dialog.close();
     };
   }, []);
+  useEffect(() => {
+    if (!showInfo || !view.joined) return;
+    let active = true;
+    const poll = () => {
+      void session.inspect().then((lines) => {
+        if (active) setInfo(lines);
+      });
+    };
+    poll();
+    const timer = window.setInterval(poll, 1500);
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+    };
+  }, [showInfo, view.joined, session]);
   const supported = window.isSecureContext && typeof RTCPeerConnection !== 'undefined';
   const micAvailable = !!navigator.mediaDevices?.getUserMedia;
   return (
@@ -232,6 +249,32 @@ function VoicePanel({ session, view, room, host, close }: Controls & { close: ()
             </div>
           )}
           <p className="voice-note">Closing this panel keeps the call open. Leave voice to disconnect.</p>
+          <details
+            onToggle={(e) => setShowInfo((e.currentTarget as HTMLDetailsElement).open)}
+            style={{ marginBottom: 8 }}
+          >
+            <summary>Connection info</summary>
+            <pre
+              style={{
+                fontSize: '0.75rem',
+                whiteSpace: 'pre-wrap',
+                wordBreak: 'break-word',
+                margin: '6px 0',
+              }}
+            >
+              {info.length ? info.join('\n') : 'Checking…'}
+            </pre>
+            <button
+              type="button"
+              className="btn btn-secondary btn-sm"
+              onClick={() => {
+                session.playAll();
+                session.reconnect();
+              }}
+            >
+              Reconnect
+            </button>
+          </details>
           <button className="btn btn-danger" onClick={() => session.leave()}>
             Leave voice
           </button>
