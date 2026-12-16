@@ -239,3 +239,10 @@
     text-align: left;
   }
 }
+
+.voice-dock .voice-mic.feedback,
+.social-table header .voice-dock .voice-mic.feedback {
+  color: #fff;
+  background: #8d302d;
+  border-color: #ffcd9c;
+}

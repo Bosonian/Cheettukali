@@ -77,9 +77,18 @@ export function VoiceButton({ lobby = false }: { lobby?: boolean }) {
   if (view.deaf) status = ml ? 'ശബ്ദം ഓഫ്' : 'Sound off';
   if (failed) status = ml ? 'വീണ്ടും ശ്രമിക്കുക' : 'Retry voice';
   if (view.joining) status = ml ? 'ബന്ധിപ്പിക്കുന്നു…' : 'Connecting…';
+  if (view.feedback) status = ml ? 'പ്രതിധ്വനി · മൈക്ക് ഓഫ്' : 'Feedback · Mic off';
   if (view.needsPlay) status = ml ? 'ശബ്ദം കേൾക്കാൻ തൊടൂ' : 'Tap for audio';
-  const micLabel = view.speaking ? (ml ? 'മൈക്ക് ഓഫ് ചെയ്യുക' : 'Mute mic') : ml ? 'മൈക്ക് ഓൺ ചെയ്യുക' : 'Turn mic on';
-  const alert = !!(failed || view.needsPlay || view.error);
+  const micLabel = view.feedback
+    ? status
+    : view.speaking
+      ? ml
+        ? 'മൈക്ക് ഓഫ് ചെയ്യുക'
+        : 'Mute mic'
+      : ml
+        ? 'മൈക്ക് ഓൺ ചെയ്യുക'
+        : 'Turn mic on';
+  const alert = !!(failed || view.needsPlay || view.error || view.feedback);
   return (
     <>
       <div className={'voice-dock' + (lobby ? ' voice-lobby' : '')}>
@@ -133,13 +142,14 @@ export function VoiceButton({ lobby = false }: { lobby?: boolean }) {
         {view.joined && (
           <button
             type="button"
-            className={'voice-mic' + (view.speaking ? ' live' : '')}
+            className={'voice-mic' + (view.speaking ? ' live' : view.feedback ? ' feedback' : '')}
             title={micLabel}
             aria-label={micLabel}
             disabled={
               view.requesting || (!view.speaking && (view.joining || !navigator.mediaDevices?.getUserMedia))
             }
             onClick={async () => {
+              if (view.feedback) return setOpen(true);
               await session.toggleMic();
               if (session.viewError) setOpen(true);
             }}
@@ -236,6 +246,13 @@ function VoicePanel({ session, view, room, host, ml, close }: Controls & { close
                 : 'Sitting together? Join voice on just one phone to avoid echo.'}
             </p>
           )}
+          {features.voiceFeedbackGuard && (
+            <p className="voice-note">
+              {ml
+                ? 'ഉച്ചത്തിലുള്ള ശബ്ദം ആവർത്തിച്ചാൽ മൈക്ക് സ്വയം ഓഫ് ആകാം.'
+                : 'On supported phones, a sustained squeal can automatically mute your mic.'}
+            </p>
+          )}
           {!supported ? (
             <p role="status">Open this table in a browser with WebRTC over HTTPS to use voice.</p>
           ) : (
@@ -266,6 +283,13 @@ function VoicePanel({ session, view, room, host, ml, close }: Controls & { close
             {view.joining && (ml ? ' · വീണ്ടും ബന്ധിപ്പിക്കുന്നു…' : ' · Reconnecting…')}
             {view.deaf ? ' · Sound off' : ''}
           </p>
+          {view.feedback && (
+            <p role="alert">
+              {ml
+                ? 'ഉച്ചത്തിലുള്ള ശബ്ദം ആവർത്തിച്ചതിനാൽ മൈക്ക് ഓഫ് ചെയ്തു. ഇയർഫോൺ ഉപയോഗിക്കൂ, അല്ലെങ്കിൽ ഒരേ മുറിയിൽ ഒരു ഫോണിൽ മാത്രം വോയ്‌സ് ഉപയോഗിക്കൂ.'
+                : 'Mic muted to stop possible feedback. Use headphones or keep just one phone in voice per room before turning it back on.'}
+            </p>
+          )}
           <div className="voice-actions">
             <button
               className={view.speaking ? 'btn btn-danger' : 'btn btn-primary'}

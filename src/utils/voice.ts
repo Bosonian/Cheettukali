@@ -1,3 +1,5 @@
+import { features } from '../../shared/features.js';
+import { prepareFeedbackGuard } from './feedback.js';
 import { checkEcho, type EchoResult } from './echo.js';
 import type { VoiceCommand, VoiceEvent, VoiceMember, TurnServer } from '../../shared/voice.js';
 
@@ -17,6 +19,7 @@ type Link = {
 export type VoiceView = {
   joined: boolean;
   joining: boolean;
+  feedback: boolean;
   nearby: boolean;
   speaking: boolean;
   requesting: boolean;
@@ -28,6 +31,7 @@ export type VoiceView = {
 export const initialVoice: VoiceView = {
   joined: false,
   joining: false,
+  feedback: false,
   nearby: false,
   speaking: false,
   requesting: false,
@@ -44,6 +48,8 @@ export class VoiceSession {
   private peers = new Map<string, Link>();
   private silent = new Set<string>();
   private blocked = new Set<string>();
+  private guard?: ReturnType<typeof prepareFeedbackGuard>;
+  private feedback = false;
   private mic?: MediaStreamTrack;
   private micStream?: MediaStream;
   private staleId = '';
@@ -86,6 +92,7 @@ export class VoiceSession {
     this.render({
       joined: !!this.id || !!this.staleId,
       joining: this.waiting,
+      feedback: this.feedback,
       nearby: this.nearby,
       speaking: !!this.mic,
       requesting: this.pending,
@@ -117,6 +124,7 @@ export class VoiceSession {
     clearTimeout(this.timeout);
     if (notify && (this.id || this.waiting)) this.send({ type: 'voice_leave' });
     clearTimeout(this.recovery);
+    this.feedback = false;
     this.generation++;
     this.pending = this.waiting = this.deaf = false;
     this.id = '';
@@ -160,6 +168,8 @@ export class VoiceSession {
   }
 
   private stopTrack() {
+    this.guard?.stop();
+    this.guard = undefined;
     if (this.mic) {
       this.mic.onended = null;
       this.mic.stop();
@@ -184,18 +194,30 @@ export class VoiceSession {
     }
   }
 
+  private muteMic() {
+    this.stopTrack();
+    for (const peer of this.peers.values()) void this.setMic(peer);
+    if (this.id) this.send({ type: 'voice_mute', muted: true });
+    this.refresh();
+  }
+
   async toggleMic() {
     if (this.pending || (!this.id && !this.mic)) return;
-    this.playAll();
     this.error = '';
-    if (this.mic) {
-      this.stopTrack();
-      for (const peer of this.peers.values()) void this.setMic(peer);
-      if (this.id) this.send({ type: 'voice_mute', muted: true });
-      this.refresh();
-      return;
-    }
+    if (this.mic) return this.muteMic();
+    this.playAll();
+    this.feedback = false;
     const generation = this.generation;
+    if (features.voiceFeedbackGuard) {
+      this.guard = prepareFeedbackGuard(
+        () => this.peers.size > 0,
+        () => {
+          if (generation !== this.generation || !this.mic) return;
+          this.feedback = true;
+          this.muteMic();
+        },
+      );
+    }
     this.pending = true;
     this.refresh();
     try {
@@ -214,6 +236,7 @@ export class VoiceSession {
       }
       this.mic = mic;
       this.micStream = stream;
+      this.guard?.attach(stream);
       mic.onended = () => this.leave('Microphone access ended. Join again when ready.');
       // A late joiner should not interrupt players who can already hear us.
       const links = [...this.peers.values()];
@@ -225,8 +248,10 @@ export class VoiceSession {
         this.send({ type: 'voice_mute', muted: false });
       }
     } catch {
-      if (generation === this.generation)
+      if (generation === this.generation) {
+        this.stopTrack();
         this.error = 'Microphone unavailable. Check your browser permissions or keep listening.';
+      }
     } finally {
       if (generation === this.generation) {
         this.pending = false;

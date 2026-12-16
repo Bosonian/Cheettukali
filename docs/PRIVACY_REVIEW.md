@@ -25,3 +25,5 @@ With TURN enabled, Cloudflare can receive connection metadata during route disco
 ## Table voice release
 
 Only current table sockets receive the room's aggregate voice count, including listeners. This can indirectly indicate who joined at a small table. Member and mic data remain limited to the call. The echo check uses transient WebRTC levels in the browser on explicit request. It does not collect audio samples, identify a Wi-Fi network or send level readings anywhere. The nearby phone option exits local voice, without controlling the other phone. Microphone and speaker on the remaining device may capture or play speech to anyone nearby. No automatic microphone activation on reload.
+
+With the optional feedback guard enabled, the existing microphone feeds a local Web Audio analyser only during mic use. It compares dominant frequencies against other bands to stop sustained feedback. No extra microphone request, playback loop, saved spectrum, network detection or analytics. Stopping capture closes the analyser. A mute update is sent through the ordinary voice protocol without a reason.

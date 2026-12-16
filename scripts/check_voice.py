@@ -40,6 +40,18 @@ with sync_playwright() as pw:
             const capture=navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
             navigator.mediaDevices.getUserMedia=async c=>{
                 if(window.deny)throw new DOMException('Denied','NotAllowedError');
+                if (window.testTone) {
+                  // Synthetic microphone. Never connect this oscillator to physical output.
+                  const ctx=new AudioContext(), oscillator=ctx.createOscillator();
+                  const out=ctx.createMediaStreamDestination(), gain=ctx.createGain();
+                  gain.gain.value=0.45;
+                  oscillator.frequency.value=2050;
+                  oscillator.connect(gain).connect(out);
+                  oscillator.start();
+                  window.toneContext=ctx;
+                  mics.push(...out.stream.getTracks());
+                  return out.stream;
+                }
                 const s=await capture(c);mics.push(...s.getTracks());return s
             };
             window.RTCPeerConnection=class extends RTCPeerConnection {
@@ -129,6 +141,24 @@ with sync_playwright() as pw:
     if not controls_only:
         p.get_by_text('Connected · Mic on',exact=True).wait_for()
     print('Same-room teardown, other seat stays in call and muted rejoin passed')
+    # Both contexts use synthetic devices. Silence the listener before injecting the tone.
+    click(q,'Mute sound')
+    p.evaluate('window.testTone=true')
+    click(p,'Turn mic on')
+    p.get_by_text('Mic muted to stop possible feedback.',exact=False).wait_for(timeout=4000)
+    no_capture(p)
+    p.evaluate('window.testTone=false; window.toneContext.close()')
+    p.screenshot(path=str(shots/'voice-feedback.png'))
+    click(p,'Close voice controls')
+    p.locator('.voice-mic.feedback').click()
+    p.get_by_text('Your microphone is off').wait_for()
+    no_capture(p)
+    click(q,'Hear others')
+    print('Sustained synthetic feedback stopped capture and did not auto-resume')
+    click(p,'Turn mic on')
+    p.get_by_text('Your microphone is on').wait_for()
+    click(p,'Mute mic')
+    no_capture(p)
     for page in [p,q]:
         click(page,'Close voice controls')
     click(p,'Start Quick Ludo')
