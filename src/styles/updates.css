@@ -41,6 +41,9 @@
   line-height: 1.25;
   font-size: clamp(1.38rem, 6.6vw, 1.75rem);
 }
+.release-thanks {
+  margin-top: 12px;
+}
 .release-thanks p {
   font-size: 0.94rem;
   margin: 0 0 8px;

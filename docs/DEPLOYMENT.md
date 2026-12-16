@@ -23,7 +23,7 @@ Run scripts/check_routes.py with Python 3 and the other scripts/check_*.py with 
 
 ## Configuration
 
-- shared/features.ts holds reviewed build switches. Keep ads, audioReactions and support off. The branch enables voiceChat and whatsNew for preview. Keep voice off for a public build until physical calls and privacy review pass. See VOICE_CHAT_FEASIBILITY.md. Use the same commit for UI and Worker. Drain rooms before disabling a game. For a permanent retirement also update static editorial links and sitemap. Feature flags do not replace server validation.
+- shared/features.ts holds reviewed build switches. Keep ads, audioReactions and support off. Private voice and WhatsNew are enabled. Keep the optional microphone strictly opt-in. See VOICE_CHAT_FEASIBILITY.md. Use the same commit for UI and Worker. Drain rooms before disabling a game. For a permanent retirement also update static editorial links and sitemap. Feature flags do not replace server validation.
 - No required new environment variables. Optional public build values in .env.example are VITE_GA_MEASUREMENT_ID (absent uses existing meta ID, empty disables), VITE_CHAYA_1, VITE_CHAYA_3, VITE_CHAYA_5, VITE_ADSENSE_CLIENT, VITE_ADSENSE_SLOT_GUIDE. Never put secrets into Vite values. PORT and CLIENT_PORT apply to LAN. Wrangler binds ASSETS and the existing GAME_HUB. Keep the v1 SQLite migration intact.
 - No credentials, account changes, separate database, paid plan or payment integration are required for the proposed preview.
 
@@ -32,7 +32,7 @@ Run scripts/check_routes.py with Python 3 and the other scripts/check_*.py with 
 1. Confirm the base is still current, compare the complete diff, record the current production version ID, build settings and recovery contact. Reconcile upstream changes in a branch. Check that the release and rollback support all active games.
 2. Run the clean checks above. Confirm GitHub CI on a PR once source publication is authorised. In Cloudflare verify the production branch, asset path dist, build command npm run build:worker, separate preview command npx wrangler preview and isolated GAME_HUB preview binding. Check actual remote preview logs. Never substitute production deploy for preview.
 3. Verify on physical iOS and Android phones, a slow connection and WhatsApp. Check join, background return, two tabs, reconnect, removal, every original game, Ludo, Bluff, privacy shield, rematch, switching, offline save and PWA update from the last public build. Run a longer four- and six-person session. Verify no private fields in network metrics or exported results.
-4. Obtain owner legal/contact review, regional language and game rule review, and explicit production approval. Check account limits and protections, log redaction, GA4 settings per ANALYTICS.md and lack of external script injection. Keep advertising, payments and voice off. Recheck all dependencies.
+4. Obtain owner legal/contact review, regional language and game rule review, and explicit production approval. Check account limits and protections, log redaction, GA4 settings per ANALYTICS.md and lack of external script injection. Keep advertising and payments off. Recheck all dependencies.
 5. Schedule a quiet window. Notify testers that existing sockets may reconnect. Only with explicit authorisation merge the reviewed SHA to the production branch and allow the configured Workers Builds production job to run once. Verify the configured production command is npx wrangler deploy. Do not run a second manual deployment.
 6. Verify the active version in Cloudflare. Check home, manifest, SW update, guides, sitemap, 404, APIs, WebSocket upgrade, two-device game and saved-table restoration. Confirm analytics silence on refusal and validate opted-in Realtime counts separately. Watch errors, reconnect failures, persistence failures and DO writes. Follow ROLLBACK.md for regressions. Record the actual release date only after verification. AdSense resubmission is a separate owner decision.
 
@@ -40,7 +40,11 @@ Run scripts/check_routes.py with Python 3 and the other scripts/check_*.py with 
 
 Change the release string in src/utils/updates.ts and update the reviewed English and Malayalam highlights in src/components/WhatsNew.tsx together for a meaningful update. Keep that ID stable during build-only changes. Test clean storage, an existing player, standalone mode, direct links and recovery. No push permissions, notification service, forced reload or deployment date inference. Each browser remembers the last note it saw. Existing installs see it on a normal home visit after loading the new build. The footer reopens it. Clear the feature via shared/features.ts if needed.
 
-## Optional Cloudflare TURN trial
+## Production voice
+
+Production uses a dedicated TURN key and encrypted Worker bindings TURN_ENABLED (true), TURN_KEY_ID and TURN_KEY_API_TOKEN. Retain all three on release. No values belong in wrangler.jsonc or Vite. Verify two fresh muted seats receive separate temporary credentials after the hub refreshes. Allow for several minutes of Durable Object propagation. Confirm joining, count, mic toggle, shared phone exit, rejoin and audio with actual phones. No additional setup is required for this release.
+
+## Optional Cloudflare TURN trial in a separate environment
 
 1. Keep the relay disabled unless the owner approves provider use, cost exposure and privacy terms. No Cloudflare settings are needed for direct calls or local QA. Verify the isolated test Worker and Durable Object namespace, HTTPS, microphone permissions and voice flag. Do not expose a test key to untrusted preview builds.
 2. After approval, create a dedicated **Realtime → TURN Server** key for that environment. In its Worker secrets set `TURN_KEY_ID` to the 32-character key ID and `TURN_KEY_API_TOKEN` to that key’s secret. Use only a TURN key secret here. Keep both out of source, browser variables, build logs, screenshots and chat. See [Cloudflare’s instructions](https://developers.cloudflare.com/realtime/turn/generate-credentials/).

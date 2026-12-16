@@ -13,6 +13,13 @@ const returning = (() => {
 })();
 
 export function WhatsNew({ canShow, ml }: { canShow: boolean; ml: boolean }) {
+  const [compact, setCompact] = useState(() => {
+    try {
+      return features.voiceChat && localStorage.getItem(releaseKey) === 'game-night-welcome-2';
+    } catch {
+      return false;
+    }
+  });
   const [open, setOpen] = useState(() => {
     try {
       return (
@@ -49,7 +56,10 @@ export function WhatsNew({ canShow, ml }: { canShow: boolean; ml: boolean }) {
         className="clean-footer-pill"
         type="button"
         aria-haspopup="dialog"
-        onClick={() => setOpen(true)}
+        onClick={() => {
+          setCompact(false);
+          setOpen(true);
+        }}
       >
         {title}
       </button>
@@ -75,19 +85,6 @@ export function WhatsNew({ canShow, ml }: { canShow: boolean; ml: boolean }) {
           </header>
           <div className="release-body" tabIndex={0} role="region" aria-labelledby="release-title">
             <h2 id="release-title">{ml ? 'വീണ്ടും സ്വാഗതം!' : 'Welcome back to Turup!'}</h2>
-            <div className="release-thanks">
-              <p>
-                {ml
-                  ? 'നാട്ടിൽ കൂട്ടുകാരോടും വീട്ടുകാരോടും ഒപ്പം ചീട്ടുകളിച്ച സായാഹ്നങ്ങൾ ഓർത്തപ്പോൾ, വിദേശത്ത് താമസിക്കുന്ന ഒരു ഇന്ത്യക്കാരൻ തുടങ്ങിയ ചെറിയൊരു സംരംഭമാണ് Turup.'
-                  : 'Turup started as a small side project by an Indian living away from home, missing those evenings spent playing cards with friends and family.'}
-              </p>
-              <p>
-                {ml
-                  ? 'ഓരോ കളിക്കും, ഒപ്പം കൂട്ടിയ കൂട്ടുകാർക്കും, പങ്കുവെച്ച നിർദേശങ്ങൾക്കും ഹൃദയം നിറഞ്ഞ നന്ദി!'
-                  : 'Thank you for every game you play, every friend you bring along and every idea you share.'}{' '}
-                <span aria-hidden="true">♥</span>
-              </p>
-            </div>
             <h3 className="release-label">{title}</h3>
             {features.voiceChat && (
               <section>
@@ -107,13 +104,26 @@ export function WhatsNew({ canShow, ml }: { canShow: boolean; ml: boolean }) {
                   <h4>{ml ? 'കളിക്കാം, സംസാരിക്കാം' : 'Talk while you play'}</h4>
                   <p>
                     {ml
-                      ? 'സ്വകാര്യ മുറിയിൽ Voice അമർത്തുക. നിങ്ങൾ ഓൺ ചെയ്താൽ മാത്രം മൈക്ക് പ്രവർത്തിക്കും.'
-                      : 'Tap Voice at a private table. Join with your mic off.'}
+                      ? 'സ്വകാര്യ മേശയിൽ വോയ്‌സ് അമർത്തി ചേരൂ. ആദ്യം മൈക്ക് ഓഫ് ആയിരിക്കും. കളിക്കിടെ മൈക്ക് ചിഹ്നം തൊട്ട് സംസാരിക്കാം, വീണ്ടും തൊട്ട് മ്യൂട്ട് ചെയ്യാം. ഒരേ മുറിയിലാണെങ്കിൽ ഒരു ഫോണിൽ മാത്രം വോയ്‌സ് ഉപയോഗിക്കൂ.'
+                      : 'At any private table, tap Voice to join with your mic off. Tap the mic to talk, then tap again to mute. Sitting together? Use one phone for voice to avoid echo.'}
                   </p>
                 </div>
               </section>
             )}
-            {features.bluff && features.ludo && (
+            <div className="release-thanks">
+              <p>
+                {ml
+                  ? 'നാട്ടിൽ കൂട്ടുകാരോടും വീട്ടുകാരോടും ഒപ്പം ചീട്ടുകളിച്ച സായാഹ്നങ്ങൾ ഓർത്തപ്പോൾ, വിദേശത്ത് താമസിക്കുന്ന ഒരു ഇന്ത്യക്കാരൻ തുടങ്ങിയ ചെറിയൊരു സംരംഭമാണ് Turup.'
+                  : 'Turup started as a small side project by an Indian living away from home, missing those evenings spent playing cards with friends and family.'}
+              </p>
+              <p>
+                {ml
+                  ? 'ഓരോ കളിക്കും, ഒപ്പം കൂട്ടിയ കൂട്ടുകാർക്കും, പങ്കുവെച്ച നിർദേശങ്ങൾക്കും ഹൃദയം നിറഞ്ഞ നന്ദി!'
+                  : 'Thank you for every game you play, every friend you bring along and every idea you share.'}{' '}
+                <span aria-hidden="true">♥</span>
+              </p>
+            </div>
+            {!compact && features.bluff && features.ludo && (
               <section>
                 <b aria-hidden="true">⚄</b>
                 <div>
@@ -126,7 +136,7 @@ export function WhatsNew({ canShow, ml }: { canShow: boolean; ml: boolean }) {
                 </div>
               </section>
             )}
-            {features.tutorials && features.daily && (
+            {!compact && features.tutorials && features.daily && (
               <section>
                 <b aria-hidden="true">28</b>
                 <div>
@@ -139,7 +149,7 @@ export function WhatsNew({ canShow, ml }: { canShow: boolean; ml: boolean }) {
                 </div>
               </section>
             )}
-            {features.reactions && (
+            {!compact && features.reactions && (
               <section>
                 <b aria-hidden="true">☺</b>
                 <div>

@@ -40,6 +40,7 @@ with sync_playwright() as pw:
     note.wait_for()
     copy=note.inner_text()
     assert 'an Indian living away from home' in copy and 'Thank you for every game' in copy
+    assert 'Tap the mic to talk' in copy
     assert 'Malayalam reactions' in copy and 'Nila' not in copy and note.locator('a').count()==0
     assert 'Welcome back, Nila!' in greeting.inner_text()
     check_layout()
@@ -54,11 +55,12 @@ with sync_playwright() as pw:
     note.wait_for(state='detached')
     p.locator('.locale-select').select_option('ml')
     p.locator('#player-name-input').fill('നില')
-    p.evaluate("localStorage.setItem('turup_last_update','game-night-voice-1');sessionStorage.removeItem('turup_greeted')")
+    p.evaluate("localStorage.setItem('turup_last_update','game-night-welcome-2');sessionStorage.removeItem('turup_greeted')")
     p.set_viewport_size({'width':320,'height':640})
     home()
     note.wait_for()
     assert note.get_attribute('lang')=='ml'
+    assert 'ഒരേ മുറിയിലാണെങ്കിൽ' in note.inner_text() and note.locator('section').count()==1
     assert 'ഇന്ത്യക്കാരൻ' in note.inner_text() and 'നന്ദി' in note.inner_text()
     assert 'വീണ്ടും സ്വാഗതം, നില!' in greeting.inner_text()
     check_layout()

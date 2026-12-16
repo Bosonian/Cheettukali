@@ -24,3 +24,7 @@ Private voice can use Cloudflare TURN when configured. The Worker issues short-l
 ## Returning players · unreleased
 
 The What’s new dialog thanks players in English and Malayalam. A regular lobby visit can greet a saved nickname once per tab session. The greeting adds a local yes/no flag and no analytics. The welcome checks in scripts/check_updates.py cover fresh and returning browsers, invitation and game links, dismissal, manual replay and narrow or landscape screens.
+
+## Private table voice · 16 December 2026
+
+Production TURN enabled and a working phone call confirmed by the owner. The release adds a live table count, separate one-tap mic control, interruption recovery, an optional local echo check and shared-phone guidance. The English and Malayalam release note appears on the next eligible home visit. There are no new environment settings, paid services or push notifications.

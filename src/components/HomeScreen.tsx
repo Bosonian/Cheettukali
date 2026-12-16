@@ -524,7 +524,11 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             onClick={() => onCreateWifiRoom(selectedMeta.id)}
           >
             <span>Play with friends</span>
-            <span className="clean-cta-sub">Create a table</span>
+            <span className="clean-cta-sub">
+              {features.voiceChat && location.hostname === 'turup.app'
+                ? (ml ? 'സ്വകാര്യ മേശ · വോയ്‌സ്' : 'Private table · Voice')
+                : 'Create a table'}
+            </span>
           </button>
         </div>
 
