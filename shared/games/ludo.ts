@@ -1,3 +1,5 @@
+import { fairRoll } from '../dice.js';
+export { fairRoll } from '../dice.js';
 import type { CardGameDefinition, Difficulty, SeatMeta, ActionResult } from '../engine.js';
 import { LUDO_META, QUICK_META } from './catalog.js';
 import { standardRules, type LudoRules } from '../ludoRules.js';
@@ -67,13 +69,6 @@ function advance(s: LudoState, again: boolean) {
   }
   s.die = null;
   s.phase = 'rolling';
-}
-export function fairRoll() {
-  const sample = new Uint8Array(1);
-  do {
-    crypto.getRandomValues(sample);
-  } while (sample[0] >= 252);
-  return (sample[0] % 6) + 1;
 }
 // This deterministic function is called with an internally generated value, never client input.
 export function applyRoll(state: LudoState, value: number) {

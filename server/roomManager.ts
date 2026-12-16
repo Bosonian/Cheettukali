@@ -767,7 +767,7 @@ export class RoomManager {
     const game = getGameDefinition(room.gameId);
     if (!game) return;
 
-    if ((revision !== undefined || ['ludo','quick-ludo','bluff'].includes(room.gameId)) && revision !== (room.revision ?? 0)) {
+    if ((revision !== undefined || (game.meta.board || room.gameId === 'bluff')) && revision !== (room.revision ?? 0)) {
       this.send(ws, {type:'error', message:'Table changed. Check the latest turn.'});
       return;
     }

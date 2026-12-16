@@ -1,3 +1,5 @@
+import { snakesGame, SnakesAction, SnakesState, SnakesView } from './snakes.js';
+import { fourGame, FourAction, FourState, FourView } from './fourInRow.js';
 import { bluffGame, BluffState, BluffAction, BluffView } from './bluff.js';
 import { ludoGame, quickGame, LudoState, LudoAction, LudoView } from './ludo.js';
 import { features } from '../features.js';
@@ -15,8 +17,18 @@ import {
 import { twentyNineGame } from './twentyNine.js';
 
 export type AnyGameState =
-  BluffState | LudoState | TwentyEightState | DonkeyState | FiftySixState | CallbreakState | RummyState;
+  | SnakesState
+  | FourState
+  | BluffState
+  | LudoState
+  | TwentyEightState
+  | DonkeyState
+  | FiftySixState
+  | CallbreakState
+  | RummyState;
 export type AnyGameAction =
+  | SnakesAction
+  | FourAction
   | BluffAction
   | LudoAction
   | TwentyEightAction
@@ -25,6 +37,8 @@ export type AnyGameAction =
   | CallbreakAction
   | RummyAction;
 export type AnyPlayerView =
+  | SnakesView
+  | FourView
   | BluffView
   | LudoView
   | TwentyEightPlayerView
@@ -38,6 +52,8 @@ export const GAME_REGISTRY: Record<
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   CardGameDefinition<any, any, any>
 > = {
+  ...(features.snakes ? { snakes: snakesGame } : {}),
+  ...(features.fourInRow ? { 'four-in-a-row': fourGame } : {}),
   ...(features.bluff ? { bluff: bluffGame } : {}),
   ...(features.ludo ? { ludo: ludoGame } : {}),
   ...(features.quickLudo ? { 'quick-ludo': quickGame } : {}),
