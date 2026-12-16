@@ -36,7 +36,9 @@ export class FeedbackDetector {
       this.frames = 0;
     }
     this.frames++;
-    return peak >= -26 && (this.frames >= 7 || (this.frames >= 4 && peak - this.firstDb >= 9));
+    // A competing syllable can break dominance even during continuous
+    // feedback. Five successive peaks allow a trip between syllables.
+    return peak >= -26 && (this.frames >= 5 || (this.frames >= 4 && peak - this.firstDb >= 9));
   }
 }
 

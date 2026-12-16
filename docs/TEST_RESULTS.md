@@ -74,3 +74,9 @@ The provider returned 201. Two independent Chromium contexts created and joined 
 ### Additional howling guard
 
 Final suite passed 69 tests across 18 files, typecheck and Worker build. Detector tests include sustained, rising, short, harmonic, quiet, low and changing tones. The two-browser synthetic test injected a 2050 Hz oscillator into the fake mic while the listener's sound was muted. Capture stopped, the warning was visible, reopening controls did not restore capture and manual reactivation succeeded. The first run's later quick-mic assertion overlooked the intentional warning. Added an explicit user reactivation step and reran the entire local relay suite successfully including 2, 4 and 6 player meshes. No physical acoustic feedback was induced. Device-specific false positives and misses are still possible.
+
+### Speech and feedback overlap
+
+A separate local calibration used FFmpeg Flite voices slt, awb, kal, rms and kal16. At 48 kHz, each synthetic monologue was scaled to peak 0.86. Each mix added one sine wave (750, 1400, 2400 or 6400 Hz) at amplitude 0.43 from seconds 5–7. Replayed 1024-point Blackman spectra every 50 ms through the detector. The seven-frame threshold missed all 20 mixtures. Five consecutive frames caught 20/20 with no triggers on the five speech-only tracks. These are tuning examples, not an independent hardware accuracy benchmark. A regression test covers interruption by competing syllables.
+
+The overlap tuning passed all 70 tests in 18 files, typecheck and the Worker build.
