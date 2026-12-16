@@ -329,8 +329,16 @@ describe('private voice', () => {
     }
     expect(observer.last('voice_roster')).toBeUndefined();
     expect(outsider.last('voice_roster')).toBeUndefined();
+    const presence = observer.last('table_voice_count');
+    expect(presence).toEqual({ type: 'table_voice_count', count: 2, roomCode: host.last('joined').room.roomCode });
+    expect(outsider.last('table_voice_count')).toBeUndefined();
     await server.send(host, { type: 'voice_mute', muted: false });
     expect(guest.last('voice_roster').turn).toBeUndefined();
+    expect(observer.last('table_voice_count')).toBe(presence);
+    await server.send(guest, { type: 'voice_leave' });
+    expect(observer.last('table_voice_count').count).toBe(1);
+    await server.send(host, { type: 'voice_leave' });
+    expect(observer.last('table_voice_count').count).toBe(0);
     expect(server.storage.records).toEqual(before);
   });
 

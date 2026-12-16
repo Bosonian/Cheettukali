@@ -117,7 +117,7 @@ export class GameHub implements DurableObject {
   private rooms = new Map<string, RoomInstance>();
   private socketContext = new Map<WebSocket, { roomCode: string; clientToken: string }>();
   private socketRates = new Map<WebSocket, { windowStart: number; count: number }>();
-  private voice: VoiceHub;
+  private voice: VoiceHub<RoomInstance>;
 
   private releaseSocket(ws: WebSocket) {
     this.voice.leave(ws);
@@ -127,7 +127,17 @@ export class GameHub implements DurableObject {
   private origin = '';
 
   constructor(state: DurableObjectState, env: Env) {
-    this.voice = new VoiceHub((ws, event) => this.send(ws, event), createTurnIssuer(env));
+    this.voice = new VoiceHub<RoomInstance>(
+      (ws, event) => this.send(ws, event),
+      createTurnIssuer(env),
+      (room, count) => {
+        // Only the aggregate changes outside the call. No storage writes or room-list broadcasts.
+        for (const { ws, connected } of room.playersByToken.values()) {
+          if (ws && connected && this.socketContext.get(ws)?.roomCode === room.roomCode)
+            this.send(ws, { type: 'table_voice_count', roomCode: room.roomCode, count });
+        }
+      },
+    );
     this.state = state;
     this.state.blockConcurrencyWhile(async () => {
       await this.restoreRoomsFromStorage();
@@ -1580,6 +1590,7 @@ export class GameHub implements DurableObject {
     const saved = room.savedTable;
     return {
       voiceAvailable: features.voiceChat,
+      voiceCount: this.voice.count(room),
       roomCode: room.roomCode,
       gameId: room.gameId,
       status: room.status,

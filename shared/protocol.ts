@@ -15,6 +15,7 @@ export interface RoomSeatSlot {
 
 export interface RoomSnapshot extends GameSettings {
   voiceAvailable?: boolean;
+  voiceCount?: number;
   roomCode: string;
   gameId: string;
   status: 'lobby' | 'playing';
@@ -142,6 +143,7 @@ export type ClientMessage =
 // Server -> Client WebSocket messages
 export type ServerMessage =
   | VoiceEvent
+  | { type: 'table_voice_count'; roomCode: string; count: number }
   | {type:'action_accepted'; gameId:string; rematch:boolean}
   | { type: 'saved_table_preview'; invite: string; table: SavedTablePreview }
   | { type: 'saved_table_owner'; table: SavedTableSettings & { id: string; lineups: SavedLineup[]; activeLineupId: string | null }; recoveryKey?: string }

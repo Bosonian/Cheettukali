@@ -329,6 +329,9 @@ export function useWifiClient(
             return;
           }
           switch (msg.type) {
+            case 'table_voice_count':
+              setRoom((room) => room?.roomCode === msg.roomCode ? { ...room, voiceCount: msg.count } : room);
+              break;
             case 'voice_roster':
             case 'voice_signal':
             case 'voice_removed':
