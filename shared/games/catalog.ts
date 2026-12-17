@@ -289,6 +289,7 @@ export const LUDO_META: CardGameCatalogEntry = {
       bullets: [
         'Seat 1 opens. Roll a six to enter at your symbol. A six or capture earns another roll. A third six ends your turn.',
         'Move clockwise. Stars and starts protect everyone. Elsewhere landing on rival pieces sends them all back. Reach home exactly with every piece to win.',
+        'Your start is square 1. Gold markers count every five spaces from your start. The number on each piece matches its move button.',
         'Check the lobby for house switches. Quick Ludo uses two pieces and any roll to enter.',
       ],
     },

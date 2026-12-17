@@ -1,12 +1,12 @@
 # Resume Turup
 
-Branch **feat/snakes-and-ladders** from 157f344 on main. The owner wants Turup to focus on card and board games. The only additions are Snakes & Ladders and Four in a Row. Both are implemented locally. No PR, push or release for these changes. The earlier voice changes are on main through PR #8.
+Branch **feat/snakes-and-ladders** from 157f344 on main. The owner wants Turup to focus on card and board games. Snakes & Ladders, Four in a Row and the numbered boards for Ludo and Quick Ludo are implemented locally. No PR, push or release for these changes. The earlier voice changes are on main through PR #8.
 
 ## Board game handoff
 
-1. Next, review the two boards on physical phones, including small landscape viewports, screen readers and in-app browsers. Try the new guide at /games/family-boards and games at /?game=snakes and /?game=four-in-a-row on the local Worker. Seek approval before production release. The new rules and controls are in English.
+1. Next, review the four board options on physical phones, including small landscape viewports, screen readers and in-app browsers. Try the new guide at /games/family-boards and games at /?game=snakes, /?game=four-in-a-row, /?game=ludo and /?game=quick-ludo on the local Worker. Seek approval before production release. The new rules and controls are in English.
 2. See shared/games/snakes.ts and fourInRow.ts, shared/dice.ts, shared/features.ts, src/components/FamilyBoards.tsx, src/styles/family.css and the two server action handlers. Public boards share a phone without a handoff curtain. Room revisions prevent stale replays. New games use the existing storage and optional local history. No new environment variables.
-3. Run the commands below, including python scripts/check_boards.py after starting local Wrangler. See TEST_RESULTS.md for simulation, browser and multiplayer coverage. Test mixed old and new clients before rollout. Existing clients may need a refresh to open a newly added game.
+3. Run the commands below, including python scripts/check_boards.py and python scripts/check_ludo_numbers.py after starting local Wrangler. See TEST_RESULTS.md for simulation, browser and multiplayer coverage. Test mixed old and new clients before rollout. Existing clients may need a refresh to open a newly added game.
 
 ## Prior release context
 
