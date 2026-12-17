@@ -397,3 +397,34 @@ describe('private voice', () => {
     expect(replacement.last('game_state')).toBeDefined();
   });
 });
+
+it.each([
+  ['snakes', { type: 'roll', value: 42 }],
+  ['four-in-a-row', { type: 'drop_piece', column: 3 }],
+])('validates %s moves and restores the board after a Worker restart', async (gameId, action) => {
+  const server = startHub(), host = player('board1'), guest = player('board2');
+  await server.send(host, { type: 'create_room', gameId });
+  const { roomCode } = host.last('joined').room;
+  if (gameId === 'snakes') await server.send(host, { type: 'update_settings', seatCount: 2 });
+  await server.send(guest, { type: 'join_room', roomCode });
+  await server.send(host, { type: 'start_game' });
+  const initial = host.last('game_state');
+  const move = { type: 'game_action', action, revision: initial.revision };
+  await server.send(guest, move);
+  await server.send(host, { type: 'game_action', action });
+  expect(host.last('game_state')).toEqual(initial);
+  await server.send(host, move);
+  const after = host.last('game_state');
+  if (gameId === 'snakes') {
+    expect(after.view.last.die).toBeGreaterThan(0);
+    expect(after.view.last.die).toBeLessThan(7);
+  } else expect(after.view.grid[38]).toBe(0);
+  expect(guest.last('game_state').view).toEqual({ ...after.view, viewerSeat: 1 });
+  await server.send(host, move);
+  expect(host.last('game_state')).toEqual(after);
+  const restored = startHub(server.storage);
+  await restored.send(guest, { type: 'reconnect_room', roomCode });
+  const { view } = guest.last('game_state');
+  expect(view.viewerSeat).toBe(1);
+  expect(view.grid ?? view.squares).toEqual(after.view.grid ?? after.view.squares);
+});

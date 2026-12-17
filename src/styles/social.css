@@ -125,6 +125,27 @@
   border-radius: 16%;
   font-size: 4cqw;
 }
+.board .milestone {
+  background: #fff3d4;
+  border-color: #d7b878;
+  align-content: center;
+}
+.ludo-step {
+  font:
+    700 3.2cqw/1 system-ui,
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.035em;
+}
+.milestone .ludo-step {
+  color: #705029;
+}
+.milestone span {
+  font-size: 2.4cqw;
+}
+.milestone span + .ludo-step {
+  font-size: 2.8cqw;
+}
 .board-heart {
   left: 50%;
   top: 50%;
@@ -136,8 +157,12 @@
   height: 5.8%;
   padding: 0;
   border-radius: 50%;
-  font-size: 3cqw;
-  color: white;
+  font:
+    800 3.7cqw/1 system-ui,
+    sans-serif;
+  color: #fffdf6;
+  text-shadow: 0 1px 1px #0005;
+  background-image: linear-gradient(#ffffff25, transparent 38%, #0002);
   opacity: 1;
   border: 1px solid white;
   box-shadow:
@@ -147,12 +172,44 @@
     top 0.32s,
     left 0.32s;
 }
+.board .piece.in-yard {
+  width: 8%;
+  height: 8%;
+  font-size: 4.6cqw;
+  border: 0.55cqw solid #fff4d9;
+}
+.board .piece-mark {
+  position: absolute;
+  top: -18%;
+  left: -18%;
+  display: grid;
+  place-items: center;
+  width: 2.65cqw;
+  aspect-ratio: 1;
+  background: #fffdf6;
+  border-radius: 50%;
+  font-size: 2cqw;
+  text-shadow: none;
+}
+.board .piece.stacked {
+  border: 0;
+  box-shadow: 0 0 0 0.25cqw #fff;
+}
 .board .piece.movable {
   box-shadow:
     0 0 0 0.55cqw #19332b,
     0 0 0 1.2cqw #ffd148;
   cursor: pointer;
   z-index: 4;
+}
+.board .piece.stacked.movable {
+  box-shadow:
+    inset 0 0 0 0.23cqw #ffdf71,
+    0 0 0 0.35cqw #ffdf71;
+}
+.board .piece:focus-visible {
+  outline: 0.65cqw solid #102f34;
+  outline-offset: 0.55cqw;
 }
 .destination {
   height: 7%;
@@ -161,6 +218,30 @@
   border: 3px dashed #233735;
   z-index: 3;
   pointer-events: none;
+}
+.ludo-moves {
+  display: grid;
+  grid-template-columns: 50px repeat(3, minmax(0, 1fr));
+  gap: 5px;
+}
+.ludo-moves:has(button:nth-child(5)) {
+  grid-template-columns: 50px repeat(4, minmax(0, 1fr));
+}
+.ludo-moves button {
+  padding: 5px 2px;
+  font-size: clamp(0.78rem, 3.6vw, 0.92rem);
+  font-variant-numeric: tabular-nums;
+}
+.race:has(.ludo-moves) .dice-panel {
+  width: min(100%, 410px);
+}
+@media (orientation: landscape) and (max-height: 650px) {
+  .dice-panel .ludo-moves:has(button:nth-child(5)) {
+    grid-template-columns: 50px repeat(2, minmax(0, 1fr));
+  }
+  .ludo-moves:has(button:nth-child(5)) .die {
+    grid-row: span 2;
+  }
 }
 .dice-panel p {
   margin: 6px 0;

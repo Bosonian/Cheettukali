@@ -53,6 +53,9 @@ function getInitialParamsFromUrl(): { roomCode: string; gameId: string | null } 
     const roomCode = (params.get('room') ?? '').trim().toUpperCase().slice(0, 6);
     const rawGame = (params.get('game') ?? '').trim().toLowerCase();
     const gameMap: Record<string, string> = {
+      snakes: 'snakes',
+      'snakes-and-ladders': 'snakes',
+      'four-in-a-row': 'four-in-a-row',
       bluff: 'bluff',
       ludo: 'ludo',
       'quick-ludo': 'quick-ludo',
@@ -253,9 +256,20 @@ export const App: React.FC = () => {
       onLeave: () => void;
     },
   ) => {
-    if (view.gameId === 'bluff' || 'positions' in view) {
+    if (
+      view.gameId === 'bluff' ||
+      'positions' in view ||
+      view.gameId === 'snakes' ||
+      view.gameId === 'four-in-a-row'
+    ) {
       return (
-        <SocialTable view={view} {...props} locale={region.locale} rules={() => openRules(view.gameId)} />
+        <SocialTable
+          sharedPhone={offline.active && offline.mode === 'pass_and_play'}
+          view={view}
+          {...props}
+          locale={region.locale}
+          rules={() => openRules(view.gameId)}
+        />
       );
     }
     if (view.gameId === 'rummy') {

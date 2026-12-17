@@ -274,6 +274,7 @@ export const BLUFF_META: CardGameCatalogEntry = {
 };
 export const LUDO_META: CardGameCatalogEntry = {
   id: 'ludo',
+  board: true,
   name: 'Ludo',
   shortName: 'Ludo',
   tagline: 'Race four pieces around the board and bring them home.',
@@ -288,6 +289,7 @@ export const LUDO_META: CardGameCatalogEntry = {
       bullets: [
         'Seat 1 opens. Roll a six to enter at your symbol. A six or capture earns another roll. A third six ends your turn.',
         'Move clockwise. Stars and starts protect everyone. Elsewhere landing on rival pieces sends them all back. Reach home exactly with every piece to win.',
+        'Your start is square 1. Gold markers count every five spaces from your start. The number on each piece matches its move button.',
         'Check the lobby for house switches. Quick Ludo uses two pieces and any roll to enter.',
       ],
     },
@@ -300,6 +302,63 @@ export const QUICK_META: CardGameCatalogEntry = {
   shortName: 'Quick Ludo',
   tagline: 'Two pieces each. Enter on any roll.',
 };
+export const SNAKES_META: CardGameCatalogEntry = {
+  id: 'snakes',
+  board: true,
+  name: 'Snakes & Ladders',
+  shortName: 'Snakes & Ladders',
+  tagline: 'Climb the ladders, dodge the snakes and land exactly on 100.',
+  description: 'A roll-and-move race for 2–4 people.',
+  minPlayers: 2,
+  maxPlayers: 4,
+  teamBased: false,
+  playable: true,
+  rules: [
+    {
+      title: 'Race to 100',
+      bullets: [
+        'Everyone starts just before 1. Seat 1 rolls first. Move by the number on the die, starting on any roll. Players can share a square.',
+        'Land at the foot of a ladder to climb up, or on a snake’s head to slide down. Passing over either does nothing.',
+        'A six that moves you earns another roll. Otherwise the next seat rolls. Land exactly on 100 to win. If you overshoot, stay put and pass the die.',
+      ],
+    },
+    {
+      title: 'Try a turn',
+      bullets: [
+        'From 18, a four takes you to 22. From 18, a three lands you on the ladder at 21 and lifts you to 58.',
+      ],
+    },
+  ],
+};
+export const FOUR_META: CardGameCatalogEntry = {
+  id: 'four-in-a-row',
+  board: true,
+  name: 'Four in a Row',
+  shortName: 'Four in a Row',
+  tagline: 'Drop a piece into a column. Line up four before your rival.',
+  description: 'A two-player gravity puzzle on a seven-column board.',
+  minPlayers: 2,
+  maxPlayers: 2,
+  exactPlayers: 2,
+  teamBased: false,
+  playable: true,
+  rules: [
+    {
+      title: 'Make a line',
+      bullets: [
+        'Choose a column. Your piece falls to its lowest empty space. Full columns cannot take another piece.',
+        'Take turns. The first to line up four or more horizontally, vertically or diagonally wins. A full board with no line is a draw.',
+        'Seat 1 opens the first game. The starting player alternates on rematches.',
+      ],
+    },
+    {
+      title: 'Watch the gaps',
+      bullets: [
+        'A diagonal threat only matters this turn if the winning space has support. Check where the next piece would actually land before you block.',
+      ],
+    },
+  ],
+};
 export const GAME_CATALOG: CardGameCatalogEntry[] = [
   TWENTY_EIGHT_META,
   RUMMY_META,
@@ -310,6 +369,8 @@ export const GAME_CATALOG: CardGameCatalogEntry[] = [
   ...(features.bluff ? [BLUFF_META] : []),
   ...(features.ludo ? [LUDO_META] : []),
   ...(features.quickLudo ? [QUICK_META] : []),
+  ...(features.snakes ? [SNAKES_META] : []),
+  ...(features.fourInRow ? [FOUR_META] : []),
 ];
 
 export const getMeta = (id: string) => GAME_CATALOG.find((g) => g.id === id);

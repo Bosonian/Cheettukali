@@ -1,5 +1,8 @@
 import { VoiceButton } from './VoiceControls.js';
-import { useEffect, useState } from 'react';
+import type { SnakesView } from '../../shared/games/snakes.js';
+import type { FourView } from '../../shared/games/fourInRow.js';
+import { getMeta } from '../../shared/games/catalog.js';
+import { lazy, useEffect, useState } from 'react';
 import { STANDARD_RANKS, type Rank } from '../../shared/cards.js';
 import type { AnyGameAction } from '../../shared/games/index.js';
 import type { BluffView } from '../../shared/games/bluff.js';
@@ -10,11 +13,14 @@ import { ReactionTray } from './ReactionTray.js';
 import { ResultShare } from './ResultShare.js';
 import '../styles/social.css';
 
+const FamilyBoards = lazy(() => import('./FamilyBoards.js'));
+
 interface Actions {
   onAction: (a: AnyGameAction) => void;
 }
 interface Props extends Actions {
-  view: BluffView | LudoView;
+  view: BluffView | LudoView | SnakesView | FourView;
+  sharedPhone?: boolean;
   locale: RegionLocale;
   rules: () => void;
   onSendEmote?: (id: string) => void;
@@ -27,6 +33,7 @@ const colors = ['#b93846', '#11755f', '#ae5b08', '#365bb2'];
 const symbols = ['◆', '●', '▲', '■'];
 export function SocialTable({
   view: v,
+  sharedPhone = false,
   onAction,
   onLeave,
   onSendEmote,
@@ -36,12 +43,13 @@ export function SocialTable({
   isHost,
   onReturnToLobby,
 }: Props) {
-  const title = v.gameId === 'bluff' ? 'Bluff' : v.gameId === 'ludo' ? 'Ludo' : 'Quick Ludo';
+  const title = getMeta(v.gameId)?.shortName;
+  const family = v.gameId === 'snakes' || v.gameId === 'four-in-a-row';
   return (
-    <section className="social-table">
+    <section className={family ? 'social-table family-table' : 'social-table'}>
       <header>
         <strong>{title}</strong>
-          <VoiceButton />
+        <VoiceButton />
         {onSendEmote && <ReactionTray send={onSendEmote} lang={locale} />}
         <button onClick={rules}>Rules</button>
         {isHost && <button onClick={onReturnToLobby}>Lobby</button>}
@@ -55,22 +63,36 @@ export function SocialTable({
       </header>
       <div className="social-seats">
         {v.seats.map((s, i) => {
-          const hero = side(i, v.seats.length);
+          const hero = family ? i : side(i, v.seats.length);
           return (
             <span key={i} className={v.phase !== 'match_over' && v.currentSeat === i ? 'turn' : ''}>
-              {'positions' in v && <b style={{ color: colors[hero] }}>{symbols[hero]}</b>} {s.name}
-              {!s.connected && !s.isBot ? ' (away)' : ''} ·{' '}
-              {'cardCount' in s
-                ? s.cardCount + ' cards'
-                : 'positions' in v
-                  ? v.positions[i].filter((p) => p === HOME).length + ' home'
-                  : ''}
+              {(family || 'positions' in v) && <b style={{ color: colors[hero] }}>{symbols[hero]}</b>}{' '}
+              {s.name}
+              {!s.connected && !s.isBot ? ' (away)' : ''}
+              {family && !sharedPhone && i === v.viewerSeat && ' (you)'}
+              {v.gameId !== 'four-in-a-row' && ' · '}
+              {v.gameId === 'snakes'
+                ? v.squares[i] || 'Start'
+                : 'cardCount' in s
+                  ? s.cardCount + ' cards'
+                  : 'positions' in v
+                    ? v.positions[i].filter((p) => p === HOME).length + ' home'
+                    : ''}
               {emotesBySeat?.[i] && <em>{emotesBySeat[i].emote}</em>}
             </span>
           );
         })}
       </div>
-      {v.phase === 'match_over' ? (
+      {family ? (
+        <FamilyBoards
+          view={v}
+          onAction={onAction}
+          onLeave={onLeave}
+          sharedPhone={sharedPhone}
+          colors={colors}
+          symbols={symbols}
+        />
+      ) : v.phase === 'match_over' ? (
         <section className="social-end panel stack">
           <h2>{v.seats[v.winnerSeat!].name} wins!</h2>
           <p>
@@ -205,22 +227,45 @@ const arm: XY[] = [
   [8, 0],
 ];
 export const track = [0, 1, 2, 3].flatMap((n) => arm.map((c) => rotate(c, n)));
+// Lay out pieces in screen space so their numbers stay upright after the board rotates.
+function stackStyle(index: number, count: number, home: boolean) {
+  if (count === 1) return {};
+  const columns = Math.ceil(Math.sqrt(count));
+  const rows = Math.ceil(count / columns);
+  const row = Math.floor(index / columns);
+  const inRow = Math.min(columns, count - row * columns);
+  const size = Math.min(5.8, (home ? 17 : 7.2) / columns);
+  return {
+    width: size + '%',
+    height: size + '%',
+    fontSize: size * 0.74 + 'cqw',
+    marginLeft: ((index % columns) - (inRow - 1) / 2) * size + '%',
+    marginTop: (row - (rows - 1) / 2) * size + '%',
+  };
+}
+
 function Board({ view: v, onAction }: Actions & { view: LudoView }) {
   const mine = v.viewerSeat === v.currentSeat;
   const [hover, setHover] = useState(-1);
   const n = v.seats.length;
-  const shift = (3 - side(v.viewerSeat, n) + 4) % 4;
-  const place = (xy: XY) => {
-    const [x, y] = rotate(xy, shift);
+  const viewerSide = side(v.viewerSeat, n);
+  const shift = (3 - viewerSide + 4) % 4;
+  const place = ([x, y]: XY) => {
     return { left: ((x + 0.5) * 100) / 15 + '%', top: ((y + 0.5) * 100) / 15 + '%' };
   };
   function position(s: number, p: number, t: number): XY {
     const area = side(s, n);
-    if (p === -1) return rotate([t % 2 ? 4 : 1, t >= 2 ? 4 : 1], area);
+    if (p === -1) {
+      // Rotate the yard, but lay out its numbered pieces in reading order.
+      const [x, y] = rotate([2.5, 2.5], (area + shift) % 4);
+      return [x + (t % 2 ? 1.5 : -1.5), y + (v.gameId === 'quick-ludo' ? 0 : t >= 2 ? 1.5 : -1.5)];
+    }
     if (p === HOME) return [7, 7];
-    return p >= 51 ? rotate([p - 50, 7], area) : track[cell(v, s, p)];
+    return p >= 51 ? rotate([p - 50, 7], (area + shift) % 4) : rotate(track[cell(v, s, p)], shift);
   }
-  const count = new Map<string, number>();
+  // Move buttons use one-based progress along the viewer's route, including the home lane.
+  const markers = new Map<number, number>();
+  for (let step = 5; step <= 50; step += 5) markers.set(cell(v, v.viewerSeat, step - 1), step);
   const tokens = v.positions.flatMap((tokens, s) =>
     tokens.map((p, t) => ({ s, p, t, xy: position(s, p, t) })),
   );
@@ -230,25 +275,41 @@ function Board({ view: v, onAction }: Actions & { view: LudoView }) {
       <div className="board" aria-label="Ludo board">
         {[0, 1, 2, 3].map((i) => (
           <div key={i}>
-            <div className="yard" style={{ ...place(rotate([2.5, 2.5], i)), background: colors[i] }}>
+            <div
+              className="yard"
+              style={{ ...place(rotate([2.5, 2.5], (i + shift) % 4)), background: colors[i] }}
+            >
               {symbols[i]}
             </div>
             {Array.from({ length: 6 }, (_, j) => (
               <i
                 key={j}
                 className="square"
-                style={{ ...place(rotate([j + 1, 7], i)), background: colors[i], color: 'white' }}
+                style={{
+                  ...place(rotate([j + 1, 7], (i + shift) % 4)),
+                  background: colors[i],
+                  color: 'white',
+                }}
               >
-                ·
+                {i === viewerSide && j === 3 ? <b className="ludo-step">55</b> : '·'}
               </i>
             ))}
           </div>
         ))}
-        {track.map((xy, i) => (
-          <i key={i} className="square" style={{ ...place(xy), color: colors[Math.floor(i / 13)] }}>
-            {i % 13 === 0 ? symbols[i / 13] : SAFE.includes(i) ? '★' : ''}
-          </i>
-        ))}
+        {track.map((xy, i) => {
+          const marker = markers.get(i);
+          const symbol = i % 13 === 0 ? symbols[i / 13] : SAFE.includes(i) ? '★' : '';
+          return (
+            <i
+              key={i}
+              className={'square' + (marker ? ' milestone' : '')}
+              style={{ ...place(rotate(xy, shift)), color: colors[Math.floor(i / 13)] }}
+            >
+              {symbol && <span>{symbol}</span>}
+              {marker && <b className="ludo-step">{marker}</b>}
+            </i>
+          );
+        })}
         <span className="board-heart">✦</span>
         {preview !== undefined && (
           <i
@@ -258,30 +319,39 @@ function Board({ view: v, onAction }: Actions & { view: LudoView }) {
             )}
           />
         )}
-        {tokens.map(({ s, t, xy }) => {
-          const key = xy.join(),
-            order = count.get(key) ?? 0;
-          count.set(key, order + 1);
-          const area = side(s, n),
-            legal = mine && v.viewerSeat === s && v.legal.includes(t);
-          const offset = order ? ((order % 3) - 1) * 0.95 : 0;
+        {tokens.map((token) => {
+          const { s, t, xy, p } = token;
+          const area = side(s, n);
+          const legal = mine && v.viewerSeat === s && v.legal.includes(t);
+          const stack = tokens.filter((other) => other.xy[0] === xy[0] && other.xy[1] === xy[1]);
+          const label = v.seats[s].name + ' piece ' + (t + 1);
           return (
             <button
               key={s + '-' + t}
-              aria-label={v.seats[s].name + ' piece ' + (t + 1)}
+              aria-label={label}
+              title={label}
               onFocus={() => setHover(t)}
               onPointerEnter={() => setHover(t)}
               disabled={!legal}
-              className={'piece' + (legal ? ' movable' : '')}
+              className={
+                'piece' +
+                (legal ? ' movable' : '') +
+                (p === -1 ? ' in-yard' : '') +
+                (stack.length > 1 ? ' stacked' : '')
+              }
               style={{
                 ...place(xy),
-                background: colors[area],
-                marginLeft: offset + '%',
-                marginTop: order ? (order % 2) * 2 - 1 + '%' : 0,
+                backgroundColor: colors[area],
+                ...stackStyle(stack.indexOf(token), stack.length, p === HOME),
               }}
               onClick={() => onAction({ type: 'move', token: t })}
             >
-              {symbols[area]}
+              {t + 1}
+              {p >= 0 && p < HOME && stack.length === 1 && (
+                <span className="piece-mark" aria-hidden="true" style={{ color: colors[area] }}>
+                  {symbols[area]}
+                </span>
+              )}
             </button>
           );
         })}
@@ -291,7 +361,7 @@ function Board({ view: v, onAction }: Actions & { view: LudoView }) {
         <p key={v.rolls + v.phase} className={v.lastMove?.capture ? 'capture' : ''} role="status">
           {v.statusMessage}
         </p>
-        <div className="claims">
+        <div className={mine && v.legal.length >= 3 ? 'claims ludo-moves' : 'claims'}>
           <span className="die" key={v.rolls} aria-label={'Die ' + (v.lastRoll ?? 'ready')}>
             {v.lastRoll ? '⚀⚁⚂⚃⚄⚅'[v.lastRoll - 1] : '·'}
           </span>
@@ -306,6 +376,7 @@ function Board({ view: v, onAction }: Actions & { view: LudoView }) {
                 key={t}
                 className="btn btn-primary"
                 onFocus={() => setHover(t)}
+                onPointerEnter={() => setHover(t)}
                 onClick={() => onAction({ type: 'move', token: t })}
               >
                 #{t + 1} →{' '}

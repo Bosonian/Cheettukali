@@ -5,6 +5,8 @@ export const features = {
   resultSharing: true,
   bluff: true,
   ludo: true,
+  snakes: true,
+  fourInRow: true,
   quickLudo: true,
   tutorials: true,
   daily: true,

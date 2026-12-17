@@ -29,6 +29,7 @@ export interface CardGameCatalogEntry {
   maxPlayers: number;
   exactPlayers?: number;
   teamBased: boolean;
+  board?: boolean;
   playable: boolean;
   badge?: string;
   rules: GameRuleSection[];

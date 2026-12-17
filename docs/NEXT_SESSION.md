@@ -1,8 +1,18 @@
 # Resume Turup
 
-Branch **fix/feedback-over-speech** from d68c769 on main. PR #7 shipped table voice. This follow-up shortens the required run of dominant peaks when speech overlaps feedback. Milestone 6 and the original voice, TURN and welcome changes are on main. Production TURN was enabled on 16 December 2026 with a dedicated key. The owner confirmed a working phone call. PR #7 added in-game mic controls, event-driven table voice count, bounded recovery, local echo checks, nearby phone mode and a returning-player notice. See TEST_RESULTS.md. No adjustments to ads or payments.
+Branch **feat/snakes-and-ladders** from 157f344 on main. The owner wants Turup to focus on card and board games. Snakes & Ladders, Four in a Row and the numbered boards for Ludo and Quick Ludo are implemented locally. No PR, push or release for these changes. The earlier voice changes are on main through PR #8.
 
-## Next action
+## Board game handoff
+
+1. Next, review the four board options on physical phones, including small landscape viewports, screen readers and in-app browsers. Try the new guide at /games/family-boards and games at /?game=snakes, /?game=four-in-a-row, /?game=ludo and /?game=quick-ludo on the local Worker. Seek approval before production release. The new rules and controls are in English.
+2. See shared/games/snakes.ts and fourInRow.ts, shared/dice.ts, shared/features.ts, src/components/FamilyBoards.tsx, src/styles/family.css and the two server action handlers. Public boards share a phone without a handoff curtain. Room revisions prevent stale replays. New games use the existing storage and optional local history. No new environment variables.
+3. Run the commands below, including python scripts/check_boards.py and python scripts/check_ludo_numbers.py after starting local Wrangler. See TEST_RESULTS.md for simulation, browser and multiplayer coverage. Test mixed old and new clients before rollout. Existing clients may need a refresh to open a newly added game.
+
+## Prior release context
+
+Milestone 6 and the original voice, TURN and welcome changes are on main. Production TURN was enabled on 16 December 2026 with a dedicated key. The owner confirmed a working phone call. PR #7 added in-game mic controls, event-driven table voice count, bounded recovery, local echo checks, nearby phone mode and a returning-player notice. See TEST_RESULTS.md. No adjustments to ads or payments.
+
+## Outstanding voice and operational checks
 
 1. Confirm voice release through GitHub CI, Workers Builds and a new private table at turup.app. Verify table count and per-seat TURN delivery without logging credentials. Try two phones together and a third remote friend. Exercise a Wi-Fi to cellular transition, sleep, rejoin, headphones and iOS Safari. Echo classification is a hint, not proof of co-location. Keep an eye on relay usage. No additional services are required.
 2. Keep TURN_ENABLED, TURN_KEY_ID and TURN_KEY_API_TOKEN as encrypted production Worker bindings. Never copy production settings into branch previews. Review the separate temporary test Worker and test key with the owner before retiring them. See DEPLOYMENT.md and ROLLBACK.md.

@@ -28,3 +28,14 @@ The What’s new dialog thanks players in English and Malayalam. A regular lobby
 ## Private table voice · 16 December 2026
 
 Production TURN enabled and a working phone call confirmed by the owner. The release adds a live table count, separate one-tap mic control, interruption recovery, an optional local echo check and shared-phone guidance. The English and Malayalam release note appears on the next eligible home visit. There are no new environment settings, paid services or push notifications.
+
+## 16 December 2026 · family boards · unreleased
+
+- Added Snakes & Ladders for two to four players and Four in a Row for two. Use the Board filter, a private room, solo or pass-and-play. Public boards stay visible between local turns.
+- Reused the Ludo die generator and the room revision check. Four in a Row alternates the opening player on a rematch. Optional local table history records draws separately.
+- Added a family board guide with worked examples and links to play. See shared/games/catalog.ts for house rules, shared/games/snakes.ts and fourInRow.ts for validation, and src/components/FamilyBoards.tsx for rendering.
+- No new dependencies, storage services, secrets or paid features. Existing room and WebSocket traffic still applies. Roll back with the previous build after active rooms have finished, or turn off the snakes and fourInRow flags in shared/features.ts and rebuild both sides. Remove disabled play links from the static guide when doing so.
+
+## 17 December 2026 · Ludo board labels · unreleased
+
+Standard and Quick Ludo show a number on each piece and mark every fifth square along the viewer’s route. The move buttons use the same numbers. Shared squares group pieces side by side and the yard keeps its reading order when the board rotates. No changes to dice, storage or game rules. The changes use the existing Ludo view and require no new configuration.

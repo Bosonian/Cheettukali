@@ -31,8 +31,8 @@ export function ClubHistory({ id }: { id: string }) {
           {standings(matches).map((p) => (
             <details key={p.name}>
               <summary>
-                {p.name} · {p.wins}W {p.games - p.wins}L · {Math.round((p.wins * 100) / p.games)}% · streak{' '}
-                {p.streak}
+                {p.name} · {p.wins}W {p.games - p.wins - p.draws}L{p.draws > 0 && ` ${p.draws}D`} ·{' '}
+                {Math.round((p.wins * 100) / p.games)}% · streak {p.streak}
               </summary>
               {Array.from(p.against, ([name, [w, l]]) => (
                 <div key={name}>
@@ -52,7 +52,7 @@ export function ClubHistory({ id }: { id: string }) {
               .map((r) => (
                 <li key={r.at}>
                   {new Date(r.at).toISOString().slice(0, 10)} ·{' '}
-                  {r.winners.map((i) => r.labels[i]).join(' & ')}
+                  {r.winners.map((i) => r.labels[i]).join(' & ') || 'Draw'}
                 </li>
               ))}
           </ol>

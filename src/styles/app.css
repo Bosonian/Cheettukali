@@ -5613,6 +5613,9 @@ button,
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 7px;
   }
+  .clean-home .clean-game-grid[data-category="board"] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
   .clean-game-grid .clean-game-tile {
     min-height: 83px;
     gap: 3px;

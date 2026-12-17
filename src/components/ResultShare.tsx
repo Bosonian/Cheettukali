@@ -15,6 +15,18 @@ export const ResultContext = createContext<{
 
 export function resultLines(view: AnyPlayerView, names = false) {
   const player = (i: number) => (names ? view.seats[i].name : 'Player ' + (i + 1));
+  if (view.gameId === 'four-in-a-row')
+    return [
+      view.winnerSeat === null ? 'Draw' : player(view.winnerSeat) + ' wins',
+      view.moves + ' moves',
+      view.winnerSeat === null ? 'Full board' : 'Four aligned',
+    ];
+  if (view.gameId === 'snakes')
+    return [
+      player(view.winnerSeat!) + ' wins',
+      view.rolls + ' rolls',
+      view.climbs[view.winnerSeat!] + ' ladders · ' + view.slides[view.winnerSeat!] + ' slides',
+    ];
   if (view.gameId === 'bluff') return [player(view.winnerSeat!) + ' wins', '0 cards', view.plays + ' plays'];
   if ('positions' in view)
     return [
