@@ -4,11 +4,19 @@ import type { PartyAction } from '../../shared/party.js';
 import type { RoomSnapshot } from '../../shared/protocol.js';
 import '../styles/party.css';
 
-export const ScreenContext = createContext<{ count: number; stop?: () => void }>({ count: 0 });
+export const ScreenContext = createContext<{ count: number; stop?: () => void; controller?: () => void }>({
+  count: 0,
+});
 
 export function ScreenStatus({ compact = false }: { compact?: boolean }) {
-  const { count, stop } = useContext(ScreenContext);
+  const { count, stop, controller } = useContext(ScreenContext);
   if (!count) return null;
+  if (controller)
+    return (
+      <button type="button" className="btn btn-secondary btn-sm" onClick={controller}>
+        Controller
+      </button>
+    );
   const label = count + (count === 1 ? ' shared screen' : ' shared screens');
   if (!stop) return <span aria-label={label}>{compact ? 'TV · ' + count : label}</span>;
   return (

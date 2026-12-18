@@ -116,7 +116,7 @@ export function SocialTable({
   );
 }
 
-function Bluff({ view: v, onAction }: Actions & { view: BluffView }) {
+export function Bluff({ view: v, onAction, handOnly }: Actions & { view: BluffView; handOnly?: boolean }) {
   const [ids, set] = useState<string[]>([]);
   const [rank, select] = useState<Rank>('A');
   const [now, tick] = useState(Date.now);
@@ -132,7 +132,7 @@ function Bluff({ view: v, onAction }: Actions & { view: BluffView }) {
   }, [v.phase, v.handoff, v.deadline]);
   return (
     <div className="bluff">
-      <div className="pile" key={v.plays}>
+      {!handOnly && <div className="pile" key={v.plays}>
         {v.exposed.length ? (
           v.exposed.map((card) => <PlayingCard key={card.id} card={card} showPoints={false} flipReveal />)
         ) : v.pileSize > 0 ? (
@@ -143,7 +143,7 @@ function Bluff({ view: v, onAction }: Actions & { view: BluffView }) {
         ) : (
           <span>New pile</span>
         )}
-      </div>
+      </div>}
       <p role="status">{v.statusMessage}</p>
       {v.phase === 'challenge' && (
         <div className="claims">

@@ -1,3 +1,4 @@
+import { features } from '../shared/features.js';
 import { ScreenContext } from './components/PartyControls.js';
 import { VoiceContext, useVoiceControls } from './components/VoiceControls.js';
 import { ResultContext } from './components/ResultShare.js';
@@ -18,6 +19,7 @@ import { landing, setLanguage, syncAnalytics, trackEvent } from './utils/analyti
 import { CookieConsent, getSavedConsent, isEuConsentCountry, saveConsent } from './utils/consent.js';
 import { useMatchEvents } from './hooks/useMatchEvents.js';
 
+const PhoneController = React.lazy(() => import('./components/PhoneController.js'));
 const SocialTable = React.lazy(async () => ({
   default: (await import('./components/SocialTable.js')).SocialTable,
 }));
@@ -191,8 +193,16 @@ export const App: React.FC = () => {
         ? wifi.gameView.gameId
         : wifi.room?.gameId;
 
+  const [fullTable, setFullTable] = useState(false);
+  useEffect(() => {
+    setFullTable(false);
+  }, [wifi.room?.roomCode, activeScreen]);
+  const canControl = features.tvController && !offline.active && wifi.wsConnected &&
+    wifi.room?.party?.displaying && activeScreen === 'table' &&
+    wifi.gameView?.phase !== 'match_over' && wifi.gameView?.phase !== 'round_over';
+  const controlling = canControl && !fullTable;
   const compactGameId =
-    activeScreen === 'table' && activeGameId !== 'twenty-eight' ? activeGameId : undefined;
+    !controlling && activeScreen === 'table' && activeGameId !== 'twenty-eight' ? activeGameId : undefined;
   const tableOrientation = useTableOrientation(
     compactGameId,
     fullscreen.canNativeFullscreen,
@@ -261,6 +271,10 @@ export const App: React.FC = () => {
       onLeave: () => void;
     },
   ) => {
+    if (controlling) {
+      return <PhoneController key={view.gameId} view={view} {...props} locale={region.locale}
+        rules={() => openRules(view.gameId)} showTable={() => setFullTable(true)} />;
+    }
     if (
       view.gameId === 'bluff' ||
       'positions' in view ||
@@ -398,6 +412,7 @@ export const App: React.FC = () => {
         </div>
       )}
       <ScreenContext.Provider value={{
+        controller: canControl && fullTable ? () => setFullTable(false) : undefined,
         count: offline.active ? 0 : wifi.room?.party?.screens ?? 0,
         stop: wifi.playerId && wifi.playerId === wifi.room?.hostPlayerId
           ? () => wifi.sendParty({type:'stop_screens'}) : undefined,

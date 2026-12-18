@@ -2,6 +2,7 @@
 export const features = {
   reactions: true,
   party: true,
+  tvController: true,
   audioReactions: false,
   resultSharing: true,
   bluff: true,
