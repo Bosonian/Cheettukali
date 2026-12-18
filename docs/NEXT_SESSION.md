@@ -1,6 +1,13 @@
 # Resume Turup
 
-Branch **feat/snakes-and-ladders** from 157f344 on main. The owner wants Turup to focus on card and board games. Snakes & Ladders, Four in a Row and the numbered boards for Ludo and Quick Ludo are implemented locally. No PR, push or release for these changes. The earlier voice changes are on main through PR #8.
+Branch **feat/table-screen** from ee475a7 on origin/main. PR #9 brought the two family games and numbered Ludo boards to main. The owner wants Turup to focus on card and board games. The new TV and voting work is committed locally only.
+
+## TV preview handoff
+
+1. Next, try a physical TV or mirrored laptop plus a phone camera. Open /tv/ in the display browser and scan with the host phone. Choose Play with friends and Pair TV. Test a guest vote, display privacy, a game switch, reconnection, a screen at another home and revocation. Check English wording with regional users and exercise older smart TV browsers before release. Obtain release approval. No production changes.
+2. See shared/party.ts and partyHub.ts, shared/protocol.ts, src/components/PartyScreen.tsx and PartyControls.tsx, server/roomManager.ts and worker/index.ts. The party switch in shared/features.ts disables both servers and the UI on rebuild. No credentials, storage migration or paid service added. See MULTIPLAYER_ARCHITECTURE.md for authority, voting, pairing, limits and recovery.
+3. npm run build then npm start serves the basic preview on 3000. Use the Worker commands below to include Saved Tables and voice. Run python scripts/check_party.py against the local server. BROWSERS, TURUP_LOCAL_URL and TURUP_SHOTS are optional test overrides. Tests passed locally, see TEST_RESULTS.md. Display pairing and lobby votes reset on a server restart. This is a separate browser display. For casting, mirror only its tab. No native receiver app or automatic casting.
+4. Before proposing a release, review the branch diff, repeat the normal CI checks, verify the Worker preview with real devices and check /tv/ loads after a PWA refresh. Roll back via the party flag with a clean build or revert the branch. Existing live rooms do not need a data conversion.
 
 ## Board game handoff
 

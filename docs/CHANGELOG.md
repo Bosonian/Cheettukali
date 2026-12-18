@@ -39,3 +39,7 @@ Production TURN enabled and a working phone call confirmed by the owner. The rel
 ## 17 December 2026 · Ludo board labels · unreleased
 
 Standard and Quick Ludo show a number on each piece and mark every fifth square along the viewer’s route. The move buttons use the same numbers. Shared squares group pieces side by side and the yard keeps its reading order when the board rotates. No changes to dice, storage or game rules. The changes use the existing Ludo view and require no new configuration.
+
+## 18 December 2026 · Shared table display · Development branch
+
+Added /tv/ for host-paired displays, a separate optional player QR, read-only views across all eleven existing variants, and one visible vote per person in ordinary lobbies. Reused the original boards and room servers. See MULTIPLAYER_ARCHITECTURE.md for controls, private data boundaries and limits. The new interface is in English. No production release.
