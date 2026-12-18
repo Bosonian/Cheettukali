@@ -10,9 +10,14 @@ export type PartyAction =
   | { type: 'pair_screen'; code: string; invite: boolean }
   | { type: 'stop_screens' }
   | { type: 'vote_game'; gameId: string | null };
-export type PartyCommand = PartyAction | { type: 'open_screen'; resume?: string } | { type: 'close_screen' };
+export type PartyCommand =
+  | PartyAction
+  | { type: 'open_screen'; resume?: string }
+  | { type: 'close_screen' }
+  | { type: 'screen_visibility'; visible: boolean };
 export interface PartyInfo {
   screens: number;
+  displaying: boolean;
   votes: (string | null)[];
 }
 export type PartyEvent =

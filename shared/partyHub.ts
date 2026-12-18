@@ -11,6 +11,7 @@ type Display<W> = {
   room: Room<W>;
   owner: string;
   invite: boolean;
+  visible: boolean;
   expires: number;
   detachedUntil?: number;
 };
@@ -32,6 +33,7 @@ export class PartyHub<W extends object> {
     if (!features.party) return;
     const votes = this.votes.get(room);
     return {
+      displaying: Array.from(this.byRoom.get(room) ?? []).some((d) => d.ws && d.visible),
       screens: this.byRoom.get(room)?.size ?? 0,
       votes: room.seats.map((s) => (s.playerId && s.connected ? (votes?.get(s.playerId) ?? null) : null)),
     };
@@ -65,6 +67,8 @@ export class PartyHub<W extends object> {
     for (const d of this.displays.values())
       if (d.ws === ws) {
         d.ws = null;
+        d.visible = false;
+        this.notify(d.room);
         d.detachedUntil = Date.now() + 120000;
       }
   }
@@ -115,6 +119,18 @@ export class PartyHub<W extends object> {
       if (features.party && Date.now() - this.lastSweep > 20000) this.sweep(Date.now());
       return false;
     }
+    // Pairing persists on reload. Phone controls depend on a live, foreground display.
+    if (msg.type === 'screen_visibility') {
+      if (!tv || typeof msg.visible !== 'boolean') return error('Only a paired TV can report visibility.');
+      for (const display of this.displays.values()) {
+        if (display.ws === ws && display.visible !== msg.visible) {
+          display.visible = msg.visible;
+          this.notify(display.room);
+          break;
+        }
+      }
+      return true;
+    }
     // Reserve the socket role before any asynchronous saved-table work starts.
     if (!tv && msg.type !== 'open_screen') this.clients.add(ws);
     if (tv && msg.type !== 'close_screen') return error('This screen is view only.');
@@ -147,11 +163,13 @@ export class PartyHub<W extends object> {
         if (old.ws) this.send(old.ws, { type: 'screen_end' });
         this.displays.delete(msg.resume!);
         old.ws = ws;
+        old.visible = false;
         old.detachedUntil = undefined;
         const resume = crypto.randomUUID();
         this.displays.set(resume, old);
         this.send(ws, { type: 'screen_paired', resume });
         this.publish(old.room);
+        this.notify(old.room);
         return true;
       }
       if (this.pending.size >= 500) return error('All screens are busy. Try again later.');
@@ -197,6 +215,7 @@ export class PartyHub<W extends object> {
           ws: display.ws,
           room,
           owner: id,
+          visible: false,
           invite: msg.invite === true && !room.savedTable,
           expires: now + 14400000,
         };

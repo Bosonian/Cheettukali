@@ -26,7 +26,7 @@ function table(gameId: string): ScreenRoom {
     gameState: game.createMatch(players),
   };
 }
-const view = (room: ScreenRoom) => screenView(room, { screens: 1, votes: [] }, true);
+const view = (room: ScreenRoom) => screenView(room, { screens: 1, displaying: true, votes: [] }, true);
 describe('Public table projection', () => {
   it.each(Object.keys(GAME_REGISTRY))('keeps private fields off the %s display', (id) => {
     const room = table(id);

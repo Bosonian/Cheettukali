@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { useWakeLock } from '../hooks/useWakeLock.js';
 import { side } from '../../shared/games/ludo.js';
 import { getMeta } from '../../shared/games/catalog.js';
 import type { ScreenView } from '../../shared/party.js';
@@ -24,6 +25,20 @@ function useScreen() {
   const [status, setStatus] = useState('Connecting…');
   const socket = useRef<WebSocket>();
   const [cycle, restart] = useState(0);
+  const showing = Boolean(view);
+  useWakeLock(showing);
+  useEffect(() => {
+    if (!showing) return;
+    const ws = socket.current;
+    const report = () => {
+      if (ws?.readyState === WebSocket.OPEN) {
+        ws.send(JSON.stringify({ type: 'screen_visibility', visible: !document.hidden }));
+      }
+    };
+    report();
+    document.addEventListener('visibilitychange', report);
+    return () => document.removeEventListener('visibilitychange', report);
+  }, [showing, cycle]);
   useEffect(() => {
     let ended = false,
       retry = 0,

@@ -573,3 +573,36 @@ describe('Shared displays through GameHub', () => {
     expect(tv.last('screen_view').view.votes.filter(Boolean)).toEqual([]);
   });
 });
+
+describe('TV controller presence', () => {
+  it('only enables phones while a paired display is visible and connected', async () => {
+    const server = startHub(), host = player('Host'), first = player('First'), second = player('Second');
+    await server.send(host, { type: 'create_room', gameId: 'snakes' });
+    const display = (receiver, visible) => server.send(receiver, {type: 'screen_visibility', visible});
+    const pair = async (receiver, resume) => {
+      await server.send(receiver, {type:'open_screen', resume});
+      if (!resume) await server.send(host,{type:'pair_screen',code:receiver.last('screen_code').code});
+    };
+    const status = () => host.last('party_update').party.displaying;
+    await pair(first);
+    await display(host, true);
+    expect(status()).toBe(false);
+    await display(first, true);
+    expect(status()).toBe(true);
+    await pair(second);
+    await display(second, true);
+    await display(first, false);
+    expect(status()).toBe(true);
+    server.hub.handleDisconnect(second.socket);
+    expect(status()).toBe(false);
+    expect(host.last('party_update').party.screens).toBe(2);
+    const fresh = player('Fresh');
+    await pair(fresh,second.last('screen_paired').resume);
+    expect(status()).toBe(false);
+    await display(fresh, true);
+    expect(status()).toBe(true);
+    await server.send(host, {type:'stop_screens'});
+    await display(first, true);
+    expect(status()).toBe(false);
+  });
+});
