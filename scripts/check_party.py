@@ -69,7 +69,7 @@ def run(browser, name):
     guest.get_by_text('Vote for a game',exact=False).click()
     guest.locator('.party-ballot button',has_text='Four in a Row').click()
     expect(tv.locator('.tv-roster')).to_contain_text('Four in a Row')
-    expect(host.locator('.party-controls small')).to_contain_text('Four in a Row')
+    expect(host.locator('.party-controls > small[role=status]')).to_contain_text('Four in a Row')
     assert not guest.get_by_text('Pair TV',exact=True).count()
     shot(tv,'lobby')
     assert guest.evaluate('document.documentElement.scrollWidth <= innerWidth')

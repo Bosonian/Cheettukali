@@ -51,3 +51,19 @@ Production uses a dedicated TURN key and encrypted Worker bindings TURN_ENABLED 
 3. Set the Worker runtime variable `TURN_ENABLED` to the string `true` for that environment only. Leave it absent elsewhere. Verify account pricing and configure usage alerts. Publish only to the approved test environment.
 4. Use two real devices, iOS Safari and Android Chrome, on different networks. Check both direct audio and a restricted network where WebRTC stats confirm a selected candidate of type `relay`. Verify two-way speech, mute, removal, background return, microphone teardown and continued gameplay with a failed call. Repeat with four and six participants. Verify aggregate TURN usage in Cloudflare. Do not share full WebRTC diagnostics.
 5. Turn the flag off and verify fresh calls still work directly where networks permit. Extended calls can require a voice rejoin as credentials expire. Resolve any device or privacy issues before requesting a separate public release.
+
+## TV shortcuts and optional Google Cast
+
+1. For QR, Copy TV link and Remember this TV, leave VITE_CAST_APP_ID empty. Enable party and rememberTv in shared/features.ts. Ship client and room server together. Use HTTPS for clipboard support. Try the phone and TV in different browser profiles on the same origin. On a local server at port 3000 run the following.
+
+```sh
+TURUP_LOCAL_URL=http://127.0.0.1:3000 BROWSERS="chromium firefox webkit" python scripts/check_tv_shortcuts.py
+TURUP_LOCAL_URL=http://127.0.0.1:3000 BROWSERS=chromium python scripts/check_party.py
+```
+
+2. For a simulated Cast test only, create a separate disposable working copy and run `VITE_CAST_APP_ID=ABC12345 npm run build`, then `PORT=3027 npm start`. In another terminal run `TURUP_LOCAL_URL=http://127.0.0.1:3027 python scripts/check_tv_shortcuts.py --cast`. The fixture intercepts Google SDK requests. Never ship this test ID.
+3. Before live device testing obtain owner approval for registration, any Google fee and externally accessible hosting. In the [Cast SDK Developer Console](https://cast.google.com/publish/) register a **Custom Web Receiver** and the test hardware following [Google’s registration guide](https://developers.google.com/cast/docs/registration). Use an approved HTTPS test origin with /tv/cast/ as its receiver URL. Both phone and receiver must reach the same origin without a workspace login. The private development preview cannot serve as that receiver.
+4. Put the **public** application ID in VITE_CAST_APP_ID at build time for that environment. Keep googleCast enabled. Rebuild, check /tv/cast/ and /ws, and use Chrome on Android or desktop with the registered TV on the same Wi-Fi. Test Play on TV → Enable Google Cast → Choose TV, cancellation, private cards, board games, ending the session, reconnecting, blocked SDK and QR fallback. Verify the TV actually returns control after the host stops sharing. Use browser pairing for iPhone or unsupported TVs.
+5. The proposed production receiver is https://turup.app/tv/cast/ after a separately approved release. Confirm Google publication, the correct origin, privacy disclosures and physical tests before enabling the production sender. Keep the ID absent from ordinary builds until ready. No registration, Google publication or production deployment is part of local verification.
+
+See the official [Web Sender](https://developers.google.com/cast/docs/web_sender) and [Web Receiver](https://developers.google.com/cast/docs/web_receiver/basic) guides.

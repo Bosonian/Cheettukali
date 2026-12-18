@@ -2,6 +2,14 @@
 
 Branch **feat/table-screen** from ee475a7 on origin/main. PR #9 brought the two family games and numbered Ludo boards to main. The owner wants Turup to focus on card and board games. The new TV and voting work is committed locally only.
 
+## TV shortcuts handoff
+
+The last completed local milestone is TV shortcuts (d0e43e7). Remember this TV, Copy TV link and the optional Cast sender/receiver are on feat/table-screen. No push or live release. Use docs/DEPLOYMENT.md for commands. Check docs/TEST_RESULTS.md for the browser matrix and harness fixes. No outstanding local failures. The private preview runs the regular Express build without a Cast app ID.
+
+1. Next test the bookmark on real TV hardware. Open /tv/ in the TV browser, scan its QR, host, choose Remember this TV, pair and confirm on the TV. In a new lobby use Connect saved TV. Test both Forget buttons. Browser storage must persist, and the TV page must be open. The shortcut cannot launch a TV.
+2. Live Google Cast remains unverified. Obtain owner approval before any fee, receiver registration, external hosting, publishing or production change. Register a Custom Web Receiver on the same HTTPS origin as the sender and set the public VITE_CAST_APP_ID for an approved device build. No secrets are needed for QR or saved screen pairing. Keep Cast disabled for ordinary users until tested. iOS browsers use standard browser pairing.
+3. Review shared/partyHub.ts, shared/tvLink.ts, src/hooks/useTvLink.ts, src/components/PartyControls.tsx, PartyScreen.tsx, CastButton.tsx, src/utils/tvCast.ts and scripts/check_tv_shortcuts.py. Shortcut keys are separate from room credentials. No server persistence, new paid service or schema change.
+
 ## Phone controller handoff
 
 The same local branch now includes controller mode. Review src/components/PhoneController.tsx, DiceController.tsx, PartyScreen.tsx, shared/partyHub.ts, src/styles/controller.css and scripts/check_party.py. Next verify one real Android phone for vibration, iOS Safari for the visual fallback, and a TV in another home. Flick at the edge, try two quick taps, switch to Show table, hide the last TV and check recovery. Test microphone and reaction access during play. The preview uses Express, with no voice. For Cloudflare use local Wrangler. Controllers are English-only. Disable features.tvController and rebuild to retain TV pairing without the controller. No new configuration, paid services or deployment permissions needed for local tests.

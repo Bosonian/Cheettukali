@@ -47,3 +47,7 @@ Added /tv/ for host-paired displays, a separate optional player QR, read-only vi
 ### Phone controller for Turup TV · Development branch
 
 Players get a hand with private actions, a flickable die with optional haptics, or a numbered column picker while a shared screen is visible. Added a per-player Show table switch, recovery after screen loss and wake-lock requests on supported browsers. Added shared/features.ts tvController so controller mode can be turned off separately from TV pairing. No schema, pricing or environment changes.
+
+### TV shortcuts · Development branch
+
+Hosts can copy the TV address for a remote app, bookmark the page and save one trusted screen for 30 days after confirming on both devices. A later lobby can connect to the waiting screen with one tap. Added a Google Cast sender and custom receiver behind an optional application ID. Live Cast awaits registration and hardware tests.
