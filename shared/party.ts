@@ -149,6 +149,14 @@ export function screenView(room: ScreenRoom, info: PartyInfo, invite: boolean): 
         v.turn = undefined;
         v.result = seats[s.pendingTrickResolution.winnerSeat].name + ' takes the trick';
       }
+      if (s.gameId === 'donkey' && s.pendingResolution) {
+        const { outcome, affectedSeat, cardsPickedUp } = s.pendingResolution;
+        v.turn = undefined;
+        v.result =
+          outcome === 'vettu'
+            ? 'Vettu! ' + seats[affectedSeat].name + ' picks up ' + cardsPickedUp + ' cards'
+            : 'Clean trick · Cards discarded';
+      }
       v.cards = s.currentTrick.map((play) => card(play.card, seats[play.seat].name));
     }
     if ('trumpRevealed' in s) {

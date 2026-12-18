@@ -58,6 +58,34 @@ describe('Public table projection', () => {
       expect(view(room).cards).toHaveLength(1);
     },
   );
+  it.each([
+    ['clean', 'Clean trick · Cards discarded'],
+    ['vettu', 'Vettu! Seat 0 picks up 2 cards'],
+  ])('pauses the TV turn prompt while a %s Donkey trick resolves', (outcome, result) => {
+    const room = table('donkey');
+    const game = GAME_REGISTRY.donkey;
+    const ranks = ['A', 'K', 'Q', 'J', '10', '9'] as const;
+    const hands = ranks.map((rank, i) => [
+      makeCard(outcome === 'vettu' && i !== 0 ? 'clubs' : 'spades', rank),
+      makeCard('hearts', rank),
+    ]);
+    Object.assign(room.gameState!, { currentSeat: 0, hands });
+    for (let i = 0; i < hands.length; i++) {
+      const seat = game.getActiveSeat(room.gameState);
+      if (seat === null) break;
+      const move = game.applyAction(room.gameState, seat, { type: 'play_card', cardId: hands[seat][0].id });
+      expect(move.ok).toBe(true);
+      room.gameState = move.state;
+    }
+    const paused = view(room);
+    expect(paused.turn).toBeUndefined();
+    expect(paused.result).toBe(result);
+    expect(paused.cards).toHaveLength(outcome === 'vettu' ? 2 : 6);
+    room.gameState = game.advanceTransition!(room.gameState);
+    expect(view(room).turn).toBe(0);
+    expect(view(room).result).toBeUndefined();
+  });
+
   it('only exposes the challenged Bluff cards', () => {
     const room = table('bluff');
     const card = makeCard('clubs', 'Q');
