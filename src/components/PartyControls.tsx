@@ -1,3 +1,6 @@
+import { features } from '../../shared/features.js';
+import { readTvLink, storeTvLink, useTvLink } from '../hooks/useTvLink.js';
+import { CastButton } from './CastButton.js';
 import { createContext, useContext, useState } from 'react';
 import { GAME_CATALOG, getMeta } from '../../shared/games/catalog.js';
 import type { PartyAction } from '../../shared/party.js';
@@ -49,6 +52,17 @@ export function PartyControls({
   clear: () => void;
 }) {
   const [code, setCode] = useState(scanned);
+  const saved = useTvLink('host');
+  const [copyStatus, setCopyStatus] = useState('');
+  async function copyAddress() {
+    try {
+      await navigator.clipboard.writeText(location.origin + '/tv/');
+      setCopyStatus('Copied. Paste into your TV remote app.');
+    } catch {
+      setCopyStatus('Press and hold the TV link above to copy it.');
+    }
+  }
+  const [remember, setRemember] = useState(false);
   const [invite, setInvite] = useState(false);
   const party = room.party;
   if (!party) return null;
@@ -65,12 +79,39 @@ export function PartyControls({
       {host ? (
         <details open={scanned ? true : undefined}>
           <summary>▣ &nbsp; {party.screens ? 'TV connected · ' + party.screens : 'Play on TV'}</summary>
+          {saved && (
+            <div className="saved-screen">
+              <button
+                type="button"
+                className="btn btn-primary"
+                onClick={() => {
+                  const link = readTvLink('host');
+                  if (link) send({ type: 'pair_remembered', link });
+                }}
+              >
+                Connect saved TV
+              </button>
+              <button type="button" className="btn btn-secondary" onClick={() => storeTvLink('host')}>
+                Forget TV
+              </button>
+              <small>Open the TV bookmark first. Only the board will be shared.</small>
+            </div>
+          )}
+          <CastButton pair={(code) => send({ type: 'pair_screen', code, invite: false })} />
           <p>
             Open{' '}
             <a href="/tv/" target="_blank" rel="noopener">
               {location.host}/tv
             </a>{' '}
-            on a TV or laptop. Scan its QR with your phone or enter the TV code here.
+            on your TV and bookmark it. Scan the QR or enter the TV code here.
+            {'clipboard' in navigator && (
+              <span className="tv-copy">
+                <button type="button" className="btn btn-secondary btn-sm" onClick={copyAddress}>
+                  Copy TV link
+                </button>
+                <small role="status">{copyStatus}</small>
+              </span>
+            )}
           </p>
           <p>
             Pair only a screen you trust. Viewers see names, votes, scores and public moves. Your hand and
@@ -84,7 +125,8 @@ export function PartyControls({
           <form
             onSubmit={(e) => {
               e.preventDefault();
-              send({ type: 'pair_screen', code, invite });
+              send({ type: 'pair_screen', code, invite, remember });
+              setRemember(false);
               setCode('');
               setInvite(false);
               clear();
@@ -109,6 +151,17 @@ export function PartyControls({
             <button className="btn btn-primary" disabled={code.length !== 8}>
               Pair TV
             </button>
+            {features.rememberTv && (
+              <label>
+                <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} />{' '}
+                Remember this TV for 30 days
+                {remember && (
+                  <small>
+                    Confirm on the TV within a minute. This replaces any previous shortcut on both devices.
+                  </small>
+                )}
+              </label>
+            )}
             {!room.savedTable && (
               <label>
                 <input type="checkbox" checked={invite} onChange={(e) => setInvite(e.target.checked)} /> Show

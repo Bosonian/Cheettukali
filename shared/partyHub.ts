@@ -1,5 +1,6 @@
 import { features } from './features.js';
 import { getMeta } from './games/catalog.js';
+import { validTvLink } from './tvLink.js';
 import { screenView, type ScreenRoom, type PartyInfo } from './party.js';
 import type { ClientMessage, ServerMessage } from './protocol.js';
 
@@ -12,6 +13,7 @@ type Display<W> = {
   owner: string;
   invite: boolean;
   visible: boolean;
+  saveUntil?: number;
   expires: number;
   detachedUntil?: number;
 };
@@ -21,7 +23,7 @@ export class PartyHub<W extends object> {
   private receivers = new WeakSet<W>();
   private clients = new WeakSet<W>();
   private lastSweep = 0;
-  private pending = new Map<string, { ws: W; expires: number }>();
+  private pending = new Map<string, { ws: W; expires: number; link?: string; visible?: boolean }>();
   private displays = new Map<string, Display<W>>();
   private byRoom = new WeakMap<Room<W>, Set<Display<W>>>();
   private votes = new WeakMap<Room<W>, Map<string, string>>();
@@ -91,6 +93,7 @@ export class PartyHub<W extends object> {
     if (!group?.size) return;
     const now = Date.now();
     for (const d of group) {
+      if (room.status !== 'lobby') d.saveUntil = undefined;
       if (
         d.owner !== room.hostPlayerId ||
         d.expires <= now ||
@@ -119,9 +122,36 @@ export class PartyHub<W extends object> {
       if (features.party && Date.now() - this.lastSweep > 20000) this.sweep(Date.now());
       return false;
     }
+    if (msg.type === 'remember_phone') {
+      if (!features.rememberTv || !tv) return error('Pair a TV first.');
+      const now = Date.now();
+      for (const display of this.displays.values()) {
+        if (
+          display.ws !== ws ||
+          !display.saveUntil ||
+          display.saveUntil <= now ||
+          display.expires <= now ||
+          display.room.status !== 'lobby' ||
+          display.room.hostPlayerId !== display.owner
+        )
+          continue;
+        display.saveUntil = undefined;
+        for (const owner of display.room.playersByToken.values()) {
+          if (owner.playerId === display.owner && owner.connected && owner.ws) {
+            const link = crypto.randomUUID();
+            this.send(ws, { type: 'screen_saved', link });
+            this.send(owner.ws, { type: 'screen_saved', link });
+            return true;
+          }
+        }
+      }
+      // A stale confirmation must not disconnect a working display.
+      return true;
+    }
     // Pairing persists on reload. Phone controls depend on a live, foreground display.
     if (msg.type === 'screen_visibility') {
       if (!tv || typeof msg.visible !== 'boolean') return error('Only a paired TV can report visibility.');
+      for (const pending of this.pending.values()) if (pending.ws === ws) pending.visible = msg.visible;
       for (const display of this.displays.values()) {
         if (display.ws === ws && display.visible !== msg.visible) {
           display.visible = msg.visible;
@@ -138,6 +168,7 @@ export class PartyHub<W extends object> {
       msg.type !== 'open_screen' &&
       msg.type !== 'close_screen' &&
       msg.type !== 'pair_screen' &&
+      msg.type !== 'pair_remembered' &&
       msg.type !== 'stop_screens' &&
       msg.type !== 'vote_game'
     )
@@ -164,6 +195,7 @@ export class PartyHub<W extends object> {
         this.displays.delete(msg.resume!);
         old.ws = ws;
         old.visible = false;
+        old.saveUntil = undefined;
         old.detachedUntil = undefined;
         const resume = crypto.randomUUID();
         this.displays.set(resume, old);
@@ -178,7 +210,8 @@ export class PartyHub<W extends object> {
         const bytes = crypto.getRandomValues(new Uint8Array(8));
         code = Array.from(bytes, (b) => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[b % 32]).join('');
       } while (this.pending.has(code));
-      this.pending.set(code, { ws, expires: now + 600000 });
+      const link = features.rememberTv && validTvLink(msg.link) ? msg.link : undefined;
+      this.pending.set(code, { ws, expires: now + 600000, link });
       this.send(ws, { type: 'screen_code', code });
       return true;
     }
@@ -207,23 +240,36 @@ export class PartyHub<W extends object> {
         this.attempts.set(ws, [...recent, now]);
         const group = this.byRoom.get(room) ?? new Set<Display<W>>();
         if (group.size >= 4) return error('Four screens already paired. Disconnect them first.');
-        const display = this.pending.get(msg.code);
+        const code = msg.type === 'pair_screen' ? msg.code : undefined;
+        let key = code;
+        if (msg.type === 'pair_remembered') {
+          if (!features.rememberTv || !validTvLink(msg.link)) return error('Pair the TV again.');
+          key = Array.from(this.pending).find(([, p]) => p.link === msg.link && p.visible)?.[0];
+          if (!key)
+            return error(
+              'Open Turup TV on your saved screen. If it is already open, pair again with the QR code.',
+            );
+        }
+        if (!key) return error('Enter the TV code.');
+        const display = this.pending.get(key);
         if (!display || room.status !== 'lobby')
           return error('Check the code on the TV. Reload the TV page for a fresh code.');
-        this.pending.delete(msg.code);
+        this.pending.delete(key);
+        const offerSave = features.rememberTv && msg.type === 'pair_screen' && msg.remember === true;
         const entry = {
           ws: display.ws,
           room,
           owner: id,
           visible: false,
-          invite: msg.invite === true && !room.savedTable,
+          invite: msg.type === 'pair_screen' && msg.invite === true && !room.savedTable,
+          saveUntil: offerSave ? now + 60000 : undefined,
           expires: now + 14400000,
         };
         const resume = crypto.randomUUID();
         group.add(entry);
         this.byRoom.set(room, group);
         this.displays.set(resume, entry);
-        this.send(display.ws, { type: 'screen_paired', resume });
+        this.send(display.ws, { type: 'screen_paired', resume, offerSave });
       }
     }
     this.publish(room);

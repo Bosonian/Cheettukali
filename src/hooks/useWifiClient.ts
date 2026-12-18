@@ -1,3 +1,4 @@
+import { storeTvLink } from './useTvLink.js';
 import type { VoiceEvent, VoiceCommand } from '../../shared/voice.js';
 import { saveHistory } from '../utils/club.js';
 import { receiveReaction } from '../components/ReactionTray.js';
@@ -329,6 +330,10 @@ export function useWifiClient(
             return;
           }
           switch (msg.type) {
+            case 'screen_saved':
+              if (storeTvLink('host', msg.link)) onToastRef.current('TV saved on this browser for 30 days.', false);
+              else onToastRef.current('Could not save this TV. You can still pair by QR.', true);
+              break;
             case 'party_update':
               setRoom(room => room?.roomCode === msg.roomCode ? {...room, party:msg.party} : room);
               break;

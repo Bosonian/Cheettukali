@@ -1,3 +1,5 @@
+import { readTvLink, storeTvLink, useTvLink } from '../hooks/useTvLink.js';
+import { receiverPage, startReceiver, stopReceiver, updateReceiver } from '../utils/tvCast.js';
 import { useEffect, useRef, useState } from 'react';
 import { useWakeLock } from '../hooks/useWakeLock.js';
 import { side } from '../../shared/games/ludo.js';
@@ -20,15 +22,35 @@ function remember(token?: string) {
 }
 
 function useScreen() {
+  const [offer, setOffer] = useState(false);
+  const [notice, setNotice] = useState('');
+  const saved = useTvLink('display');
   const [view, setView] = useState<ScreenView>();
   const [code, setCode] = useState('');
   const [status, setStatus] = useState('Connecting…');
   const socket = useRef<WebSocket>();
   const [cycle, restart] = useState(0);
   const showing = Boolean(view);
+  const advertised = useRef<string>();
+  useEffect(() => {
+    // Another tab can forget or replace a phone while this display is waiting.
+    if (!receiverPage && code && advertised.current !== saved) {
+      setCode('');
+      restart((n) => n + 1);
+    }
+  }, [code, saved]);
+  useEffect(() => {
+    if (receiverPage)
+      startReceiver()?.catch(() => setNotice('Google Cast unavailable. Scan to pair instead.'));
+  }, []);
+  useEffect(() => {
+    if (!offer) return;
+    const t = window.setTimeout(() => setOffer(false), 60000);
+    return () => clearTimeout(t);
+  }, [offer]);
   useWakeLock(showing);
   useEffect(() => {
-    if (!showing) return;
+    if (!showing && !code) return;
     const ws = socket.current;
     const report = () => {
       if (ws?.readyState === WebSocket.OPEN) {
@@ -38,7 +60,7 @@ function useScreen() {
     report();
     document.addEventListener('visibilitychange', report);
     return () => document.removeEventListener('visibilitychange', report);
-  }, [showing, cycle]);
+  }, [showing, code, cycle]);
   useEffect(() => {
     let ended = false,
       retry = 0,
@@ -57,7 +79,8 @@ function useScreen() {
       ws.onopen = () => {
         if (ended) return;
         last = Date.now();
-        ws.send(JSON.stringify({ type: 'open_screen', resume }));
+        advertised.current = receiverPage ? undefined : readTvLink('display');
+        ws.send(JSON.stringify({ type: 'open_screen', resume, link: advertised.current }));
       };
       ws.onmessage = (e) => {
         if (ended || ws !== socket.current) return;
@@ -71,9 +94,16 @@ function useScreen() {
             setView(undefined);
             setStatus('');
             setCode(msg.code);
+            if (receiverPage) updateReceiver(msg.code);
             expiry = window.setTimeout(() => restart((n) => n + 1), 600000);
             break;
+          case 'screen_saved':
+            if (!receiverPage && !storeTvLink('display', msg.link))
+              setNotice('Could not remember this phone. Use the QR code next time.');
+            break;
           case 'screen_paired':
+            updateReceiver('');
+            setOffer(!receiverPage && !!msg.offerSave);
             clearTimeout(expiry);
             resume = msg.resume;
             remember(resume);
@@ -82,6 +112,7 @@ function useScreen() {
           case 'screen_view':
             retry = 0;
             setStatus('');
+            if (msg.view.phase !== 'lobby') setOffer(false);
             setView(msg.view);
             break;
           case 'screen_end':
@@ -92,13 +123,21 @@ function useScreen() {
             setStatus(msg.type === 'error' ? msg.message : 'Screen disconnected');
             setView(undefined);
             setCode('');
+            setOffer(false);
+            updateReceiver('');
             ws.close();
+            if (msg.type === 'screen_end') {
+              if (receiverPage) stopReceiver();
+              else if (readTvLink('display')) restart((n) => n + 1);
+            }
             break;
         }
       };
       ws.onclose = () => {
         if (ended || ws !== socket.current) return;
         clearTimeout(expiry);
+        updateReceiver('');
+        setOffer(false);
         setView(undefined);
         setCode('');
         setStatus('Connection lost. Reconnecting…');
@@ -123,6 +162,7 @@ function useScreen() {
       clearTimeout(expiry);
       clearInterval(heartbeat);
       document.removeEventListener('visibilitychange', check);
+      updateReceiver('');
       socket.current?.close();
     };
   }, [cycle]);
@@ -131,7 +171,17 @@ function useScreen() {
     view,
     code,
     status,
+    offer,
+    notice,
+    saved: !receiverPage && saved,
+    confirm: (yes: boolean) => {
+      setOffer(false);
+      if (yes && socket.current?.readyState === WebSocket.OPEN)
+        socket.current.send(JSON.stringify({ type: 'remember_phone' }));
+    },
     reset: () => {
+      setOffer(false);
+      if (receiverPage) stopReceiver();
       const ws = socket.current;
       if (ws?.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ type: 'close_screen' }));
       remember();
@@ -276,7 +326,12 @@ function Table({ v }: { v: ScreenView }) {
   );
 }
 export default function PartyScreen() {
-  const { view, code, status, reset } = useScreen();
+  const { view, code, status, reset, offer, confirm, notice, saved } = useScreen();
+  const confirmButton = useRef<HTMLButtonElement>(null);
+  const showOffer = offer && view?.phase === 'lobby';
+  useEffect(() => {
+    if (showOffer) confirmButton.current?.focus();
+  }, [showOffer]);
   return (
     <main className="turup-tv">
       <header>
@@ -285,6 +340,16 @@ export default function PartyScreen() {
           Turup <small>TV</small>
         </span>
         <nav>
+          {saved && (
+            <button
+              onClick={() => {
+                storeTvLink('display');
+                reset();
+              }}
+            >
+              Forget phone
+            </button>
+          )}
           {document.fullscreenEnabled && (
             <button
               onClick={() =>
@@ -301,6 +366,24 @@ export default function PartyScreen() {
           <button onClick={reset}>{view ? 'Disconnect' : 'New code'}</button>
         </nav>
       </header>
+      {showOffer && (
+        <section className="tv-save" aria-label="Remember this phone">
+          <div>
+            <strong>Remember this phone?</strong>
+            <p>For 30 days, its host can connect while this page is open. Replaces the last saved phone.</p>
+          </div>
+          <button ref={confirmButton} onClick={() => confirm(true)}>
+            Remember phone
+          </button>
+          <button onClick={() => confirm(false)}>Skip</button>
+        </section>
+      )}
+      {notice && <span role="alert">{notice}</span>}
+      {saved && code && (
+        <span className="tv-shortcut" role="status">
+          Ready · Tap Connect saved TV on your phone
+        </span>
+      )}
       {view ? <Table v={view} /> : code ? <Pair code={code} /> : <h2 role="status">{status}</h2>}
       <footer>
         <span>♣ &nbsp; {location.host}/tv</span>

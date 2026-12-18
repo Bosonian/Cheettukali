@@ -7,12 +7,14 @@ import type { SnakesView } from './games/snakes.js';
 import type { FourView } from './games/fourInRow.js';
 
 export type PartyAction =
-  | { type: 'pair_screen'; code: string; invite: boolean }
+  | { type: 'pair_screen'; code: string; invite: boolean; remember?: boolean }
+  | { type: 'pair_remembered'; link: string }
   | { type: 'stop_screens' }
   | { type: 'vote_game'; gameId: string | null };
 export type PartyCommand =
   | PartyAction
-  | { type: 'open_screen'; resume?: string }
+  | { type: 'open_screen'; resume?: string; link?: string }
+  | { type: 'remember_phone' }
   | { type: 'close_screen' }
   | { type: 'screen_visibility'; visible: boolean };
 export interface PartyInfo {
@@ -22,7 +24,8 @@ export interface PartyInfo {
 }
 export type PartyEvent =
   | { type: 'screen_code'; code: string }
-  | { type: 'screen_paired'; resume: string }
+  | { type: 'screen_paired'; resume: string; offerSave?: boolean }
+  | { type: 'screen_saved'; link: string }
   | { type: 'screen_end' }
   | { type: 'screen_view'; view: ScreenView }
   | { type: 'party_update'; roomCode: string; party: PartyInfo };

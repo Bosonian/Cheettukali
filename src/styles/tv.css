@@ -358,3 +358,55 @@
     font-size: min(1em, 2.45vh);
   }
 }
+.turup-tv nav {
+  flex-wrap: wrap;
+  justify-content: end;
+}
+.tv-save {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.8em;
+  max-width: min(91vw, 1180px);
+  padding: 0.8em 1em;
+  background: #092f27;
+  border: 1px solid var(--gold);
+  border-radius: 1em;
+  margin: 0.6em 0;
+}
+.tv-save div {
+  flex: 1 1 18em;
+}
+.tv-save p {
+  margin: 0.3em 0 0;
+  font-size: 0.85em;
+}
+.tv-save button {
+  min-height: 46px;
+  padding: 0.7em 1em;
+  border: 1px solid var(--gold);
+  border-radius: 12px;
+}
+.tv-save button:focus,
+.tv-save button:hover {
+  background: var(--gold);
+  color: #082e27;
+  outline: 3px solid #fff;
+}
+.tv-shortcut {
+  font-weight: 600;
+  color: var(--gold);
+  padding: 0.3em 0.6em;
+}
+@media (min-width: 721px) and (orientation: landscape) {
+  .tv-save ~ .tv-table {
+    padding-block: 1vh;
+  }
+  .tv-save ~ .tv-table .tv-ticket {
+    gap: 0.7em;
+    padding-block: 2vh;
+  }
+  .tv-save ~ .tv-table .qr-box {
+    width: min(20vw, 30vh);
+  }
+}

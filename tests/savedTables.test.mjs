@@ -444,6 +444,55 @@ describe('Shared displays through GameHub', () => {
     return { server, host, guest, tv, roomCode, pair: { type: 'pair_screen', code, invite: true } };
   }
 
+  it('requires both devices to agree and keeps the shortcut out of guest, lobby and saved state', async () => {
+    const { server, host, guest, tv, pair } = await setup();
+    await server.send(host, { ...pair, remember: true });
+    expect(tv.last('screen_paired').offerSave).toBe(true);
+    expect(host.last('screen_saved')).toBeUndefined();
+    await server.send(guest, { type: 'remember_phone' });
+    expect(host.last('screen_saved')).toBeUndefined();
+    await server.send(tv, { type: 'remember_phone' });
+    const { link } = tv.last('screen_saved');
+    expect(link).toBeTruthy();
+    expect(host.last('screen_saved').link).toBe(link);
+    expect(guest.last('screen_saved')).toBeUndefined();
+    expect(JSON.stringify([...server.storage.records])).not.toContain(link);
+    expect(JSON.stringify(guest.last('party_update'))).not.toContain(link);
+    expect(JSON.stringify(tv.last('screen_view'))).not.toContain(link);
+    await server.send(tv, { type: 'remember_phone' });
+    expect(host.last('screen_saved').link).toBe(link);
+
+    await server.send(host, { type: 'stop_screens' });
+    const next = player('Returning');
+    await server.send(next, { type: 'open_screen', link });
+    const shortcut = { type: 'pair_remembered', link, invite: true };
+    await server.send(next, { type: 'screen_visibility', visible: false });
+    await server.send(host, shortcut);
+    expect(next.last('screen_view')).toBeUndefined();
+    await server.send(next, { type: 'screen_visibility', visible: true });
+    await server.send(guest, shortcut);
+    expect(guest.last('error').message).toContain('host');
+    await server.send(host, { ...shortcut, link: 'invalid' });
+    await server.send(host, { ...shortcut, link: crypto.randomUUID() });
+    expect(next.last('screen_view')).toBeUndefined();
+    await server.send(host, shortcut);
+    expect(next.last('screen_view').view.joinCode).toBeUndefined();
+    expect(next.last('screen_paired').offerSave).toBe(false);
+    await server.send(host, shortcut);
+    expect(host.last('party_update').party.screens).toBe(1);
+  });
+
+  it.each(['no opt-in', 'expired', 'game started'])('ignores a TV save request with %s', async (reason) => {
+    const { server, host, tv, pair } = await setup();
+    await server.send(host, { ...pair, remember: reason !== 'no opt-in' });
+    if (reason === 'expired') vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 60001);
+    if (reason === 'game started') await server.send(host, { type: 'start_game' });
+    await server.send(tv, { type: 'remember_phone' });
+    expect(tv.last('screen_saved')).toBeUndefined();
+    expect(host.last('screen_saved')).toBeUndefined();
+    expect(tv.last('screen_end')).toBeUndefined();
+  });
+
   it('requires a current host, a single-use code and a display-only socket', async () => {
     const { server, host, guest, tv, roomCode, pair } = await setup();
     await server.send(guest, pair);

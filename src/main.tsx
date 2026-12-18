@@ -34,7 +34,7 @@ class Recovery extends React.Component<React.PropsWithChildren, { failed: boolea
   }
 }
 
-const Root = features.party && /^\/tv\/?$/.test(location.pathname)
+const Root = features.party && /^\/tv(?:\/cast)?\/?$/.test(location.pathname)
   ? React.lazy(() => import('./components/PartyScreen.js'))
   : /^\/(learn\/28|daily)\/?$/.test(location.pathname)
   ? React.lazy(async () => ({ default: (await import('./Study.js')).Study }))

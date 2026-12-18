@@ -96,3 +96,38 @@
   outline: 3px solid #f4c864;
   outline-offset: 2px;
 }
+.party-controls :is(.saved-screen, .cast-choice) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 0 14px 14px;
+}
+.party-controls :is(.saved-screen, .cast-choice, form) small {
+  display: block;
+  width: 100%;
+  color: #e4eedf;
+  line-height: 1.45;
+  font-size: 0.88rem;
+}
+.party-controls :is(.saved-screen, .cast-choice) button {
+  min-height: 44px;
+}
+.party-controls .cast-choice button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.tv-copy {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+.tv-copy button {
+  min-height: 44px;
+}
+.tv-copy small {
+  flex: 1 1 11em;
+}

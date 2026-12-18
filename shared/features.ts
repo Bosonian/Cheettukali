@@ -3,6 +3,8 @@ export const features = {
   reactions: true,
   party: true,
   tvController: true,
+  rememberTv: true,
+  googleCast: true, // Also requires VITE_CAST_APP_ID at build time.
   audioReactions: false,
   resultSharing: true,
   bluff: true,
