@@ -1,3 +1,4 @@
+import { ScreenStatus } from './PartyControls.js';
 import { VoiceButton } from './VoiceControls.js';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Card, SUIT_COLOR, SUIT_LABEL, SUIT_SYMBOL } from '../../shared/cards.js';
@@ -795,6 +796,7 @@ export const FiftySixTable: React.FC<FiftySixTableProps> = ({
                   <span className="room-code-badge">{roomCode}</span>
                 </div>
                 {joinUrl && <QrCodeBox value={joinUrl} label="Table QR" />}
+                <ScreenStatus />
               </div>
             )}
 

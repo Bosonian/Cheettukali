@@ -1,0 +1,360 @@
+.turup-tv {
+  --cream: #fff2cf;
+  --gold: #ffcf74;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  overflow: auto;
+  background: radial-gradient(ellipse at 38% 38%, #13644f99, transparent 65%), #03262260;
+  border-block: 5px double #dfad54;
+  color: var(--cream);
+  padding: clamp(14px, 3vh, 42px) 5vw;
+  font-size: clamp(16px, 1.52vw, 38px);
+}
+.turup-tv :is(header, footer),
+.turup-tv header span,
+.turup-tv nav {
+  display: flex;
+  align-items: center;
+  gap: 0.65em;
+}
+.turup-tv :is(header, footer) {
+  justify-content: space-between;
+  width: 100%;
+  max-width: 1800px;
+}
+.turup-tv header span {
+  font: 700 1.65em Georgia;
+  gap: 0.35em;
+}
+.turup-tv header img {
+  border-radius: 24%;
+  width: 1.55em;
+  height: auto;
+}
+.turup-tv small {
+  font: bold 0.75em system-ui;
+  letter-spacing: 0.14em;
+  color: var(--gold);
+}
+.turup-tv header small {
+  font-size: 0.46em;
+  border: 1px solid currentColor;
+  border-radius: 6px;
+  padding: 0.2em 0.45em;
+}
+.turup-tv nav button {
+  border: 1px solid #fff3cc70;
+  border-radius: 10px;
+  padding: 0.6em 1em;
+  font-size: 0.8em;
+  min-height: 44px;
+}
+.turup-tv nav button:is(:hover, :focus-visible) {
+  background: var(--cream);
+  color: #163d34;
+}
+.turup-tv footer {
+  font-size: 0.82em;
+  color: #e2e8d9;
+}
+.tv-pair,
+.tv-table {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 1fr 1fr;
+  width: min(84vw, 1650px);
+  padding-block: 2vh;
+  gap: 4vw;
+}
+.turup-tv h1 {
+  font: bold clamp(2.5rem, min(5.4vw, 9vh), 8rem)/1.01 Georgia;
+  margin: 0.22em 0;
+  letter-spacing: -0.03em;
+  overflow-wrap: anywhere;
+}
+.turup-tv h1 em,
+.tv-pair b,
+.tv-scores p {
+  color: var(--gold);
+}
+.tv-pair p {
+  max-width: 32em;
+  line-height: 1.45;
+  margin: 0.8em 0;
+}
+.tv-art {
+  display: flex;
+  align-items: center;
+  height: 4.7em;
+  margin-bottom: 0.75em;
+}
+.tv-art i {
+  display: grid;
+  place-items: center;
+  box-shadow: 0 0.2em 0.3em #01181260;
+  border: 1px solid #e8ca85;
+  color: #13453c;
+  width: 1.65em;
+  height: 2.25em;
+  border-radius: 0.2em;
+  background: var(--cream);
+  font: normal 1.7em Georgia;
+  transform: rotate(-16deg);
+}
+.tv-art i:nth-child(2) {
+  color: #ba3642;
+  margin-left: -0.3em;
+  transform: rotate(5deg) translateY(-0.1em);
+}
+.tv-art i:last-child {
+  margin-left: 0.12em;
+  transform: rotate(15deg);
+  color: #f9dd91;
+  background: #144738;
+}
+.tv-ticket {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-self: center;
+  gap: 1.1em;
+  background: #fff3d4;
+  color: #123e34;
+  text-align: center;
+  padding: clamp(18px, 4vh, 74px) 3vw;
+  border-radius: 1em;
+  box-shadow:
+    0 0.35em #bf873c,
+    0 1em 4em #00181288;
+  border: 0.25em double #d09d52;
+}
+.tv-ticket small {
+  color: #895623;
+}
+.tv-ticket .qr-box {
+  width: clamp(160px, min(22vw, 36vh), 490px);
+  height: auto;
+  padding: 0.45em;
+  background: white;
+  box-shadow: none;
+  border: 0;
+  border-radius: 0.45em;
+}
+.tv-ticket .qr-box svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.tv-ticket strong {
+  font: 800 clamp(1.7rem, 3.3vw, 6rem)/1 system-ui;
+  letter-spacing: 0.07em;
+  white-space: nowrap;
+  border-top: 2px dashed #aa844e88;
+  padding-top: 0.45em;
+  width: 100%;
+}
+.tv-ticket span {
+  font-size: 0.83em;
+}
+.tv-table {
+  grid-template-columns: minmax(0, 4fr) minmax(0, 6fr);
+  width: min(90vw, 1800px);
+}
+.tv-table h1 {
+  font-size: clamp(2rem, min(4.2vw, 7.2vh), 7rem);
+}
+.tv-scores p {
+  font-size: 1.25em;
+  margin: 0.4em 0 0.8em;
+  overflow-wrap: anywhere;
+}
+.tv-roster {
+  display: grid;
+  gap: 0.48em;
+}
+.tv-roster > div {
+  display: flex;
+  align-items: center;
+  gap: 0.55em;
+  padding: 0.5em 0.8em;
+  border: 1px solid #ffefce42;
+  border-radius: 0.55em;
+  background: #092d27c9;
+}
+.tv-roster > div.active {
+  background: var(--cream);
+  color: #13382d;
+  border-color: #ffc451;
+  box-shadow: 0 0 0 2px #ffc451;
+}
+.tv-roster b {
+  width: 1.85em;
+  height: 1.85em;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  color: white;
+  flex: none;
+}
+.tv-roster span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: bold;
+}
+.tv-roster em {
+  margin-left: auto;
+  font-style: normal;
+  text-align: right;
+  font-size: 0.84em;
+}
+.tv-details {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6em;
+  margin-top: 1em;
+  color: var(--gold);
+}
+.tv-details span {
+  padding: 0.32em 0.6em;
+  border-radius: 0.42em;
+  background: #032b24;
+}
+.tv-board {
+  pointer-events: none;
+  display: grid;
+  place-items: center;
+}
+.tv-board :is(.race, .four-game) {
+  display: block;
+  width: min(100%, 71vh);
+  margin: auto;
+}
+.tv-board :is(.snake-map, .board, .four-grid) {
+  width: 100%;
+  max-width: none;
+}
+.tv-board :is(.dice-panel, .four-game p, .four-game small) {
+  display: none;
+}
+.tv-felt,
+.tv-wait {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 1.3em;
+}
+.tv-felt {
+  background: #05352e90;
+  border: 0.22em double #ffd78777;
+  border-radius: 3em;
+  min-height: 50vh;
+  padding: 1.5em;
+}
+.tv-wait {
+  flex-direction: column;
+  text-align: center;
+  font-size: 1.3em;
+}
+.tv-wait p {
+  text-transform: capitalize;
+}
+.tv-play {
+  width: 26%;
+  display: grid;
+  justify-items: center;
+  gap: 0.5em;
+  animation: openTable 0.25s ease-out;
+}
+.tv-play span {
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 0.86em;
+}
+.tv-card {
+  font: 700 min(5vw, 9vh) Georgia;
+  color: #0c382f;
+  background: #fff9ea;
+  width: 1.8em;
+  height: 2.45em;
+  padding: 0.12em;
+  display: flex;
+  flex-direction: column;
+  border-radius: 0.16em;
+  text-align: center;
+  box-shadow:
+    0 0.065em #d6bd8b,
+    0 0.16em 0.5em #0004;
+}
+.tv-card.red {
+  color: #b83040;
+}
+.tv-card small {
+  color: inherit;
+  text-align: left;
+  font: bold 0.56em Georgia;
+}
+@media (max-width: 720px), (orientation: portrait) {
+  .turup-tv {
+    padding: 16px 4vw;
+    gap: 1.5em;
+  }
+  .turup-tv header span {
+    font-size: 1.2em;
+  }
+  .turup-tv nav {
+    gap: 4px;
+  }
+  .turup-tv nav button {
+    padding: 0.4em 0.6em;
+  }
+  .tv-pair,
+  .tv-table {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.6em;
+  }
+  .tv-pair .tv-art {
+    display: none;
+  }
+  .tv-board :is(.race, .four-game) {
+    width: min(100%, 65vh);
+  }
+  .tv-felt {
+    min-height: 28vh;
+    gap: 0.7em;
+  }
+  .tv-card {
+    font-size: 9vw;
+  }
+  .tv-ticket .qr-box {
+    width: min(53vw, 30vh);
+  }
+  .tv-ticket {
+    padding: 1.2em;
+  }
+  .turup-tv footer {
+    flex-wrap: wrap;
+  }
+}
+
+.turup-tv footer,
+.tv-ticket span {
+  overflow-wrap: anywhere;
+}
+.tv-ticket {
+  max-width: 100%;
+  min-width: 0;
+}
+@media (min-width: 721px) and (orientation: landscape) {
+  .tv-scores:has(.tv-roster > div:nth-child(6)) {
+    font-size: min(1em, 2.45vh);
+  }
+}

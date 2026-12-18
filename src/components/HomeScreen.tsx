@@ -12,6 +12,7 @@ import { trackEvent } from '../utils/analytics.js';
 import { openWhatsAppShare } from '../utils/share.js';
 
 interface HomeScreenProps {
+  pairing:boolean;
   wsConnected: boolean;
   networkInfo: NetworkInfoResponse | null;
   openRooms: OpenRoomItem[];
@@ -101,6 +102,7 @@ function preference(key: string) {
 }
 
 export const HomeScreen: React.FC<HomeScreenProps> = ({
+  pairing,
   wsConnected,
   networkInfo,
   openRooms,
@@ -126,7 +128,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   onRefreshRooms,
   onSavedTables,
 }) => {
-  const plainVisit = !initialRoomCode && !initialGameId && !rejoinRoomCode && !window.__TURUP_TABLE_INVITE__;
+  const plainVisit = !pairing && !initialRoomCode && !initialGameId && !rejoinRoomCode && !window.__TURUP_TABLE_INVITE__;
   const ml = regionProfile.locale === 'ml';
   // Snapshot the saved nickname before any edits. Remember only a boolean in this tab.
   const [greetingName] = useState(() => {
@@ -376,6 +378,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         </section>
       )}
 
+      {features.party && pairing && <p className="panel" role="status">TV code ready. Pick a game, tap Play with friends, then confirm Pair TV in your lobby.</p>}
       {/* STEP 1: Single Unmistakable Game Picker */}
       <section className="clean-section" aria-label="Select a game">
         <div className="night-tabs">
@@ -747,6 +750,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           </button>
         )}
         <nav className="site-legal-links" aria-label="Game guides and legal">
+          {features.party && <><a href="/tv/" target="_blank" rel="noopener">Open TV screen</a><span>•</span></>}
           <a href="/games/">All Guides</a>
           <span>•</span>
           <a href="/games/28-card-game">28 Guide</a>

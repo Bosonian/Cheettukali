@@ -1,3 +1,4 @@
+import { ScreenStatus } from './PartyControls.js';
 import { VoiceButton } from './VoiceControls.js';
 import type { SnakesView } from '../../shared/games/snakes.js';
 import type { FourView } from '../../shared/games/fourInRow.js';
@@ -29,8 +30,8 @@ interface Props extends Actions {
   isHost?: boolean;
   onReturnToLobby?: () => void;
 }
-const colors = ['#b93846', '#11755f', '#ae5b08', '#365bb2'];
-const symbols = ['◆', '●', '▲', '■'];
+export const colors = ['#b93846', '#11755f', '#ae5b08', '#365bb2'];
+export const symbols = ['◆', '●', '▲', '■'];
 export function SocialTable({
   view: v,
   sharedPhone = false,
@@ -50,6 +51,7 @@ export function SocialTable({
       <header>
         <strong>{title}</strong>
         <VoiceButton />
+        <ScreenStatus compact />
         {onSendEmote && <ReactionTray send={onSendEmote} lang={locale} />}
         <button onClick={rules}>Rules</button>
         {isHost && <button onClick={onReturnToLobby}>Lobby</button>}
@@ -244,11 +246,12 @@ function stackStyle(index: number, count: number, home: boolean) {
   };
 }
 
-function Board({ view: v, onAction }: Actions & { view: LudoView }) {
+export function Board({ view: v, onAction }: Actions & { view: LudoView }) {
   const mine = v.viewerSeat === v.currentSeat;
   const [hover, setHover] = useState(-1);
   const n = v.seats.length;
-  const viewerSide = side(v.viewerSeat, n);
+  const referenceSeat = Math.max(0, v.viewerSeat); // Shared displays follow seat zero.
+  const viewerSide = side(referenceSeat, n);
   const shift = (3 - viewerSide + 4) % 4;
   const place = ([x, y]: XY) => {
     return { left: ((x + 0.5) * 100) / 15 + '%', top: ((y + 0.5) * 100) / 15 + '%' };
@@ -265,7 +268,7 @@ function Board({ view: v, onAction }: Actions & { view: LudoView }) {
   }
   // Move buttons use one-based progress along the viewer's route, including the home lane.
   const markers = new Map<number, number>();
-  for (let step = 5; step <= 50; step += 5) markers.set(cell(v, v.viewerSeat, step - 1), step);
+  for (let step = 5; step <= 50; step += 5) markers.set(cell(v, referenceSeat, step - 1), step);
   const tokens = v.positions.flatMap((tokens, s) =>
     tokens.map((p, t) => ({ s, p, t, xy: position(s, p, t) })),
   );

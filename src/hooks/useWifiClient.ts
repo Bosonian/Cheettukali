@@ -329,6 +329,9 @@ export function useWifiClient(
             return;
           }
           switch (msg.type) {
+            case 'party_update':
+              setRoom(room => room?.roomCode === msg.roomCode ? {...room, party:msg.party} : room);
+              break;
             case 'table_voice_count':
               setRoom((room) => room?.roomCode === msg.roomCode ? { ...room, voiceCount: msg.count } : room);
               break;
@@ -706,6 +709,7 @@ export function useWifiClient(
   }, []);
 
   return {
+    sendParty: sendMessage,
     voiceListener,
     sendVoice,
     finishedAt,
