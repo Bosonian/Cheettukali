@@ -1,3 +1,4 @@
+import type { PartyInfo, PartyEvent, PartyCommand } from './party.js';
 import type {VoiceCommand,VoiceEvent} from './voice.js';
 import type {GameSettings} from './tableSettings.js';
 import { AnyGameAction, AnyPlayerView } from './games/index.js';
@@ -14,6 +15,7 @@ export interface RoomSeatSlot {
 }
 
 export interface RoomSnapshot extends GameSettings {
+  party?: PartyInfo;
   voiceAvailable?: boolean;
   voiceCount?: number;
   roomCode: string;
@@ -72,6 +74,7 @@ export interface NetworkInfoResponse {
 
 // Client -> Server WebSocket messages
 export type ClientMessage =
+  | PartyCommand
   | VoiceCommand
   | { type: 'create_saved_table'; settings: SavedTableSettings; playerName: string; clientToken: string }
   | { type: 'preview_saved_table'; invite: string; clientToken: string }
@@ -142,6 +145,7 @@ export type ClientMessage =
 
 // Server -> Client WebSocket messages
 export type ServerMessage =
+  | PartyEvent
   | VoiceEvent
   | { type: 'table_voice_count'; roomCode: string; count: number }
   | {type:'action_accepted'; gameId:string; rematch:boolean}

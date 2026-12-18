@@ -1,3 +1,4 @@
+import { PartyHub } from '../shared/partyHub.js';
 import {applyOptions,switchSeats,type GameSettings} from '../shared/tableSettings.js';
 import {features} from '../shared/features.js';
 import {isFinished,isRematch} from '../shared/match.js';
@@ -65,6 +66,7 @@ export interface OpenRoomSummary {
 
 export class RoomManager {
   private rooms = new Map<string, RoomInstance>();
+  private party = new PartyHub<WebSocket>((ws, msg) => this.send(ws, msg));
   private socketContext = new Map<WebSocket, { roomCode: string; clientToken: string }>();
   private baseUrlProvider: () => string;
 
@@ -98,6 +100,8 @@ export class RoomManager {
 
   public async handleMessage(ws: WebSocket, raw: ClientMessage): Promise<void> {
     try {
+      const context = this.socketContext.get(ws);
+      if (this.party.handle(ws, raw, context, context && this.rooms.get(context.roomCode))) return;
       if (['create_room','join_room','reconnect_room'].includes(raw.type) && !('clientToken' in raw)) {
         this.send(ws,{type:'error',message:'Please reload Turup to refresh your session.'});
         return;
@@ -154,6 +158,7 @@ export class RoomManager {
   }
 
   public handleDisconnect(ws: WebSocket): void {
+    this.party.disconnect(ws);
     const ctx = this.socketContext.get(ws);
     if (!ctx) return;
     this.socketContext.delete(ws);
@@ -824,6 +829,7 @@ export class RoomManager {
     const player = room.playersByToken.get(ctx.clientToken);
     if (!player) return;
 
+    if (permanent && room.hostPlayerId === player.playerId) this.party.stop(room);
     if (permanent && room.status === 'lobby') {
       room.playersByToken.delete(ctx.clientToken);
       const seat = player.seat;
@@ -936,6 +942,7 @@ export class RoomManager {
 
   private toSnapshot(room: RoomInstance): RoomSnapshot {
     return {
+      party: this.party.info(room),
       roomCode: room.roomCode,
       gameId: room.gameId,
       status: room.status,
@@ -948,6 +955,7 @@ export class RoomManager {
   }
 
   private broadcastRoomUpdate(room: RoomInstance): void {
+    this.party.publish(room);
     const snapshot = this.toSnapshot(room);
     for (const player of room.playersByToken.values()) {
       if (player.ws && player.connected) {
@@ -958,6 +966,7 @@ export class RoomManager {
 
   private broadcastGameState(room: RoomInstance): void {
     if (!room.gameState) return;
+    this.party.publish(room);
     room.revision = (room.revision ?? 0) + 1;
     room.finishedAt = isFinished(room.gameId,room.gameState.phase) ? room.finishedAt ?? Date.now() : undefined;
     const game = getGameDefinition(room.gameId);
@@ -984,6 +993,7 @@ export class RoomManager {
       const anyHumans = room.seats.some((s) => s.occupantType === 'human');
       if (!anyHumans || (!anyConnected && now - room.lastActivityAt > 30 * 60 * 1000)) {
         this.clearPendingTimer(room);
+        this.party.stop(room);
         this.rooms.delete(code);
       }
     }

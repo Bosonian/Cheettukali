@@ -1,3 +1,4 @@
+import { PartyHub } from '../shared/partyHub.js';
 import { createTurnIssuer, type TurnEnv } from './turn.js';
 import { VoiceHub } from './voice.js';
 import {applyOptions,switchSeats,type GameSettings} from '../shared/tableSettings.js';
@@ -115,6 +116,7 @@ const WS_RATE_MAX_MSGS = 50;
 export class GameHub implements DurableObject {
   private state: DurableObjectState;
   private rooms = new Map<string, RoomInstance>();
+  private party = new PartyHub<WebSocket>((ws, msg) => this.send(ws, msg));
   private socketContext = new Map<WebSocket, { roomCode: string; clientToken: string }>();
   private socketRates = new Map<WebSocket, { windowStart: number; count: number }>();
   private voice: VoiceHub<RoomInstance>;
@@ -371,6 +373,8 @@ export class GameHub implements DurableObject {
 
   private handleMessage(ws: WebSocket, raw: ClientMessage): void {
     try {
+      const context = this.socketContext.get(ws);
+      if (this.party.handle(ws, raw, context, context && this.rooms.get(context.roomCode))) return;
       if (['create_room','join_room','reconnect_room'].includes(raw.type) && !('clientToken' in raw)) {
         this.send(ws,{type:'error',message:'Please reload Turup to refresh your session.'});
         return;
@@ -458,6 +462,7 @@ export class GameHub implements DurableObject {
   }
 
   private handleDisconnect(ws: WebSocket): void {
+    this.party.disconnect(ws);
     const ctx = this.socketContext.get(ws);
     if (!ctx) return;
     this.releaseSocket(ws);
@@ -767,6 +772,7 @@ export class GameHub implements DurableObject {
         break;
       case 'delete_table':
         await removeSavedTable(this.state.storage, table.id);
+        this.party.stop(room);
         this.rooms.delete(room.roomCode);
         this.deletePersistedRoom(room.roomCode);
         for (const player of room.playersByToken.values()) {
@@ -866,6 +872,7 @@ export class GameHub implements DurableObject {
       if (oldestCode) {
         const old = this.rooms.get(oldestCode);
         if (old) this.clearPendingTimer(old);
+        if (old) this.party.stop(old);
         this.rooms.delete(oldestCode);
         this.deletePersistedRoom(oldestCode);
       } else {
@@ -1476,6 +1483,7 @@ export class GameHub implements DurableObject {
     const player = room.playersByToken.get(ctx.clientToken);
     if (!player) return;
 
+    if (permanent && room.hostPlayerId === player.playerId) this.party.stop(room);
     if (permanent && room.status === 'lobby') {
       room.playersByToken.delete(ctx.clientToken);
       const seat = player.seat;
@@ -1589,6 +1597,7 @@ export class GameHub implements DurableObject {
   private toSnapshot(room: RoomInstance): RoomSnapshot {
     const saved = room.savedTable;
     return {
+      party: this.party.info(room),
       voiceAvailable: features.voiceChat,
       voiceCount: this.voice.count(room),
       roomCode: room.roomCode,
@@ -1612,6 +1621,7 @@ export class GameHub implements DurableObject {
   }
 
   private broadcastRoomUpdate(room: RoomInstance): void {
+    this.party.publish(room);
     this.persistRoom(room);
     const snapshot = this.toSnapshot(room);
     for (const player of room.playersByToken.values()) {
@@ -1623,6 +1633,7 @@ export class GameHub implements DurableObject {
 
   private broadcastGameState(room: RoomInstance): void {
     if (!room.gameState) return;
+    this.party.publish(room);
     room.revision = (room.revision ?? 0) + 1;
     room.finishedAt = isFinished(room.gameId,room.gameState.phase) ? room.finishedAt ?? Date.now() : undefined;
     this.persistRoom(room);
@@ -1655,6 +1666,7 @@ export class GameHub implements DurableObject {
       const anyHumans = room.seats.some((s) => s.occupantType === 'human');
       if (!anyHumans || (!anyConnected && now - room.lastActivityAt > ROOM_IDLE_TTL_MS)) {
         this.clearPendingTimer(room);
+        this.party.stop(room);
         this.rooms.delete(code);
         this.deletePersistedRoom(code);
       } else if(!anyConnected) {

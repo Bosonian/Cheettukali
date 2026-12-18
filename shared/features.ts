@@ -1,6 +1,7 @@
 // Reviewed build switches shared by client and both authoritative servers.
 export const features = {
   reactions: true,
+  party: true,
   audioReactions: false,
   resultSharing: true,
   bluff: true,

@@ -428,3 +428,148 @@ it.each([
   expect(view.viewerSeat).toBe(1);
   expect(view.grid ?? view.squares).toEqual(after.view.grid ?? after.view.squares);
 });
+
+describe('Shared displays through GameHub', () => {
+  async function setup() {
+    const server = startHub();
+    const host = player('Host'),
+      guest = player('Guest'),
+      tv = player('Display');
+    await server.send(host, { type: 'create_room', gameId: 'twenty-eight' });
+    const { roomCode } = host.last('joined').room;
+    await server.send(guest, { type: 'join_room', roomCode });
+    await server.send(tv, { type: 'open_screen' });
+    const code = tv.last('screen_code').code;
+    expect(code).toMatch(/^[A-HJ-NP-Z2-9]{8}$/);
+    return { server, host, guest, tv, roomCode, pair: { type: 'pair_screen', code, invite: true } };
+  }
+
+  it('requires a current host, a single-use code and a display-only socket', async () => {
+    const { server, host, guest, tv, roomCode, pair } = await setup();
+    await server.send(guest, pair);
+    expect(guest.last('error').message).toContain('host');
+    expect(tv.last('screen_view')).toBeUndefined();
+    await server.send(host, pair);
+    expect(tv.last('screen_view').view.joinCode).toEqual(roomCode);
+    await server.send(host, pair);
+    expect(host.last('error').message).toContain('Check the code');
+    await server.send(host, { type: 'open_screen' });
+    expect(host.last('screen_code')).toBeUndefined();
+    for (const type of [
+      'join_room',
+      'voice_join',
+      'start_game',
+      'game_action',
+      'vote_game',
+      'stop_screens',
+    ]) {
+      await server.send(tv, { type, roomCode });
+      expect(tv.last('error').message).toContain('view only');
+    }
+    expect(tv.last('joined')).toBeUndefined();
+    expect(tv.last('voice_roster')).toBeUndefined();
+    await server.send(host, { type: 'start_game' });
+    expect(tv.last('screen_view').view.joinCode).toBeUndefined();
+    expect(tv.last('game_state')).toBeUndefined();
+    expect(tv.last('room_update')).toBeUndefined();
+    await server.send(guest, { type: 'stop_screens' });
+    expect(tv.last('screen_end')).toBeUndefined();
+    await server.send(host, { type: 'stop_screens' });
+    expect(tv.last('screen_end')).toBeDefined();
+    expect(guest.last('party_update').party.screens).toBe(0);
+  });
+
+  it('never sends Saved Table keys or enables voting on a fixed table', async () => {
+    const server = startHub(),
+      host = player('Host'),
+      tv = player('Display');
+    const { invite, recovery, roomCode } = await createTable(server, host);
+    await server.send(tv, { type: 'open_screen' });
+    await server.send(host, { type: 'pair_screen', code: tv.last('screen_code').code, invite: true });
+    const { view } = tv.last('screen_view');
+    expect(view.joinCode).toBeUndefined();
+    for (const secret of [invite, recovery, roomCode, 'Sunday 28'])
+      expect(JSON.stringify(view)).not.toContain(secret);
+    await server.send(host, { type: 'vote_game', gameId: 'rummy' });
+    expect(host.last('error').message).toContain('regular lobby');
+  });
+
+  it('keeps votes scoped to connected humans, valid games and the lobby', async () => {
+    const { server, host, guest, tv, roomCode, pair } = await setup();
+    await server.send(host, { ...pair, invite: false });
+    expect(tv.last('screen_view').view.joinCode).toBeUndefined();
+    await server.send(guest, { type: 'vote_game', gameId: 'unknown' });
+    expect(guest.last('error').message).toContain('fits');
+    await server.send(guest, { type: 'vote_game', gameId: 'four-in-a-row' });
+    expect(host.last('party_update').party.votes.filter(Boolean)).toEqual(['four-in-a-row']);
+    await server.send(player('Third'), { type: 'join_room', roomCode });
+    expect(tv.last('screen_view').view.votes.filter(Boolean)).toEqual([]);
+    await server.send(host, { type: 'vote_game', gameId: 'four-in-a-row' });
+    expect(host.last('error').message).toContain('fits');
+    await server.send(host, { type: 'vote_game', gameId: 'ludo' });
+    expect(tv.last('screen_view').view.votes.filter(Boolean)).toEqual(['ludo']);
+    await server.send(host, { type: 'start_game' });
+    expect(tv.last('screen_view').view.votes.filter(Boolean)).toEqual([]);
+    await server.send(guest, { type: 'vote_game', gameId: 'rummy' });
+    expect(guest.last('error').message).toContain('regular lobby');
+  });
+
+  it('rotates reconnect keys, replaces a lingering socket and expires detached displays', async () => {
+    const { server, host, tv, pair } = await setup();
+    const clock = vi.spyOn(Date, 'now').mockReturnValue(Date.now());
+    await server.send(host, pair);
+    const { resume } = tv.last('screen_paired');
+    const next = player('Next');
+    await server.send(next, { type: 'open_screen', resume });
+    expect(tv.last('screen_end')).toBeDefined();
+    const rotated = next.last('screen_paired').resume;
+    expect(rotated).not.toBe(resume);
+    const stale = player('Stale');
+    await server.send(stale, { type: 'open_screen', resume });
+    expect(stale.last('screen_view')).toBeUndefined();
+    server.hub.handleDisconnect(next.socket);
+    clock.mockReturnValue(Date.now() + 121000);
+    const late = player('Late');
+    await server.send(late, { type: 'open_screen', resume: rotated });
+    expect(late.last('screen_code')).toBeDefined();
+    expect(host.last('party_update').party.screens).toBe(0);
+  });
+
+  it('expires pairing codes and active displays even at a quiet table', async () => {
+    const { server, host, tv, pair } = await setup();
+    const clock = vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 601000);
+    await server.send(host, pair);
+    expect(tv.last('screen_view')).toBeUndefined();
+    const fresh = player('Other');
+    await server.send(fresh, { type: 'open_screen' });
+    await server.send(host, { ...pair, code: fresh.last('screen_code').code });
+    clock.mockReturnValue(Date.now() + 14401000);
+    await server.send(fresh, { type: 'ping' });
+    expect(fresh.last('screen_end')).toBeDefined();
+  });
+
+  it('disconnects displays when a host leaves mid-match', async () => {
+    const { server, host, guest, tv, pair } = await setup();
+    await server.send(host, pair);
+    await server.send(host, { type: 'start_game' });
+    await server.send(host, { type: 'leave_room' });
+    expect(tv.last('screen_end')).toBeDefined();
+    expect(guest.last('room_update').room.party.screens).toBe(0);
+  });
+
+  it('limits paired displays per room, and clears a vote after disconnection', async () => {
+    const { server, host, guest, tv, pair } = await setup();
+    await server.send(host, pair);
+    for (let i = 2; i <= 5; i++) {
+      const receiver = player('Screen' + i);
+      await server.send(receiver, { type: 'open_screen' });
+      await server.send(host, { ...pair, code: receiver.last('screen_code').code });
+      expect(!!receiver.last('screen_view')).toBe(i <= 4);
+    }
+    expect(host.last('error').message).toContain('Four screens');
+    await server.send(guest, { type: 'vote_game', gameId: 'ludo' });
+    expect(tv.last('screen_view').view.votes.filter(Boolean)).toEqual(['ludo']);
+    server.hub.handleDisconnect(guest.socket);
+    expect(tv.last('screen_view').view.votes.filter(Boolean)).toEqual([]);
+  });
+});
