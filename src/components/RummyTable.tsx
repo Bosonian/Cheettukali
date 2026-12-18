@@ -1,3 +1,4 @@
+import { ScreenStatus } from './PartyControls.js';
 import { VoiceButton } from './VoiceControls.js';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { SUIT_SYMBOL } from '../../shared/cards.js';
@@ -589,6 +590,7 @@ export const RummyTable: React.FC<RummyTableProps> = ({
               <div className="stack" style={{ alignItems: 'center', textAlign: 'center', padding: 12, borderRadius: 12, background: 'rgba(14,61,43,0.45)', border: '1px solid rgba(232,190,87,0.3)' }}>
                 <div className="room-code-badge" style={{ fontSize: '1.1rem' }}>{savedTableName ?? `Room ${roomCode}`}</div>
                 <QrCodeBox value={joinUrl} label="Rummy Room QR" />
+                <ScreenStatus />
                 <button
                   type="button"
                   className="btn btn-whatsapp btn-sm"

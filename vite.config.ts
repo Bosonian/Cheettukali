@@ -27,6 +27,18 @@ export default defineConfig({
           writeFileSync(guide, readFileSync(guide, 'utf8').replace('<h2>Pro 28', ad + '<h2>Pro 28'));
         }
         const html = readFileSync('dist/index.html', 'utf8');
+        if (features.party) {
+          mkdirSync('dist/tv', { recursive: true });
+          const tvPage = html
+            .replace(/<title>.*?<\/title>/, '<title>Turup · TV</title><meta name="robots" content="noindex,nofollow">')
+            .replace(/<script type="application\/ld\+json">.*?<\/script>/s, '')
+            .replace(/<link rel="canonical".*?\/>/, '');
+          writeFileSync('dist/tv/index.html', tvPage);
+          if (features.googleCast) {
+            mkdirSync('dist/tv/cast', { recursive: true });
+            writeFileSync('dist/tv/cast/index.html', tvPage);
+          }
+        }
         for (const [path, title, description] of [
           [
             'learn/28',

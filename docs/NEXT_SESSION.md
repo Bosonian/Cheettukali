@@ -1,6 +1,25 @@
 # Resume Turup
 
-Branch **feat/snakes-and-ladders** from 157f344 on main. The owner wants Turup to focus on card and board games. Snakes & Ladders, Four in a Row and the numbered boards for Ludo and Quick Ludo are implemented locally. No PR, push or release for these changes. The earlier voice changes are on main through PR #8.
+Branch **feat/table-screen** from ee475a7 on origin/main. PR #9 brought the two family games and numbered Ludo boards to main. The owner wants Turup to focus on card and board games. The new TV and voting work is committed locally only.
+
+## TV shortcuts handoff
+
+The last completed local milestone is TV shortcuts (d0e43e7). Remember this TV, Copy TV link and the optional Cast sender/receiver are on feat/table-screen. No push or live release. Use docs/DEPLOYMENT.md for commands. Check docs/TEST_RESULTS.md for the browser matrix and harness fixes. No outstanding local failures. The private preview runs the regular Express build without a Cast app ID.
+
+1. Next test the bookmark on real TV hardware. Open /tv/ in the TV browser, scan its QR, host, choose Remember this TV, pair and confirm on the TV. In a new lobby use Connect saved TV. Test both Forget buttons. Browser storage must persist, and the TV page must be open. The shortcut cannot launch a TV.
+2. Live Google Cast remains unverified. Obtain owner approval before any fee, receiver registration, external hosting, publishing or production change. Register a Custom Web Receiver on the same HTTPS origin as the sender and set the public VITE_CAST_APP_ID for an approved device build. No secrets are needed for QR or saved screen pairing. Keep Cast disabled for ordinary users until tested. iOS browsers use standard browser pairing.
+3. Review shared/partyHub.ts, shared/tvLink.ts, src/hooks/useTvLink.ts, src/components/PartyControls.tsx, PartyScreen.tsx, CastButton.tsx, src/utils/tvCast.ts and scripts/check_tv_shortcuts.py. Shortcut keys are separate from room credentials. No server persistence, new paid service or schema change.
+
+## Phone controller handoff
+
+The same local branch now includes controller mode. Review src/components/PhoneController.tsx, DiceController.tsx, PartyScreen.tsx, shared/partyHub.ts, src/styles/controller.css and scripts/check_party.py. Next verify one real Android phone for vibration, iOS Safari for the visual fallback, and a TV in another home. Flick at the edge, try two quick taps, switch to Show table, hide the last TV and check recovery. Test microphone and reaction access during play. The preview uses Express, with no voice. For Cloudflare use local Wrangler. Controllers are English-only. Disable features.tvController and rebuild to retain TV pairing without the controller. No new configuration, paid services or deployment permissions needed for local tests.
+
+## TV preview handoff
+
+1. Next, try a physical TV or mirrored laptop plus a phone camera. Open /tv/ in the display browser and scan with the host phone. Choose Play with friends and Pair TV. Test a guest vote, display privacy, a game switch, reconnection, a screen at another home and revocation. Check English wording with regional users and exercise older smart TV browsers before release. Obtain release approval. No production changes.
+2. See shared/party.ts and partyHub.ts, shared/protocol.ts, src/components/PartyScreen.tsx and PartyControls.tsx, server/roomManager.ts and worker/index.ts. The party switch in shared/features.ts disables both servers and the UI on rebuild. No credentials, storage migration or paid service added. See MULTIPLAYER_ARCHITECTURE.md for authority, voting, pairing, limits and recovery.
+3. npm run build then npm start serves the basic preview on 3000. Use the Worker commands below to include Saved Tables and voice. Run python scripts/check_party.py against the local server. BROWSERS, TURUP_LOCAL_URL and TURUP_SHOTS are optional test overrides. Tests passed locally, see TEST_RESULTS.md. Display pairing and lobby votes reset on a server restart. This is a separate browser display. For casting, mirror only its tab. No native receiver app or automatic casting.
+4. Before proposing a release, review the branch diff, repeat the normal CI checks, verify the Worker preview with real devices and check /tv/ loads after a PWA refresh. Roll back via the party flag with a clean build or revert the branch. Existing live rooms do not need a data conversion.
 
 ## Board game handoff
 

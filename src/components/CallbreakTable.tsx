@@ -1,3 +1,4 @@
+import { ScreenStatus } from './PartyControls.js';
 import { VoiceButton } from './VoiceControls.js';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Card, SUIT_COLOR, SUIT_SYMBOL } from '../../shared/cards.js';
@@ -382,6 +383,7 @@ export const CallbreakTable: React.FC<CallbreakTableProps> = ({
               <div className="stack" style={{ alignItems: 'center' }}>
                 <span className="room-code-badge">{roomCode}</span>
                 {joinUrl && <QrCodeBox value={joinUrl} label="Room QR" />}
+                <ScreenStatus />
               </div>
             )}
             <button type="button" className="btn btn-secondary" onClick={heroic.toggleEnabled}>

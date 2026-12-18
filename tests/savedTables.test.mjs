@@ -428,3 +428,230 @@ it.each([
   expect(view.viewerSeat).toBe(1);
   expect(view.grid ?? view.squares).toEqual(after.view.grid ?? after.view.squares);
 });
+
+describe('Shared displays through GameHub', () => {
+  async function setup() {
+    const server = startHub();
+    const host = player('Host'),
+      guest = player('Guest'),
+      tv = player('Display');
+    await server.send(host, { type: 'create_room', gameId: 'twenty-eight' });
+    const { roomCode } = host.last('joined').room;
+    await server.send(guest, { type: 'join_room', roomCode });
+    await server.send(tv, { type: 'open_screen' });
+    const code = tv.last('screen_code').code;
+    expect(code).toMatch(/^[A-HJ-NP-Z2-9]{8}$/);
+    return { server, host, guest, tv, roomCode, pair: { type: 'pair_screen', code, invite: true } };
+  }
+
+  it('requires both devices to agree and keeps the shortcut out of guest, lobby and saved state', async () => {
+    const { server, host, guest, tv, pair } = await setup();
+    await server.send(host, { ...pair, remember: true });
+    expect(tv.last('screen_paired').offerSave).toBe(true);
+    expect(host.last('screen_saved')).toBeUndefined();
+    await server.send(guest, { type: 'remember_phone' });
+    expect(host.last('screen_saved')).toBeUndefined();
+    await server.send(tv, { type: 'remember_phone' });
+    const { link } = tv.last('screen_saved');
+    expect(link).toBeTruthy();
+    expect(host.last('screen_saved').link).toBe(link);
+    expect(guest.last('screen_saved')).toBeUndefined();
+    expect(JSON.stringify([...server.storage.records])).not.toContain(link);
+    expect(JSON.stringify(guest.last('party_update'))).not.toContain(link);
+    expect(JSON.stringify(tv.last('screen_view'))).not.toContain(link);
+    await server.send(tv, { type: 'remember_phone' });
+    expect(host.last('screen_saved').link).toBe(link);
+
+    await server.send(host, { type: 'stop_screens' });
+    const next = player('Returning');
+    await server.send(next, { type: 'open_screen', link });
+    const shortcut = { type: 'pair_remembered', link, invite: true };
+    await server.send(next, { type: 'screen_visibility', visible: false });
+    await server.send(host, shortcut);
+    expect(next.last('screen_view')).toBeUndefined();
+    await server.send(next, { type: 'screen_visibility', visible: true });
+    await server.send(guest, shortcut);
+    expect(guest.last('error').message).toContain('host');
+    await server.send(host, { ...shortcut, link: 'invalid' });
+    await server.send(host, { ...shortcut, link: crypto.randomUUID() });
+    expect(next.last('screen_view')).toBeUndefined();
+    await server.send(host, shortcut);
+    expect(next.last('screen_view').view.joinCode).toBeUndefined();
+    expect(next.last('screen_paired').offerSave).toBe(false);
+    await server.send(host, shortcut);
+    expect(host.last('party_update').party.screens).toBe(1);
+  });
+
+  it.each(['no opt-in', 'expired', 'game started'])('ignores a TV save request with %s', async (reason) => {
+    const { server, host, tv, pair } = await setup();
+    await server.send(host, { ...pair, remember: reason !== 'no opt-in' });
+    if (reason === 'expired') vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 60001);
+    if (reason === 'game started') await server.send(host, { type: 'start_game' });
+    await server.send(tv, { type: 'remember_phone' });
+    expect(tv.last('screen_saved')).toBeUndefined();
+    expect(host.last('screen_saved')).toBeUndefined();
+    expect(tv.last('screen_end')).toBeUndefined();
+  });
+
+  it('requires a current host, a single-use code and a display-only socket', async () => {
+    const { server, host, guest, tv, roomCode, pair } = await setup();
+    await server.send(guest, pair);
+    expect(guest.last('error').message).toContain('host');
+    expect(tv.last('screen_view')).toBeUndefined();
+    await server.send(host, pair);
+    expect(tv.last('screen_view').view.joinCode).toEqual(roomCode);
+    await server.send(host, pair);
+    expect(host.last('error').message).toContain('Check the code');
+    await server.send(host, { type: 'open_screen' });
+    expect(host.last('screen_code')).toBeUndefined();
+    for (const type of [
+      'join_room',
+      'voice_join',
+      'start_game',
+      'game_action',
+      'vote_game',
+      'stop_screens',
+    ]) {
+      await server.send(tv, { type, roomCode });
+      expect(tv.last('error').message).toContain('view only');
+    }
+    expect(tv.last('joined')).toBeUndefined();
+    expect(tv.last('voice_roster')).toBeUndefined();
+    await server.send(host, { type: 'start_game' });
+    expect(tv.last('screen_view').view.joinCode).toBeUndefined();
+    expect(tv.last('game_state')).toBeUndefined();
+    expect(tv.last('room_update')).toBeUndefined();
+    await server.send(guest, { type: 'stop_screens' });
+    expect(tv.last('screen_end')).toBeUndefined();
+    await server.send(host, { type: 'stop_screens' });
+    expect(tv.last('screen_end')).toBeDefined();
+    expect(guest.last('party_update').party.screens).toBe(0);
+  });
+
+  it('never sends Saved Table keys or enables voting on a fixed table', async () => {
+    const server = startHub(),
+      host = player('Host'),
+      tv = player('Display');
+    const { invite, recovery, roomCode } = await createTable(server, host);
+    await server.send(tv, { type: 'open_screen' });
+    await server.send(host, { type: 'pair_screen', code: tv.last('screen_code').code, invite: true });
+    const { view } = tv.last('screen_view');
+    expect(view.joinCode).toBeUndefined();
+    for (const secret of [invite, recovery, roomCode, 'Sunday 28'])
+      expect(JSON.stringify(view)).not.toContain(secret);
+    await server.send(host, { type: 'vote_game', gameId: 'rummy' });
+    expect(host.last('error').message).toContain('regular lobby');
+  });
+
+  it('keeps votes scoped to connected humans, valid games and the lobby', async () => {
+    const { server, host, guest, tv, roomCode, pair } = await setup();
+    await server.send(host, { ...pair, invite: false });
+    expect(tv.last('screen_view').view.joinCode).toBeUndefined();
+    await server.send(guest, { type: 'vote_game', gameId: 'unknown' });
+    expect(guest.last('error').message).toContain('fits');
+    await server.send(guest, { type: 'vote_game', gameId: 'four-in-a-row' });
+    expect(host.last('party_update').party.votes.filter(Boolean)).toEqual(['four-in-a-row']);
+    await server.send(player('Third'), { type: 'join_room', roomCode });
+    expect(tv.last('screen_view').view.votes.filter(Boolean)).toEqual([]);
+    await server.send(host, { type: 'vote_game', gameId: 'four-in-a-row' });
+    expect(host.last('error').message).toContain('fits');
+    await server.send(host, { type: 'vote_game', gameId: 'ludo' });
+    expect(tv.last('screen_view').view.votes.filter(Boolean)).toEqual(['ludo']);
+    await server.send(host, { type: 'start_game' });
+    expect(tv.last('screen_view').view.votes.filter(Boolean)).toEqual([]);
+    await server.send(guest, { type: 'vote_game', gameId: 'rummy' });
+    expect(guest.last('error').message).toContain('regular lobby');
+  });
+
+  it('rotates reconnect keys, replaces a lingering socket and expires detached displays', async () => {
+    const { server, host, tv, pair } = await setup();
+    const clock = vi.spyOn(Date, 'now').mockReturnValue(Date.now());
+    await server.send(host, pair);
+    const { resume } = tv.last('screen_paired');
+    const next = player('Next');
+    await server.send(next, { type: 'open_screen', resume });
+    expect(tv.last('screen_end')).toBeDefined();
+    const rotated = next.last('screen_paired').resume;
+    expect(rotated).not.toBe(resume);
+    const stale = player('Stale');
+    await server.send(stale, { type: 'open_screen', resume });
+    expect(stale.last('screen_view')).toBeUndefined();
+    server.hub.handleDisconnect(next.socket);
+    clock.mockReturnValue(Date.now() + 121000);
+    const late = player('Late');
+    await server.send(late, { type: 'open_screen', resume: rotated });
+    expect(late.last('screen_code')).toBeDefined();
+    expect(host.last('party_update').party.screens).toBe(0);
+  });
+
+  it('expires pairing codes and active displays even at a quiet table', async () => {
+    const { server, host, tv, pair } = await setup();
+    const clock = vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 601000);
+    await server.send(host, pair);
+    expect(tv.last('screen_view')).toBeUndefined();
+    const fresh = player('Other');
+    await server.send(fresh, { type: 'open_screen' });
+    await server.send(host, { ...pair, code: fresh.last('screen_code').code });
+    clock.mockReturnValue(Date.now() + 14401000);
+    await server.send(fresh, { type: 'ping' });
+    expect(fresh.last('screen_end')).toBeDefined();
+  });
+
+  it('disconnects displays when a host leaves mid-match', async () => {
+    const { server, host, guest, tv, pair } = await setup();
+    await server.send(host, pair);
+    await server.send(host, { type: 'start_game' });
+    await server.send(host, { type: 'leave_room' });
+    expect(tv.last('screen_end')).toBeDefined();
+    expect(guest.last('room_update').room.party.screens).toBe(0);
+  });
+
+  it('limits paired displays per room, and clears a vote after disconnection', async () => {
+    const { server, host, guest, tv, pair } = await setup();
+    await server.send(host, pair);
+    for (let i = 2; i <= 5; i++) {
+      const receiver = player('Screen' + i);
+      await server.send(receiver, { type: 'open_screen' });
+      await server.send(host, { ...pair, code: receiver.last('screen_code').code });
+      expect(!!receiver.last('screen_view')).toBe(i <= 4);
+    }
+    expect(host.last('error').message).toContain('Four screens');
+    await server.send(guest, { type: 'vote_game', gameId: 'ludo' });
+    expect(tv.last('screen_view').view.votes.filter(Boolean)).toEqual(['ludo']);
+    server.hub.handleDisconnect(guest.socket);
+    expect(tv.last('screen_view').view.votes.filter(Boolean)).toEqual([]);
+  });
+});
+
+describe('TV controller presence', () => {
+  it('only enables phones while a paired display is visible and connected', async () => {
+    const server = startHub(), host = player('Host'), first = player('First'), second = player('Second');
+    await server.send(host, { type: 'create_room', gameId: 'snakes' });
+    const display = (receiver, visible) => server.send(receiver, {type: 'screen_visibility', visible});
+    const pair = async (receiver, resume) => {
+      await server.send(receiver, {type:'open_screen', resume});
+      if (!resume) await server.send(host,{type:'pair_screen',code:receiver.last('screen_code').code});
+    };
+    const status = () => host.last('party_update').party.displaying;
+    await pair(first);
+    await display(host, true);
+    expect(status()).toBe(false);
+    await display(first, true);
+    expect(status()).toBe(true);
+    await pair(second);
+    await display(second, true);
+    await display(first, false);
+    expect(status()).toBe(true);
+    server.hub.handleDisconnect(second.socket);
+    expect(status()).toBe(false);
+    expect(host.last('party_update').party.screens).toBe(2);
+    const fresh = player('Fresh');
+    await pair(fresh,second.last('screen_paired').resume);
+    expect(status()).toBe(false);
+    await display(fresh, true);
+    expect(status()).toBe(true);
+    await server.send(host, {type:'stop_screens'});
+    await display(first, true);
+    expect(status()).toBe(false);
+  });
+});

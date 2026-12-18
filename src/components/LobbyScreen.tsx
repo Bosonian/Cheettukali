@@ -1,3 +1,5 @@
+import { PartyControls } from './PartyControls.js';
+import type {PartyAction} from '../../shared/party.js';
 import { VoiceButton } from './VoiceControls.js';
 import { GameSettingsPanel } from './GameSettingsPanel.js';
 import React, { useState } from 'react';
@@ -38,6 +40,9 @@ interface LobbyScreenProps {
   onShowRules: () => void;
   onCopyLink: (url: string) => void;
   savedControls?: React.ReactNode;
+  onParty:(action:PartyAction)=>void;
+  scanned:string;
+  clearScan:()=>void;
 }
 
 const FOUR_SEAT_DIRECTIONS: Record<number, { label: string; posClass: string }> = {
@@ -65,7 +70,7 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
   onLeaveRoom,
   onShowRules,
   onCopyLink,
-  savedControls,
+  savedControls, onParty, scanned, clearScan,
 }) => {
   const [swapSourceSeat, setSwapSourceSeat] = useState<number | null>(null);
   const meta = getMeta(room.gameId);
@@ -255,6 +260,7 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
       </header>
 
       <VoiceButton lobby />
+      <PartyControls key={room.roomCode} room={room} host={isHost} mySeat={mySeat} send={onParty} scanned={scanned} clear={clearScan} />
       <div className="lobby-grid">
         <section className="panel stack">
           <h2 className="panel-title">

@@ -1,3 +1,4 @@
+import { features } from '../shared/features.js';
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import { App } from './App.js';
@@ -33,7 +34,9 @@ class Recovery extends React.Component<React.PropsWithChildren, { failed: boolea
   }
 }
 
-const Root = /^\/(learn\/28|daily)\/?$/.test(location.pathname)
+const Root = features.party && /^\/tv(?:\/cast)?\/?$/.test(location.pathname)
+  ? React.lazy(() => import('./components/PartyScreen.js'))
+  : /^\/(learn\/28|daily)\/?$/.test(location.pathname)
   ? React.lazy(async () => ({ default: (await import('./Study.js')).Study }))
   : App;
 ReactDOM.createRoot(document.getElementById('root')!).render(

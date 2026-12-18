@@ -140,7 +140,7 @@ function Die({ value }: { value: number | null }) {
     </span>
   );
 }
-function Snakes({ v, sharedPhone, onAction, symbols, colors }: Controls & { v: SnakesView }) {
+export function Snakes({ v, sharedPhone, onAction, symbols, colors }: Controls & { v: SnakesView }) {
   const move = v.last;
   const lastRoll = useRef(v.rolls);
   const piece = useRef<SVGGElement>(null);
@@ -233,7 +233,7 @@ function Snakes({ v, sharedPhone, onAction, symbols, colors }: Controls & { v: S
   );
 }
 
-function Four({ v, onAction, sharedPhone, colors, symbols }: Controls & { v: FourView }) {
+export function Four({ v, onAction, sharedPhone, colors, symbols }: Controls & { v: FourView }) {
   const over = v.phase === 'match_over';
   return (
     <div className="four-game">

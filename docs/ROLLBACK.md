@@ -7,3 +7,7 @@
 5. Verify the active version, a fresh and cached browser, consent states, offline save, create/join/refresh, original and new game state, private hands and a saved table. Check request errors and write rates again. Ask affected testers to reload when connected. Avoid broad site-data clearing because it removes recovery keys. Record outcome and any residual effects before resuming releases.
 
 For a TURN-only rollback, remove `TURN_ENABLED` or set it to `false` on the approved Worker environment and apply the configuration. Fresh joins then use direct ICE only. Already-issued credentials remain valid until expiry or revocation. For suspected abuse, review provider usage and arrange key revocation with the owner. For full voice rollback disable `features.voiceChat` in both builds and deny microphone in both header definitions.
+
+## TV shortcuts
+
+Remove VITE_CAST_APP_ID and rebuild to hide Cast and prevent SDK loading. Alternatively disable googleCast in shared/features.ts. To disable remembered connections, set rememberTv to false and rebuild both the server and frontend. QR and manual pairing remain available with party enabled. Existing saved keys stay local and expire on a subsequent read. Use Forget on each device to remove them now. Disconnect active displays separately. No database changes are needed.

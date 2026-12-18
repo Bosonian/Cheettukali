@@ -1,0 +1,133 @@
+.party-controls {
+  display: flex;
+  align-items: flex-start;
+  overflow-wrap: anywhere;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 14px;
+}
+.party-controls:empty {
+  display: none;
+}
+.party-controls details,
+.party-controls > p {
+  flex: 1 1 auto;
+  border-radius: 14px;
+  background: #113d34;
+  color: #fff1cf;
+  border: 1px solid #d5b97280;
+  margin: 0;
+}
+.party-controls details[open] {
+  flex-basis: 100%;
+  padding-bottom: 14px;
+}
+.party-controls summary,
+.party-controls > p {
+  font-weight: 700;
+  cursor: pointer;
+  padding: 13px 15px;
+  min-height: 44px;
+}
+.party-controls p,
+.party-controls form,
+.party-controls details > button {
+  margin: 0 14px 10px;
+  line-height: 1.45;
+}
+.party-controls > p {
+  margin: 0;
+  cursor: default;
+}
+.party-controls a,
+.party-controls > small {
+  color: #ffd47d;
+  font-weight: bold;
+}
+.party-controls > small {
+  width: 100%;
+  text-align: center;
+  line-height: 1.5;
+}
+.party-controls form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 10px;
+  max-width: 510px;
+}
+.party-controls form label {
+  grid-column: 1/-1;
+  cursor: pointer;
+}
+.party-controls input[type='checkbox'] {
+  width: 17px;
+  height: 17px;
+  vertical-align: middle;
+  accent-color: #ffc757;
+}
+.party-controls input.text-input {
+  letter-spacing: 0.1em;
+  min-width: 0;
+}
+.party-ballot {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr));
+  gap: 7px;
+  margin: 12px 14px;
+}
+.party-ballot button {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  text-align: left;
+  background: #072820;
+  padding: 8px 12px;
+  border-radius: 10px;
+  border: 1px solid #ffe7b855;
+  font-weight: 600;
+}
+.party-ballot button[aria-pressed='true'] {
+  background: #ffe5a0;
+  color: #142c26;
+}
+.party-controls :focus-visible {
+  outline: 3px solid #f4c864;
+  outline-offset: 2px;
+}
+.party-controls :is(.saved-screen, .cast-choice) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 0 14px 14px;
+}
+.party-controls :is(.saved-screen, .cast-choice, form) small {
+  display: block;
+  width: 100%;
+  color: #e4eedf;
+  line-height: 1.45;
+  font-size: 0.88rem;
+}
+.party-controls :is(.saved-screen, .cast-choice) button {
+  min-height: 44px;
+}
+.party-controls .cast-choice button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.tv-copy {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+.tv-copy button {
+  min-height: 44px;
+}
+.tv-copy small {
+  flex: 1 1 11em;
+}

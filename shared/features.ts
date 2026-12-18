@@ -1,6 +1,10 @@
 // Reviewed build switches shared by client and both authoritative servers.
 export const features = {
   reactions: true,
+  party: true,
+  tvController: true,
+  rememberTv: true,
+  googleCast: true, // Also requires VITE_CAST_APP_ID at build time.
   audioReactions: false,
   resultSharing: true,
   bluff: true,

@@ -1,6 +1,7 @@
 /// <reference types="vite/client" />
 
 interface ImportMetaEnv {
+  readonly VITE_CAST_APP_ID?: string;
   readonly VITE_GA_MEASUREMENT_ID?: string;
   readonly VITE_CF_ANALYTICS_TOKEN?: string;
   readonly VITE_ADSENSE_CLIENT?: string;

@@ -1,3 +1,5 @@
+import { features } from '../shared/features.js';
+import { ScreenContext } from './components/PartyControls.js';
 import { VoiceContext, useVoiceControls } from './components/VoiceControls.js';
 import { ResultContext } from './components/ResultShare.js';
 import React, { useCallback, useEffect, useState } from 'react';
@@ -17,6 +19,7 @@ import { landing, setLanguage, syncAnalytics, trackEvent } from './utils/analyti
 import { CookieConsent, getSavedConsent, isEuConsentCountry, saveConsent } from './utils/consent.js';
 import { useMatchEvents } from './hooks/useMatchEvents.js';
 
+const PhoneController = React.lazy(() => import('./components/PhoneController.js'));
 const SocialTable = React.lazy(async () => ({
   default: (await import('./components/SocialTable.js')).SocialTable,
 }));
@@ -91,6 +94,10 @@ export const App: React.FC = () => {
   const [rulesGameId, setRulesGameId] = useState<string | null>(null);
   const [toast, setToast] = useState<{ msg: string; isError: boolean } | null>(null);
   const [initialParams] = useState(getInitialParamsFromUrl);
+  const [screenCode,setScreenCode]=useState(()=>/^#screen=([A-HJ-NP-Z2-9]{8})$/.exec(location.hash)?.[1] ?? '');
+  useEffect(()=>{
+    if(screenCode) history.replaceState(history.state,'',location.pathname + location.search);
+  },[screenCode]);
   const [consent, setConsent] = useState<CookieConsent | null>(() => getSavedConsent());
   const [showConsentModal, setShowConsentModal] = useState(false);
   const [showSavedTables, setShowSavedTables] = useState(false);
@@ -186,8 +193,16 @@ export const App: React.FC = () => {
         ? wifi.gameView.gameId
         : wifi.room?.gameId;
 
+  const [fullTable, setFullTable] = useState(false);
+  useEffect(() => {
+    setFullTable(false);
+  }, [wifi.room?.roomCode, activeScreen]);
+  const canControl = features.tvController && !offline.active && wifi.wsConnected &&
+    wifi.room?.party?.displaying && activeScreen === 'table' &&
+    wifi.gameView?.phase !== 'match_over' && wifi.gameView?.phase !== 'round_over';
+  const controlling = canControl && !fullTable;
   const compactGameId =
-    activeScreen === 'table' && activeGameId !== 'twenty-eight' ? activeGameId : undefined;
+    !controlling && activeScreen === 'table' && activeGameId !== 'twenty-eight' ? activeGameId : undefined;
   const tableOrientation = useTableOrientation(
     compactGameId,
     fullscreen.canNativeFullscreen,
@@ -256,6 +271,10 @@ export const App: React.FC = () => {
       onLeave: () => void;
     },
   ) => {
+    if (controlling) {
+      return <PhoneController key={view.gameId} view={view} {...props} locale={region.locale}
+        rules={() => openRules(view.gameId)} showTable={() => setFullTable(true)} />;
+    }
     if (
       view.gameId === 'bluff' ||
       'positions' in view ||
@@ -392,6 +411,12 @@ export const App: React.FC = () => {
           )}
         </div>
       )}
+      <ScreenContext.Provider value={{
+        controller: canControl && fullTable ? () => setFullTable(false) : undefined,
+        count: offline.active ? 0 : wifi.room?.party?.screens ?? 0,
+        stop: wifi.playerId && wifi.playerId === wifi.room?.hostPlayerId
+          ? () => wifi.sendParty({type:'stop_screens'}) : undefined,
+      }}>
       <VoiceContext.Provider value={voice}>
       <ResultContext.Provider
         value={{
@@ -453,6 +478,9 @@ export const App: React.FC = () => {
             })
           ) : wifi.room ? (
             <LobbyScreen
+              onParty={wifi.sendParty}
+              scanned={screenCode}
+              clearScan={()=>setScreenCode('')}
               room={wifi.room}
               regionProfile={region.profile}
               playerId={wifi.playerId}
@@ -513,6 +541,7 @@ export const App: React.FC = () => {
             />
           ) : (
             <HomeScreen
+              pairing={Boolean(screenCode)}
               wsConnected={wifi.wsConnected}
               networkInfo={wifi.networkInfo}
               openRooms={wifi.openRooms}
@@ -552,6 +581,7 @@ export const App: React.FC = () => {
         </React.Suspense>
       </ResultContext.Provider>
       </VoiceContext.Provider>
+      </ScreenContext.Provider>
       {pwa.showGuideModal && (
         <InstallAppModal
           initialTab={pwa.guideInitialTab}

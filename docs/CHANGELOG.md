@@ -39,3 +39,15 @@ Production TURN enabled and a working phone call confirmed by the owner. The rel
 ## 17 December 2026 · Ludo board labels · unreleased
 
 Standard and Quick Ludo show a number on each piece and mark every fifth square along the viewer’s route. The move buttons use the same numbers. Shared squares group pieces side by side and the yard keeps its reading order when the board rotates. No changes to dice, storage or game rules. The changes use the existing Ludo view and require no new configuration.
+
+## 18 December 2026 · Shared table display · Development branch
+
+Added /tv/ for host-paired displays, a separate optional player QR, read-only views across all eleven existing variants, and one visible vote per person in ordinary lobbies. Reused the original boards and room servers. See MULTIPLAYER_ARCHITECTURE.md for controls, private data boundaries and limits. The new interface is in English. No production release.
+
+### Phone controller for Turup TV · Development branch
+
+Players get a hand with private actions, a flickable die with optional haptics, or a numbered column picker while a shared screen is visible. Added a per-player Show table switch, recovery after screen loss and wake-lock requests on supported browsers. Added shared/features.ts tvController so controller mode can be turned off separately from TV pairing. No schema, pricing or environment changes.
+
+### TV shortcuts · Development branch
+
+Hosts can copy the TV address for a remote app, bookmark the page and save one trusted screen for 30 days after confirming on both devices. A later lobby can connect to the waiting screen with one tap. Added a Google Cast sender and custom receiver behind an optional application ID. Live Cast awaits registration and hardware tests.
