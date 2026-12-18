@@ -2,6 +2,10 @@
 
 Branch **feat/table-screen** from ee475a7 on origin/main. PR #9 brought the two family games and numbered Ludo boards to main. The owner wants Turup to focus on card and board games. The new TV and voting work is committed locally only.
 
+## Phone controller handoff
+
+The same local branch now includes controller mode. Review src/components/PhoneController.tsx, DiceController.tsx, PartyScreen.tsx, shared/partyHub.ts, src/styles/controller.css and scripts/check_party.py. Next verify one real Android phone for vibration, iOS Safari for the visual fallback, and a TV in another home. Flick at the edge, try two quick taps, switch to Show table, hide the last TV and check recovery. Test microphone and reaction access during play. The preview uses Express, with no voice. For Cloudflare use local Wrangler. Controllers are English-only. Disable features.tvController and rebuild to retain TV pairing without the controller. No new configuration, paid services or deployment permissions needed for local tests.
+
 ## TV preview handoff
 
 1. Next, try a physical TV or mirrored laptop plus a phone camera. Open /tv/ in the display browser and scan with the host phone. Choose Play with friends and Pair TV. Test a guest vote, display privacy, a game switch, reconnection, a screen at another home and revocation. Check English wording with regional users and exercise older smart TV browsers before release. Obtain release approval. No production changes.

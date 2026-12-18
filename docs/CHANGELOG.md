@@ -43,3 +43,7 @@ Standard and Quick Ludo show a number on each piece and mark every fifth square 
 ## 18 December 2026 · Shared table display · Development branch
 
 Added /tv/ for host-paired displays, a separate optional player QR, read-only views across all eleven existing variants, and one visible vote per person in ordinary lobbies. Reused the original boards and room servers. See MULTIPLAYER_ARCHITECTURE.md for controls, private data boundaries and limits. The new interface is in English. No production release.
+
+### Phone controller for Turup TV · Development branch
+
+Players get a hand with private actions, a flickable die with optional haptics, or a numbered column picker while a shared screen is visible. Added a per-player Show table switch, recovery after screen loss and wake-lock requests on supported browsers. Added shared/features.ts tvController so controller mode can be turned off separately from TV pairing. No schema, pricing or environment changes.
