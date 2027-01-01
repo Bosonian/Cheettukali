@@ -71,6 +71,21 @@
     <priority>0.90</priority>
   </url>
   <url>
+    <loc>https://turup.app/games/28-rules-tamil</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.90</priority>
+  </url>
+  <url>
+    <loc>https://turup.app/games/rummy-telugu</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.90</priority>
+  </url>
+  <url>
+    <loc>https://turup.app/games/ludo-kannada</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.90</priority>
+  </url>
+  <url>
     <loc>https://turup.app/games/28-vs-29-card-game</loc>
     <changefreq>monthly</changefreq>
     <priority>0.90</priority>
