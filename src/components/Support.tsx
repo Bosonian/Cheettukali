@@ -13,6 +13,8 @@ export function approvedCheckout(url?: string) {
       u.protocol === 'https:' &&
       !u.username &&
       !u.password &&
+      !u.port &&
+      u.pathname.length > 1 &&
       ['buy.stripe.com', 'www.paypal.com'].includes(u.hostname)
     );
   } catch {

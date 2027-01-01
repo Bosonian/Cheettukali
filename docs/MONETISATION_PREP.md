@@ -14,21 +14,22 @@ Both `features.ads` and `features.support` remain **`false`** in `shared/feature
 ## 1. What Changed in This Pass
 
 ### SEO & Content Consistency
-- **`public/games/bluff.html`**, **`public/games/ludo.html`**, **`public/games/family-boards.html`**: Added `og:type`, `og:site_name`, `twitter:card`, `google-adsense-account` meta, and valid JSON-LD (`FAQPage`, `BreadcrumbList`, `Article`) matching sibling guides and visible page content. Added the standard `<footer>` (`About`, `Privacy`, `Contact`) to `family-boards.html`.
-- **`public/games/index.html`**: Updated meta `description` and `og:description` to include Bluff, Ludo, Snakes & Ladders, and Four in a Row, and added `twitter:card`.
-- **13 older guides** (`indian-rummy`, `indian-rummy-rules`, `28-card-game`, `29-card-game`, `bhabhi-donkey`, `callbreak`, `56-card-game`, `28-rules-malayalam`, `kazhutha-malayalam`, `bhabhi-thulla-hindi`, `callbreak-hindi`, `29-tash-bengali`, `28-vs-29-card-game`): Replaced stale `"Explore All 6 Free Games"` CTA copy with `"Explore All Free Games"` and updated `<footer class="seo-foot">` to include `/games/`, `/games/bluff`, `/games/ludo`, and `/games/family-boards`.
+- **`public/games/bluff.html`**, **`public/games/ludo.html`**, **`public/games/family-boards.html`**: Added `og:type`, `og:site_name`, `twitter:card`, `google-adsense-account` meta, valid JSON-LD (`FAQPage`, `BreadcrumbList`, `Article`), and visible FAQ sections matching the `FAQPage` JSON-LD verbatim (consistent with sibling guides). Added the standard `<footer>` (`About`, `Privacy`, `Contact`) to `family-boards.html`.
+- **`public/games/index.html`**: Updated `<title>`, `<h1>`, intro copy, meta `description`, and `og:description` to include board games (Bluff, Ludo, Snakes & Ladders, and Four in a Row), added `og:site_name` and `twitter:card`, and added the `/contact` footer link.
+- **13 older guides** (`indian-rummy`, `indian-rummy-rules`, `28-card-game`, `29-card-game`, `bhabhi-donkey`, `callbreak`, `56-card-game`, `28-rules-malayalam`, `kazhutha-malayalam`, `bhabhi-thulla-hindi`, `callbreak-hindi`, `29-tash-bengali`, `28-vs-29-card-game`): Replaced stale `"Explore All 6 Free Games"` CTA copy with `"Explore All Free Games"`, updated `/games` nav/breadcrumb links to `/games/`, and updated `<footer class="seo-foot">` to include `/games/`, `/games/bluff`, `/games/ludo`, `/games/family-boards`, and `/contact`.
+- **`public/about.html`**: Added Snakes & Ladders and Four in a Row to the games grid and added `/contact` to the footer.
 - **`public/manifest.webmanifest`**: Updated `name` and `description` to reflect the current card and board game roster.
 - **`index.html`**: Expanded `<meta name="keywords">` and `<noscript>`/fallback copy to cover Bluff, Ludo, Quick Ludo, Snakes & Ladders, and Four in a Row.
-- **`src/components/HomeScreen.tsx`**: Added footer navigation links to Bluff, Ludo, and Snakes & Four in a Row guides.
+- **`src/components/HomeScreen.tsx`**: Added footer navigation links to Bluff, Ludo, and Snakes & Four in a Row guides, and updated the footer tagline to `"Card & Board Games"`.
 
 ### Chaya Support Readiness (Flag Still `false`)
-- **`src/components/Support.tsx`**: Updated support tiers from €1 / €3 / €5 to **€3 / €5 / €10** (reducing relative fixed payment-processor fees on small tips) using `VITE_CHAYA_3`, `VITE_CHAYA_5`, and `VITE_CHAYA_10`. Preserved `approvedCheckout` allowlist (`buy.stripe.com`, `www.paypal.com`) and the `features.support` gate.
+- **`src/components/Support.tsx`**: Updated support tiers from €1 / €3 / €5 to **€3 / €5 / €10** (reducing relative fixed payment-processor fees on small tips) using `VITE_CHAYA_3`, `VITE_CHAYA_5`, and `VITE_CHAYA_10`. Preserved `approvedCheckout` allowlist (`buy.stripe.com`, `www.paypal.com`), tightened it to require no custom port and a non-root checkout path (`pathname.length > 1`), and preserved the `features.support` gate.
 - **`.env.example`**, **`src/vite-env.d.ts`**, **`docs/DEPLOYMENT.md`**, **`docs/NEXT_SESSION.md`**: Synced variable names to `VITE_CHAYA_3`, `VITE_CHAYA_5`, `VITE_CHAYA_10` (and typed `VITE_ADSENSE_SLOT_GUIDE`).
 - **`src/config/community.ts`**: Removed stale `VITE_PATREON_URL` / `patreon` hook and comments.
-- **Post-match & Daily 28 placements**: Replaced stale Patreon links in `TwentyEightTable.tsx`, `FiftySixTable.tsx`, and `DonkeyTable.tsx` with `<Support />`, and added `<Support />` cleanly to post-match overlays in `CallbreakTable.tsx`, `RummyTable.tsx`, `SocialTable.tsx`, `FamilyBoards.tsx`, and the Daily 28 completion section in `src/Study.tsx` (plus minor spacing rules in `src/styles/app.css` and `src/styles/study.css`). With `features.support === false`, `<Support />` renders `null` everywhere.
+- **Post-match & Daily 28 placements**: Replaced stale Patreon links in `TwentyEightTable.tsx`, `FiftySixTable.tsx`, and `DonkeyTable.tsx` with `<Support />`, and added `<Support />` cleanly to post-match overlays in `CallbreakTable.tsx`, `RummyTable.tsx`, `SocialTable.tsx`, `FamilyBoards.tsx`, and the Daily 28 completion section in `src/Study.tsx` (plus layout/spacing rules in `src/styles/app.css`, `src/styles/family.css`, and `src/styles/study.css`). With `features.support === false`, `<Support />` renders `null` everywhere.
 
 ### Privacy Truthfulness
-- **`public/privacy.html`**: Updated the game list to include Snakes & Ladders and Four in a Row, and clarified that advertising and optional support links are currently disabled and Turup does not collect payment details.
+- **`public/privacy.html`**: Updated the effective date to January 2027, updated the game list to include Snakes & Ladders and Four in a Row, and clarified that advertising and optional support links are currently disabled and Turup does not collect payment details.
 
 ---
 
@@ -67,7 +68,7 @@ See `docs/PRIVACY_REVIEW.md` for legal references. Do not enable `features.suppo
 
 Do **not** request AdSense re-review until every item below is complete:
 
-- [ ] **Substantial original editorial content on all indexed guides:** Expand newer, shorter guides (`public/games/bluff.html`, `ludo.html`, `family-boards.html`) with structured rules tables, strategy sections, worked examples, and visible FAQ blocks comparable in depth to `28-card-game.html` and `indian-rummy.html`.
+- [ ] **Substantial original editorial content on all indexed guides:** Expand newer, shorter guides (`public/games/bluff.html`, `ludo.html`, `family-boards.html`) with structured rules tables, strategy sections, and deeper worked examples comparable in depth to `28-card-game.html` and `indian-rummy.html`.
 - [ ] **Metadata & crawl hygiene:** Run `python scripts/check_routes.py` against a local Worker build to confirm all 24 `sitemap.xml` URLs return HTTP 200 (no redirects), valid canonicals, unique titles/descriptions, and valid JSON-LD.
 - [ ] **Trust & legal pages:** Verify `/about`, `/contact`, `/privacy`, and `/impressum` are live, linked from every page footer, and consistent with actual features (no claims of live ads before approval).
 - [ ] **Meaningful organic traffic:** Wait until Google Search Console shows steady indexing and real search impressions/clicks across guide pages; re-applying with near-zero traffic risks another "Low value content" rejection.

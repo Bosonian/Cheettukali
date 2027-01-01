@@ -43,6 +43,10 @@
   margin: 12px auto;
   max-width: 580px;
 }
+.family-replay .support {
+  flex: 1 0 100%;
+  width: 100%;
+}
 .snake-map {
   width: min(100%, 57dvh, 520px);
   border: 5px solid #e8bb73;

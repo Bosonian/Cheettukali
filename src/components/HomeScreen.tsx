@@ -777,7 +777,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         </nav>
 
         <div className="muted" style={{ fontSize: '0.72rem' }}>
-          Turup (turup.app) • 100% Free Social Card Games • Zero Real Money
+          Turup (turup.app) • 100% Free Social Card &amp; Board Games • Zero Real Money
         </div>
       </footer>
     </main>
