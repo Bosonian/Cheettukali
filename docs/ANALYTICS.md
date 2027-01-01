@@ -14,3 +14,7 @@ Register event dimensions game_type, game_mode, role, selected_language, entry_s
 6. Cohort Exploration with first game_action as inclusion, game_action as return and daily granularity. Divide returning browsers exactly on day 1, 7 or 30 by day-zero cohort, excluding immature cohorts. If the property cannot filter for first action use first-touch acquisition and label the difference.
 
 Consent bias, cleared storage, session reload, shared devices, multiple tabs, missing host consent, blocker use, pass-and-play, unobserved background exits, network loss and GA thresholds limit all estimates. Events are never the authoritative score or a census. Session seconds means elapsed page time including background time.
+
+## Static guide funnel gap
+
+Static pages under `/games/*` stay script-free and have no consent banner, so they do not emit GA4 events directly. Navigating from `/games/*` to `/?game=...` preserves same-origin `document.referrer` (`Referrer-Policy: strict-origin-when-cross-origin`), which sets `entry_source: 'guide'` on `landing_viewed` and subsequent events once the player opts in on the homepage. Measure top-of-funnel guide traffic without trackers using Google Search Console (impressions, clicks, CTR per `/games/*` URL) and Cloudflare route analytics. See `docs/MONETISATION_PREP.md`.

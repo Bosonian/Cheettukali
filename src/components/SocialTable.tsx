@@ -12,6 +12,7 @@ import type { RegionLocale } from '../../shared/regions.js';
 import { PlayingCard } from './PlayingCard.js';
 import { ReactionTray } from './ReactionTray.js';
 import { ResultShare } from './ResultShare.js';
+import { Support } from './Support.js';
 import '../styles/social.css';
 
 const FamilyBoards = lazy(() => import('./FamilyBoards.js'));
@@ -106,6 +107,7 @@ export function SocialTable({
             Rematch
           </button>
           <ResultShare view={v} leave={onLeave} />
+          <Support />
         </section>
       ) : v.gameId === 'bluff' ? (
         <Bluff view={v} onAction={onAction} />

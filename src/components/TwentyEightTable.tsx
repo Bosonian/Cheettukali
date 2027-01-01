@@ -15,11 +15,11 @@ import { RegionProfile } from '../../shared/regions.js';
 import { useHeroicCutIn } from '../hooks/useHeroicCutIn.js';
 import { useWakeLock } from '../hooks/useWakeLock.js';
 import { EmoteEvent } from '../hooks/useWifiClient.js';
-import { COMMUNITY_LINKS } from '../config/community.js';
 import { soundEngine } from '../utils/sound.js';
 import { HEROIC_LINES, HeroicCutIn, pickRotatingLine } from './HeroicCutIn.js';
 import { PlayingCard } from './PlayingCard.js';
 import { QrCodeBox } from './QrCodeBox.js';
+import { Support } from './Support.js';
 
 interface TwentyEightTableProps {
   view: TwentyEightPlayerView;
@@ -1351,21 +1351,7 @@ export const TwentyEightTable: React.FC<TwentyEightTableProps> = ({
               )}
             </div>
 
-            <div style={{ marginTop: 12 }}>
-            </div>
-
-            {COMMUNITY_LINKS.patreon && view.phase === 'match_over' && (
-              <div style={{ marginTop: 14 }}>
-                <a
-                  href={COMMUNITY_LINKS.patreon}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="patreon-quiet-link"
-                >
-                  ☕ Enjoying the veranda? Support Cheettukali on Patreon
-                </a>
-              </div>
-            )}
+            {view.phase === 'match_over' && <Support />}
           </div>
         </div>
       )}

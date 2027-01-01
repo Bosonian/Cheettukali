@@ -70,3 +70,6 @@
 .lesson-deal .red {
   color: #a12734;
 }
+.study .support a {
+  display: block;
+}

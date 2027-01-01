@@ -765,13 +765,19 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           <span>•</span>
           <a href="/games/56-card-game">56 Guide</a>
           <span>•</span>
+          <a href="/games/bluff">Bluff Guide</a>
+          <span>•</span>
+          <a href="/games/ludo">Ludo Guide</a>
+          <span>•</span>
+          <a href="/games/family-boards">Snakes &amp; Four in a Row</a>
+          <span>•</span>
           <a href="/changelog">Changelog</a> · <a href="/contact">Help</a> · <a href="/about">About</a>
           <span>•</span>
           <a href="/privacy">Privacy</a>
         </nav>
 
         <div className="muted" style={{ fontSize: '0.72rem' }}>
-          Turup (turup.app) • 100% Free Social Card Games • Zero Real Money
+          Turup (turup.app) • 100% Free Social Card &amp; Board Games • Zero Real Money
         </div>
       </footer>
     </main>

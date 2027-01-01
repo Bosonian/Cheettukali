@@ -13,6 +13,7 @@ import { soundEngine } from '../utils/sound.js';
 import { HeroicCutIn } from './HeroicCutIn.js';
 import { PlayingCard } from './PlayingCard.js';
 import { QrCodeBox } from './QrCodeBox.js';
+import { Support } from './Support.js';
 
 interface CallbreakTableProps {
   view: CallbreakPlayerView;
@@ -477,6 +478,7 @@ export const CallbreakTable: React.FC<CallbreakTableProps> = ({
                 <button type="button" className="btn btn-secondary" onClick={onReturnToLobby}>Lobby</button>
               )}
             </div>
+            {view.phase === 'match_over' && <Support />}
           </div>
         </div>
       )}

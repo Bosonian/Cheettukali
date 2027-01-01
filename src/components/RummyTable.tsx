@@ -18,6 +18,7 @@ import { soundEngine } from '../utils/sound.js';
 import { HeroicCutIn } from './HeroicCutIn.js';
 import { PlayingCard } from './PlayingCard.js';
 import { QrCodeBox } from './QrCodeBox.js';
+import { Support } from './Support.js';
 
 interface RummyTableProps {
   view: RummyPlayerView;
@@ -539,6 +540,7 @@ export const RummyTable: React.FC<RummyTableProps> = ({
                 Home
               </button>
             </div>
+            <Support />
           </div>
         </div>
       )}

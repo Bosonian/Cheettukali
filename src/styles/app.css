@@ -5674,6 +5674,10 @@ button,
   padding: 12px;
   border-radius: 12px;
 }
+.modal-card .support,
+.study .support {
+  margin-top: 12px;
+}
 .support summary,
 .support a {
   display: block;

@@ -24,7 +24,7 @@ Run scripts/check_routes.py with Python 3 and the other scripts/check_*.py with 
 ## Configuration
 
 - shared/features.ts holds reviewed build switches. Keep ads, audioReactions and support off. Private voice and WhatsNew are enabled. Keep the optional microphone strictly opt-in. See VOICE_CHAT_FEASIBILITY.md. Use the same commit for UI and Worker. Drain rooms before disabling a game. For a permanent retirement also update static editorial links and sitemap. Feature flags do not replace server validation.
-- No required new environment variables. Optional public build values in .env.example are VITE_GA_MEASUREMENT_ID (absent uses existing meta ID, empty disables), VITE_CHAYA_1, VITE_CHAYA_3, VITE_CHAYA_5, VITE_ADSENSE_CLIENT, VITE_ADSENSE_SLOT_GUIDE. Never put secrets into Vite values. PORT and CLIENT_PORT apply to LAN. Wrangler binds ASSETS and the existing GAME_HUB. Keep the v1 SQLite migration intact.
+- No required new environment variables. Optional public build values in .env.example are VITE_GA_MEASUREMENT_ID (absent uses existing meta ID, empty disables), VITE_CHAYA_3, VITE_CHAYA_5, VITE_CHAYA_10, VITE_ADSENSE_CLIENT, VITE_ADSENSE_SLOT_GUIDE. Never put secrets into Vite values. PORT and CLIENT_PORT apply to LAN. Wrangler binds ASSETS and the existing GAME_HUB. Keep the v1 SQLite migration intact.
 - No credentials, account changes, separate database, paid plan or payment integration are required for the proposed preview.
 
 ## Before an authorised release
