@@ -3,6 +3,7 @@ import { lessons, puzzle } from './utils/lessons.js';
 import { landing, setLanguage, trackEvent } from './utils/analytics.js';
 import { openWhatsAppShare } from './utils/share.js';
 import { features } from '../shared/features.js';
+import { Support } from './components/Support.js';
 import './styles/study.css';
 
 function read(key: string) {
@@ -181,6 +182,7 @@ export function Study() {
               <button onClick={() => navigator.clipboard?.writeText(result).catch(() => {})}>
                 {ml ? 'പകർത്തുക' : 'Copy result'}
               </button>
+              <Support />
             </>
           ) : (
             <a href="/daily/">Daily 28 →</a>

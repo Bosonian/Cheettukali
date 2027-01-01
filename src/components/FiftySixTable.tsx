@@ -11,7 +11,6 @@ import { PublicSeatInfo, getTeamForSeat } from '../../shared/games/twentyEight.j
 import {ReactionTray} from './ReactionTray.js';
 import {ResultShare} from './ResultShare.js';
 import { RegionProfile } from '../../shared/regions.js';
-import { COMMUNITY_LINKS } from '../config/community.js';
 import { useHeroicCutIn } from '../hooks/useHeroicCutIn.js';
 import { useWakeLock } from '../hooks/useWakeLock.js';
 import { EmoteEvent } from '../hooks/useWifiClient.js';
@@ -19,6 +18,7 @@ import { soundEngine } from '../utils/sound.js';
 import { HEROIC_LINES, HeroicCutIn, pickRotatingLine } from './HeroicCutIn.js';
 import { PlayingCard } from './PlayingCard.js';
 import { QrCodeBox } from './QrCodeBox.js';
+import { Support } from './Support.js';
 
 interface FiftySixTableProps {
   view: FiftySixPlayerView;
@@ -943,16 +943,7 @@ export const FiftySixTable: React.FC<FiftySixTableProps> = ({
                 </button>
               )}
             </div>
-            <div style={{ marginTop: 12 }}>
-            </div>
-
-            {COMMUNITY_LINKS.patreon && view.phase === 'match_over' && (
-              <div style={{ marginTop: 12 }}>
-                <a href={COMMUNITY_LINKS.patreon} target="_blank" rel="noopener noreferrer" className="patreon-quiet-link">
-                  ☕ Support Cheettukali on Patreon
-                </a>
-              </div>
-            )}
+            {view.phase === 'match_over' && <Support />}
           </div>
         </div>
       )}

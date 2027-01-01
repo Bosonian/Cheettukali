@@ -3,6 +3,7 @@ import { jumps, type SnakesView } from '../../shared/games/snakes.js';
 import { COLS, ROWS, landingCell, type FourView } from '../../shared/games/fourInRow.js';
 import type { AnyGameAction } from '../../shared/games/index.js';
 import { ResultShare } from './ResultShare.js';
+import { Support } from './Support.js';
 import '../styles/family.css';
 
 type FamilyView = SnakesView | FourView;
@@ -41,6 +42,7 @@ export default function FamilyBoards({
             Rematch
           </button>
           <ResultShare view={view} leave={onLeave} />
+          <Support />
         </div>
       )}
     </div>

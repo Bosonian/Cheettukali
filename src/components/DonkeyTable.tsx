@@ -6,7 +6,6 @@ import { DonkeyAction, DonkeyPlayerView } from '../../shared/games/donkey.js';
 import {ReactionTray} from './ReactionTray.js';
 import {ResultShare} from './ResultShare.js';
 import { RegionProfile } from '../../shared/regions.js';
-import { COMMUNITY_LINKS } from '../config/community.js';
 import { useHeroicCutIn } from '../hooks/useHeroicCutIn.js';
 import { useWakeLock } from '../hooks/useWakeLock.js';
 import { EmoteEvent } from '../hooks/useWifiClient.js';
@@ -14,6 +13,7 @@ import { soundEngine } from '../utils/sound.js';
 import { HEROIC_LINES, HeroicCutIn, pickRotatingLine } from './HeroicCutIn.js';
 import { PlayingCard } from './PlayingCard.js';
 import { QrCodeBox } from './QrCodeBox.js';
+import { Support } from './Support.js';
 
 interface DonkeyTableProps {
   view: DonkeyPlayerView;
@@ -643,11 +643,7 @@ export const DonkeyTable: React.FC<DonkeyTableProps> = ({
             </div>
 
 
-            {COMMUNITY_LINKS.patreon && (
-              <a href={COMMUNITY_LINKS.patreon} target="_blank" rel="noopener noreferrer" className="patreon-quiet-link">
-                ☕ Support Cheettukali on Patreon
-              </a>
-            )}
+            <Support />
           </div>
         </div>
       )}
